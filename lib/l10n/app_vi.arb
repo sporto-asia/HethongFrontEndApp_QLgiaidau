@@ -738,6 +738,12 @@
   "matchSaving": "Đang lưu...",
   "matchSaveMatch": "CHỐT TRẬN ĐẤU",
   "matchSaveResult": "Chốt kết quả",
+  "matchSaveWinnerResult": "Chốt thắng: {winner}",
+  "@matchSaveWinnerResult": {
+    "placeholders": {
+      "winner": {}
+    }
+  },
   "matchConfirmFinishSet": "Chốt set",
   "matchRuleWinByTwo": "Thắng cách 2",
   "matchCeilingScore": "Trần điểm {max}",

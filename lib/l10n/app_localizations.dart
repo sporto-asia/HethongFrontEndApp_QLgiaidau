@@ -4100,6 +4100,12 @@ abstract class AppLocalizations {
   /// **'Chốt kết quả'**
   String get matchSaveResult;
 
+  /// No description provided for @matchSaveWinnerResult.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chốt thắng: {winner}'**
+  String matchSaveWinnerResult(Object winner);
+
   /// No description provided for @matchConfirmFinishSet.
   ///
   /// In vi, this message translates to:

@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/schedule_grid.dart';
@@ -112,4 +113,45 @@ void main() {
     expect(find.text('Kết thúc'), findsOneWidget);
     expect(find.byKey(const ValueKey('schedule-live-dot-m1')), findsNothing);
   });
+
+  testWidgets(
+    'doubles players with different name lengths align set scores in fixed right columns',
+    (tester) async {
+      final match = _match(status: 'COMPLETED').copyWith(
+        team1Id: 't1',
+        team2Id: 't2',
+        winnerId: 't1',
+        team1Name: 'Hoàn / Thành',
+        team2Name: 'Dương Tinh / Trương Phát',
+        team1Players: const [
+          ParticipantPlayer(slot: 1, fullName: 'Hoàn'),
+          ParticipantPlayer(slot: 2, fullName: 'Thành'),
+        ],
+        team2Players: const [
+          ParticipantPlayer(slot: 1, fullName: 'Dương Tinh'),
+          ParticipantPlayer(slot: 2, fullName: 'Trương Phát'),
+        ],
+        sets: const [
+          SetScore(score1: 13, score2: 15),
+          SetScore(score1: 12, score2: 14),
+        ],
+      );
+      await _pump(tester, match: match, gender: 'MALE');
+
+      // Điểm set 1 của đội 1 (13) và đội 2 (15) phải thẳng cột (cùng toạ độ right).
+      final set1Team1Right = tester.getRect(find.text('13')).right;
+      final set1Team2Right = tester.getRect(find.text('15')).right;
+      expect(set1Team1Right, closeTo(set1Team2Right, 0.5));
+
+      // Điểm set 2 của đội 1 (12) và đội 2 (14) phải thẳng cột và sát mép phải thẻ.
+      final set2Team1Right = tester.getRect(find.text('12')).right;
+      final set2Team2Right = tester.getRect(find.text('14')).right;
+      expect(set2Team1Right, closeTo(set2Team2Right, 0.5));
+
+      final cardRight = tester
+          .getRect(find.byKey(const ValueKey('schedule-match-m1')))
+          .right;
+      expect(cardRight - set2Team1Right, lessThanOrEqualTo(12));
+    },
+  );
 }

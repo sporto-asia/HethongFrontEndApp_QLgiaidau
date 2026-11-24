@@ -244,8 +244,18 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
             );
             // Info and close live on the title row, or on the tab row of the
             // pickleball court, whose names are already on the court.
+            final liveMatch =
+                ref.watch(singleMatchProvider(params)).value ?? widget.match;
+            final side1Title = matchSideLabel(liveMatch, 1).trim();
+            final side2Title = matchSideLabel(liveMatch, 2).trim();
+            final resolvedTeam1Title = side1Title.isNotEmpty
+                ? side1Title
+                : l10n.pickleballTeam1;
+            final resolvedTeam2Title = side2Title.isNotEmpty
+                ? side2Title
+                : l10n.pickleballTeam2;
             final matchLabel =
-                '${widget.match.team1Name} ${l10n.matchVsLabel} ${widget.match.team2Name}';
+                '$resolvedTeam1Title ${l10n.matchVsLabel} $resolvedTeam2Title';
             final streamToggle = MatchStreamToggleRow(
               matchId: widget.matchId,
               matchLabel: matchLabel,
@@ -334,7 +344,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${widget.match.team1Name} ${l10n.matchVsLabel} ${widget.match.team2Name}',
+                            matchLabel,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -500,6 +510,11 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                               ? 0
                               : (openTeam1Wins > openTeam2Wins ? 1 : 2)
                         : (state.team1SetWins >= state.team2SetWins ? 1 : 2);
+                    final selectedWinnerName = selectedWinner == 1
+                        ? resolvedTeam1Title
+                        : selectedWinner == 2
+                        ? resolvedTeam2Title
+                        : null;
                     final canSaveResult =
                         selectedWinner != 0 && n.canCompleteAs(selectedWinner);
                     final finishSetMessage = n.finishSetConfirmMessage();
@@ -729,7 +744,8 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                                             ),
                                           ),
                                         ),
-                                      if ((state.isOpenScoring &&
+                                      if (state.isServerTerminal ||
+                                          (state.isOpenScoring &&
                                               canSaveResult) ||
                                           (!state.isOpenScoring &&
                                               (state.isMatchComplete ||
@@ -737,13 +753,19 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                                         FilledButton(
                                           onPressed:
                                               state.isSubmitting ||
-                                                  (state.overrideEnabled &&
-                                                      state.overrideReason
-                                                          .trim()
-                                                          .isEmpty) ||
-                                                  !canSaveResult
+                                                  (!state.isServerTerminal &&
+                                                      ((state.overrideEnabled &&
+                                                              state
+                                                                  .overrideReason
+                                                                  .trim()
+                                                                  .isEmpty) ||
+                                                          !canSaveResult))
                                               ? null
                                               : () async {
+                                                  if (state.isServerTerminal) {
+                                                    Navigator.of(context).pop();
+                                                    return;
+                                                  }
                                                   final winnerTeam =
                                                       selectedWinner;
                                                   final confirmed = await showDialog<bool>(
@@ -817,11 +839,19 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                                           child: Text(
                                             state.isSubmitting
                                                 ? l10n.officialScore_saving
-                                                : (state.isMatchComplete
-                                                      ? l10n.matchSaveMatch
-                                                      : l10n.matchSaveResult),
+                                                : (state.football == null &&
+                                                          selectedWinnerName !=
+                                                              null
+                                                      ? l10n.matchSaveWinnerResult(
+                                                          selectedWinnerName,
+                                                        )
+                                                      : (state.isMatchComplete
+                                                            ? l10n.matchSaveMatch
+                                                            : l10n.matchSaveResult)),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
-                                              fontSize: 11,
+                                              fontSize: 11.5,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
@@ -865,14 +895,14 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
-                          vertical: 7,
+                          vertical: 9,
                         ),
                         color: colors.bgSurface,
                         child: Text(
                           'Chưa chốt set nào',
                           style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
                             color: colors.textMuted,
                           ),
                         ),
@@ -884,7 +914,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                           ? EdgeInsets.zero
                           : const EdgeInsets.symmetric(
                               horizontal: 12,
-                              vertical: 6,
+                              vertical: 8,
                             ),
                       color: inline ? null : colors.bgSurface,
                       child: SingleChildScrollView(
@@ -893,22 +923,26 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                           children: [
                             for (int i = 0; i < historySets.length; i++) ...[
                               Container(
+                                constraints: const BoxConstraints(minWidth: 108),
+                                alignment: Alignment.center,
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 3.5,
+                                  horizontal: 14,
+                                  vertical: 6.5,
                                 ),
                                 decoration: BoxDecoration(
                                   color: colors.bgCard,
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: colors.border.withValues(alpha: 0.6),
+                                    color: colors.border.withValues(alpha: 0.75),
+                                    width: 1.2,
                                   ),
                                 ),
                                 child: Text(
                                   'Set ${i + 1}: ${historySets[i].score1}-${historySets[i].score2}',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.2,
                                     color: historySets[i].score1 >
                                             historySets[i].score2
                                         ? const Color(0xFF2563EB)
@@ -917,7 +951,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                                 ),
                               ),
                               if (i < historySets.length - 1)
-                                const SizedBox(width: 6),
+                                const SizedBox(width: 8),
                             ],
                           ],
                         ),

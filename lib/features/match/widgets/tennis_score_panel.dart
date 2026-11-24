@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
@@ -27,14 +28,20 @@ class TennisScorePanel extends ConsumerWidget {
     final colors = context.colors;
     final ts = state.config;
 
-    // Fetch team names
-    // Select only the names: a socket echo or poll with the same names must
-    // not rebuild the whole panel.
+    // Fetch team names (fall back to participant players / member names when teamName is empty)
+    // Select only the resolved side labels: a socket echo or poll with the same
+    // names must not rebuild the whole panel.
     final names = ref.watch(
       singleMatchProvider((
         tournamentId: params.tournamentId,
         matchId: params.matchId,
-      )).select((m) => (m.value?.team1Name, m.value?.team2Name)),
+      )).select((m) {
+        final match = m.value;
+        if (match == null) return (null, null);
+        final s1 = matchSideLabel(match, 1).trim();
+        final s2 = matchSideLabel(match, 2).trim();
+        return (s1.isEmpty ? null : s1, s2.isEmpty ? null : s2);
+      }),
     );
     final team1Name = names.$1 ?? l10n.pickleballTeam1;
     final team2Name = names.$2 ?? l10n.pickleballTeam2;
@@ -192,41 +199,34 @@ class TennisScorePanel extends ConsumerWidget {
       ),
       child: Column(
         children: [
-          // Tên đội / VĐV
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  teamName,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: colors.textPrimary,
-                    height: 1.15,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+          // Tên đội / VĐV & Pha hiện tại
+          Text(
+            teamName,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: colors.textPrimary,
+              height: 1.2,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              l10n.tennisCurrentPoint(rawPoints),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: color,
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  l10n.tennisCurrentPoint(rawPoints),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
           if (showServeLine)
             SizedBox(

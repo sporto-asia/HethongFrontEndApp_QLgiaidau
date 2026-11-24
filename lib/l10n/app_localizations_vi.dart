@@ -2106,6 +2106,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get matchSaveResult => 'Chốt kết quả';
 
   @override
+  String matchSaveWinnerResult(Object winner) {
+    return 'Chốt thắng: $winner';
+  }
+
+  @override
   String get matchConfirmFinishSet => 'Chốt set';
 
   @override

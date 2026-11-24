@@ -2116,6 +2116,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matchSaveResult => 'Finish result';
 
   @override
+  String matchSaveWinnerResult(Object winner) {
+    return 'Winner: $winner';
+  }
+
+  @override
   String get matchConfirmFinishSet => 'Finish Set';
 
   @override

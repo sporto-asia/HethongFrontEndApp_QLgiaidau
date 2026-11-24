@@ -195,5 +195,25 @@ void main() {
       final set = _state(c).finishedSets.last;
       expect((set.score1, set.score2, set.isFinished), (1, 0, false));
     });
+
+    test('Lite tennis auto-closes set at 6 games and opens next 0-0 set', () {
+      final liteConfig = resolveSportConfig({
+        'kind': 'TENNIS',
+        'mode': 'LITE',
+        'setsToWin': 2,
+      }, SportRuleKind.tennis);
+      final c = _container(
+        liteConfig,
+        sets: const [SetScoreData(score1: 5, score2: 0)],
+      );
+      _points(c, true, 4);
+      final sets = _state(c).finishedSets;
+      expect(sets.first.score1, 6);
+      expect(sets.first.score2, 0);
+      expect(sets.first.isFinished, isTrue);
+      expect(sets.last.score1, 0);
+      expect(sets.last.score2, 0);
+      expect(sets.last.isFinished, isFalse);
+    });
   });
 }

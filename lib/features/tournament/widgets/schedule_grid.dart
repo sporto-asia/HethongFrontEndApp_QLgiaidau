@@ -1467,10 +1467,12 @@ class _ScheduleGridState extends State<ScheduleGrid> {
   /// Hàng đội: tên bên trái, một ô điểm cho mỗi set đã có; trận chưa đấu không có ô nào.
   /// Đội thắng được tô nền và accent như `row.won` của web.
   Widget _competitorRow(MatchModel match, int side, _CardStyle style) {
+    final colors = context.colors;
     final teamId = side == 0 ? match.team1Id : match.team2Id;
     final won = _isWinner(match, teamId);
+    final scoreColumns = _scoreColumnsOf(match);
     return Container(
-      padding: const EdgeInsets.fromLTRB(5, 1, 5, 1),
+      padding: const EdgeInsets.fromLTRB(5, 1.5, 5, 1.5),
       decoration: BoxDecoration(
         color: won ? style.winnerBg : null,
         border: Border(
@@ -1482,17 +1484,22 @@ class _ScheduleGridState extends State<ScheduleGrid> {
       ),
       child: Row(
         children: [
-          _teamName(match, side + 1, style),
-          for (var index = 0; index < _scoreColumnsOf(match); index++)
+          _teamName(match, side + 1, style, expand: true),
+          if (scoreColumns > 0) const SizedBox(width: 4),
+          for (var index = 0; index < scoreColumns; index++)
             SizedBox(
-              width: 16,
+              width: 20,
               child: Text(
                 _setScoreLabel(match, index, side),
                 textAlign: TextAlign.right,
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: style.fg,
+                  fontSize: 11,
+                  fontWeight: _didWinSet(match, index, side)
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: _didLoseSet(match, index, side)
+                      ? colors.textSecondary
+                      : style.fg,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -1515,8 +1522,27 @@ class _ScheduleGridState extends State<ScheduleGrid> {
     return '${side == 0 ? set.score1 : set.score2}';
   }
 
+  bool _didWinSet(MatchModel match, int index, int side) {
+    final set = match.scoreHistory[index];
+    final myScore = side == 0 ? set.score1 : set.score2;
+    final oppScore = side == 0 ? set.score2 : set.score1;
+    return myScore >= oppScore;
+  }
+
+  bool _didLoseSet(MatchModel match, int index, int side) {
+    final set = match.scoreHistory[index];
+    final myScore = side == 0 ? set.score1 : set.score2;
+    final oppScore = side == 0 ? set.score2 : set.score1;
+    return myScore < oppScore;
+  }
+
   /// Tô đậm đội thắng khi trận đã có người thắng; không đổi màu chữ theo trạng thái.
-  Widget _teamName(MatchModel match, int side, _CardStyle style) {
+  Widget _teamName(
+    MatchModel match,
+    int side,
+    _CardStyle style, {
+    bool expand = false,
+  }) {
     final isWinner = _isWinner(
       match,
       side == 1 ? match.team1Id : match.team2Id,
@@ -1532,15 +1558,19 @@ class _ScheduleGridState extends State<ScheduleGrid> {
     );
 
     final textStyle = TextStyle(
-      fontSize: 10.5,
+      fontSize: 11,
+      height: 1.15,
       fontWeight: isWinner ? FontWeight.w800 : FontWeight.w600,
       color: style.fg,
     );
 
+    Widget wrapChild(Widget child) =>
+        expand ? Expanded(child: child) : Flexible(child: child);
+
     // Nếu là đội có tên (bóng đá hoặc tên đội đặt riêng): hiển thị 1 dòng tên đội
     if (display.isTeam) {
-      return Flexible(
-        child: Text(
+      return wrapChild(
+        Text(
           display.teamName!,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1550,8 +1580,8 @@ class _ScheduleGridState extends State<ScheduleGrid> {
     }
 
     if (players.isEmpty) {
-      return Flexible(
-        child: Text(
+      return wrapChild(
+        Text(
           AppLocalizations.of(context)!.matchNotDetermined,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1562,8 +1592,8 @@ class _ScheduleGridState extends State<ScheduleGrid> {
 
     // Đôi (2 người): Tách thành 2 dòng trên dưới gọn gàng kèm avatar
     if (players.length >= 2) {
-      return Flexible(
-        child: Column(
+      return wrapChild(
+        Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1576,7 +1606,7 @@ class _ScheduleGridState extends State<ScheduleGrid> {
     }
 
     // Đơn (1 người)
-    return Flexible(child: _playerMiniRow(players[0], textStyle));
+    return wrapChild(_playerMiniRow(players[0], textStyle));
   }
 
   Widget _playerMiniRow(ParticipantPlayer player, TextStyle textStyle) {

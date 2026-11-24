@@ -736,6 +736,12 @@
   "matchSaving": "Saving...",
   "matchSaveMatch": "FINISH MATCH",
   "matchSaveResult": "Finish result",
+  "matchSaveWinnerResult": "Winner: {winner}",
+  "@matchSaveWinnerResult": {
+    "placeholders": {
+      "winner": {}
+    }
+  },
   "matchConfirmFinishSet": "Finish Set",
   "matchRuleWinByTwo": "Win by 2",
   "matchCeilingScore": "Ceiling {max}",

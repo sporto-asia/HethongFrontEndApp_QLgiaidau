@@ -552,6 +552,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     if (_rejectIfMaxSetsReached()) return;
     _racketRemember();
     final gamesBefore = _tennisGames();
+    final closedBefore = _closedSetCount;
     final current = state.tennis ?? const TennisGameState();
     // A match tie-break has no game to start it: it begins with the first point.
     final t = state.tennisMatchTiebreakDue && !current.isTiebreak
@@ -566,13 +567,24 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     );
     _checkTennisGameEnd();
     _racketEndsAfterTennisPoint(gamesBefore);
-    if (state.isMatchComplete) {
-      // Strict tennis completes only after the configured number of sets.
-      // Open/Lite tennis never reaches this branch from a set count.
+    if (_tennisMatchTargetWon || _closedSetCount > closedBefore) {
       unawaited(_syncSetsToBackend());
     } else {
       _scheduleLiveSync();
     }
+  }
+
+  bool get _tennisMatchTargetWon =>
+      state.config.scoringModel == SportScoringModel.tennisSet &&
+      state.config.setsToWin > 0 &&
+      (state.team1SetWins >= state.config.setsToWin ||
+          state.team2SetWins >= state.config.setsToWin);
+
+  int get _tennisAutoWinnerTeam {
+    if (!_tennisMatchTargetWon) return 0;
+    if (state.team1SetWins >= state.config.setsToWin) return 1;
+    if (state.team2SetWins >= state.config.setsToWin) return 2;
+    return 0;
   }
 
   void tennisRemovePoint(bool isTeam1) {
@@ -657,10 +669,6 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         ? state.finishedSets.last
         : null;
     if (curSet == null) return;
-    // Strict tournament tennis can close a set automatically at the preset
-    // limit. Lite/Free tennis is intentionally open-ended: reaching 6 games
-    // only makes the set ready; the scorer must press "Chốt set N" so the
-    // current set remains editable and the next set can be started manually.
     final plan = state.tennisPlan;
     final tiebreakAtGames =
         state.config.tiebreakAtGames ?? state.config.tiebreakAt;
@@ -669,10 +677,22 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     final setComplete = plan.tiebreakEnabled
         ? isSetComplete(curSet, state.config)
         : _setWonByTwoGames(curSet);
-    if (!state.isOpenScoring && !state.overrideEnabled && setComplete) {
+    if (!state.overrideEnabled && setComplete) {
       final idx = state.finishedSets.length - 1;
-      final newSets = [...state.finishedSets];
+      var newSets = [...state.finishedSets];
       newSets[idx] = newSets[idx].copyWith(isFinished: true);
+      final (t1Wins, t2Wins) = computeMatchSetsWon(
+        newSets.where((set) => set.isFinished).toList(),
+      );
+      final matchWon =
+          state.config.setsToWin > 0 &&
+          (t1Wins >= state.config.setsToWin ||
+              t2Wins >= state.config.setsToWin);
+      if (state.isOpenScoring &&
+          !matchWon &&
+          newSets.where((set) => set.isFinished).length < maxMatchSets) {
+        newSets = [...newSets, const SetScoreData(score1: 0, score2: 0)];
+      }
       state = state.copyWith(
         finishedSets: newSets,
         tennis: const TennisGameState(),
@@ -1582,7 +1602,11 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         expectedRevision: _nextExpectedRevision() ?? match?.revision,
       );
       if (_isDisposed) return;
-      state = state.copyWith(isSubmitting: false, errorMessage: null);
+      state = state.copyWith(
+        isSubmitting: false,
+        isServerTerminal: true,
+        errorMessage: null,
+      );
     } catch (e, stack) {
       _log.error('Lỗi kết thúc trận', e, stack);
       if (!_isDisposed) {
@@ -1799,6 +1823,8 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     try {
       if (state.isMatchComplete) {
         await completeMatch(state.winnerTeam);
+      } else if (_tennisMatchTargetWon) {
+        await completeMatch(_tennisAutoWinnerTeam);
       } else {
         if (_isDisposed) return;
         final controller = ref.read(matchControllerProvider(arg));

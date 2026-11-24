@@ -133,6 +133,56 @@ void main() {
       await _pump(tester, _state(lite: true));
       expect(_serve, findsNothing);
     });
+
+    testWidgets('resolves player names when teamName is empty', (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final matchWithMembersOnly = MatchModel(
+        id: 'match-1',
+        tournamentId: 'tournament-1',
+        round: 1,
+        matchNumber: 1,
+        team1Id: 'team-1',
+        team2Id: 'team-2',
+        team1Name: '',
+        team2Name: '',
+        team1Members: const ['Nguyen Van A'],
+        team2Members: const ['Tran Van B'],
+        status: 'LIVE',
+        bracketPosition: const BracketPosition(round: 1, position: 1),
+        updatedAt: DateTime.utc(2026, 10, 19),
+      );
+      final state = _state(lite: true);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            matchRepositoryProvider.overrideWithValue(_Writes()),
+            singleMatchProvider.overrideWith(
+              (ref, params) => Stream.value(matchWithMembersOnly),
+            ),
+            scorePanelNotifierProvider.overrideWith2(
+              (arg) => _Panel(arg, state),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: TennisScorePanel(params: _params)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('Nguyen Van A'), findsOneWidget);
+      expect(find.text('Tran Van B'), findsOneWidget);
+    });
   });
 
   group('TC-CBD-TN-10 tie-break banners', () {
