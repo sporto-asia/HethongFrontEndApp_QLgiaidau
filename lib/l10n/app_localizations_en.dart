@@ -18663,6 +18663,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get tournamentCameraActionsTooltip => 'Camera actions';
+
+  @override
+  String get tournamentCameraViewCode => 'View stream code';
+
+  @override
+  String get tournamentCameraEditAction => 'Edit camera';
+
+  @override
+  String get tournamentCameraEditUrlLabel => 'Playback URL';
+
+  @override
+  String get tournamentCameraEditUrlInvalid =>
+      'The URL must start with https://.';
+
+  @override
+  String tournamentCameraEditSaved(Object name) {
+    return 'Camera $name saved.';
+  }
+
+  @override
+  String get tournamentCameraFbCodeExpired => 'The stream code has expired.';
+
+  @override
+  String get tournamentCameraFbCodeExpiredAsk =>
+      'The stream code has expired. Create a new one for this camera?';
+
+  @override
+  String get tournamentCameraFbCodeRegenerate => 'Create new code';
+
+  @override
   String tournamentCameraCourtChanged(Object court, Object name) {
     return '$name moved to $court.';
   }
@@ -20049,6 +20080,43 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get racketTennisHintPickServer => 'Tap a player to choose who serves.';
+
+  @override
+  String get racketTennisHintSwapReceiver =>
+      'Tap a receiver to swap who receives.';
+
+  @override
+  String get racketTennisHintDeciding =>
+      'Deciding point: tap a receiver to choose who returns.';
+
+  @override
+  String get racketTennisActionServe => 'This player serves';
+
+  @override
+  String get racketTennisActionCorrectServer =>
+      'Correction: this player is serving';
+
+  @override
+  String get racketTennisActionSwapReceiver => 'Swap right/left';
+
+  @override
+  String get racketTennisActionFixReceiver =>
+      'Correction: swap the receiver for this game';
+
+  @override
+  String get racketTennisActionDeciding =>
+      'This player returns the deciding point';
+
+  @override
+  String get racketTennisNoteServeLocked =>
+      'This team has served in this set, so the order is locked. A correction continues the order from this player to the end of the set.';
+
+  @override
+  String get racketTennisNoteReceiveLocked =>
+      'This team has received in this set, so the positions are locked. A correction lasts until the end of this game.';
+
+  @override
   String get bracketMgmt_manageTooltip => 'Manage';
 
   @override
@@ -20575,12 +20643,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Registration is closed';
 
   @override
-  String get tournamentChatTooltipPending =>
-      'Open tournament room (awaiting approval)';
-
-  @override
-  String get chatRoomPendingBanner =>
-      'Waiting for the organizer to approve your registration before you can message';
+  String get tournamentChatTooltipPendingApproval =>
+      'Waiting for the organizer to approve you before you can join the room';
 
   @override
   String get chatRoomNotRegisteredNotice =>

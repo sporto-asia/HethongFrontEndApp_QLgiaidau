@@ -18589,6 +18589,37 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get tournamentCameraActionsTooltip => 'Thao tác camera';
+
+  @override
+  String get tournamentCameraViewCode => 'Xem mã phát';
+
+  @override
+  String get tournamentCameraEditAction => 'Sửa camera';
+
+  @override
+  String get tournamentCameraEditUrlLabel => 'URL phát';
+
+  @override
+  String get tournamentCameraEditUrlInvalid =>
+      'URL phải bắt đầu bằng https://.';
+
+  @override
+  String tournamentCameraEditSaved(Object name) {
+    return 'Đã lưu camera $name.';
+  }
+
+  @override
+  String get tournamentCameraFbCodeExpired => 'Mã phát đã hết hạn.';
+
+  @override
+  String get tournamentCameraFbCodeExpiredAsk =>
+      'Mã phát đã hết hạn. Tạo mã mới cho camera này?';
+
+  @override
+  String get tournamentCameraFbCodeRegenerate => 'Tạo mã mới';
+
+  @override
   String tournamentCameraCourtChanged(Object court, Object name) {
     return 'Đã gắn $name vào $court.';
   }
@@ -19965,6 +19996,41 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get racketTennisHintPickServer => 'Bấm VĐV để chọn người giao.';
+
+  @override
+  String get racketTennisHintSwapReceiver =>
+      'Bấm VĐV đội nhận nếu muốn đổi người nhận.';
+
+  @override
+  String get racketTennisHintDeciding =>
+      'Điểm quyết định: bấm VĐV đội nhận để chọn người đỡ.';
+
+  @override
+  String get racketTennisActionServe => 'Giao bóng cho người này';
+
+  @override
+  String get racketTennisActionCorrectServer => 'Sửa sai: người này đang giao';
+
+  @override
+  String get racketTennisActionSwapReceiver => 'Đổi chỗ phải/trái';
+
+  @override
+  String get racketTennisActionFixReceiver =>
+      'Sửa sai: đổi người nhận trong game này';
+
+  @override
+  String get racketTennisActionDeciding => 'Người này đỡ điểm quyết định';
+
+  @override
+  String get racketTennisNoteServeLocked =>
+      'Đội đã giao trong set này nên thứ tự đã khoá. Sửa sai thì vòng giao tiếp tục từ người này tới hết set.';
+
+  @override
+  String get racketTennisNoteReceiveLocked =>
+      'Đội đã nhận trong set này nên vị trí đã khoá. Sửa sai chỉ áp dụng tới hết game này.';
+
+  @override
   String get bracketMgmt_manageTooltip => 'Quản lý';
 
   @override
@@ -20486,10 +20552,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tournamentChatTooltipRegistrationClosed => 'Đã đóng đăng ký';
 
   @override
-  String get tournamentChatTooltipPending => 'Vào phòng giải (chờ BTC duyệt)';
-
-  @override
-  String get chatRoomPendingBanner => 'Chờ BTC duyệt đăng ký để nhắn tin';
+  String get tournamentChatTooltipPendingApproval =>
+      'Chờ BTC duyệt để vào phòng';
 
   @override
   String get chatRoomNotRegisteredNotice =>

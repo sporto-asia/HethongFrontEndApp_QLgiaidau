@@ -33469,6 +33469,60 @@ abstract class AppLocalizations {
   /// **'Đã xoá camera {name}.'**
   String tournamentCameraDeleted(Object name);
 
+  /// No description provided for @tournamentCameraActionsTooltip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thao tác camera'**
+  String get tournamentCameraActionsTooltip;
+
+  /// No description provided for @tournamentCameraViewCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem mã phát'**
+  String get tournamentCameraViewCode;
+
+  /// No description provided for @tournamentCameraEditAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa camera'**
+  String get tournamentCameraEditAction;
+
+  /// No description provided for @tournamentCameraEditUrlLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'URL phát'**
+  String get tournamentCameraEditUrlLabel;
+
+  /// No description provided for @tournamentCameraEditUrlInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'URL phải bắt đầu bằng https://.'**
+  String get tournamentCameraEditUrlInvalid;
+
+  /// No description provided for @tournamentCameraEditSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu camera {name}.'**
+  String tournamentCameraEditSaved(Object name);
+
+  /// No description provided for @tournamentCameraFbCodeExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã phát đã hết hạn.'**
+  String get tournamentCameraFbCodeExpired;
+
+  /// No description provided for @tournamentCameraFbCodeExpiredAsk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã phát đã hết hạn. Tạo mã mới cho camera này?'**
+  String get tournamentCameraFbCodeExpiredAsk;
+
+  /// No description provided for @tournamentCameraFbCodeRegenerate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo mã mới'**
+  String get tournamentCameraFbCodeRegenerate;
+
   /// No description provided for @tournamentCameraCourtChanged.
   ///
   /// In vi, this message translates to:
@@ -35899,6 +35953,66 @@ abstract class AppLocalizations {
   /// **'Game {a}-{b}'**
   String racketGames(int a, int b);
 
+  /// No description provided for @racketTennisHintPickServer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bấm VĐV để chọn người giao.'**
+  String get racketTennisHintPickServer;
+
+  /// No description provided for @racketTennisHintSwapReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bấm VĐV đội nhận nếu muốn đổi người nhận.'**
+  String get racketTennisHintSwapReceiver;
+
+  /// No description provided for @racketTennisHintDeciding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm quyết định: bấm VĐV đội nhận để chọn người đỡ.'**
+  String get racketTennisHintDeciding;
+
+  /// No description provided for @racketTennisActionServe.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giao bóng cho người này'**
+  String get racketTennisActionServe;
+
+  /// No description provided for @racketTennisActionCorrectServer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa sai: người này đang giao'**
+  String get racketTennisActionCorrectServer;
+
+  /// No description provided for @racketTennisActionSwapReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi chỗ phải/trái'**
+  String get racketTennisActionSwapReceiver;
+
+  /// No description provided for @racketTennisActionFixReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa sai: đổi người nhận trong game này'**
+  String get racketTennisActionFixReceiver;
+
+  /// No description provided for @racketTennisActionDeciding.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người này đỡ điểm quyết định'**
+  String get racketTennisActionDeciding;
+
+  /// No description provided for @racketTennisNoteServeLocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đội đã giao trong set này nên thứ tự đã khoá. Sửa sai thì vòng giao tiếp tục từ người này tới hết set.'**
+  String get racketTennisNoteServeLocked;
+
+  /// No description provided for @racketTennisNoteReceiveLocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đội đã nhận trong set này nên vị trí đã khoá. Sửa sai chỉ áp dụng tới hết game này.'**
+  String get racketTennisNoteReceiveLocked;
+
   /// No description provided for @bracketMgmt_manageTooltip.
   ///
   /// In vi, this message translates to:
@@ -36805,17 +36919,11 @@ abstract class AppLocalizations {
   /// **'Đã đóng đăng ký'**
   String get tournamentChatTooltipRegistrationClosed;
 
-  /// No description provided for @tournamentChatTooltipPending.
+  /// No description provided for @tournamentChatTooltipPendingApproval.
   ///
   /// In vi, this message translates to:
-  /// **'Vào phòng giải (chờ BTC duyệt)'**
-  String get tournamentChatTooltipPending;
-
-  /// No description provided for @chatRoomPendingBanner.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chờ BTC duyệt đăng ký để nhắn tin'**
-  String get chatRoomPendingBanner;
+  /// **'Chờ BTC duyệt để vào phòng'**
+  String get tournamentChatTooltipPendingApproval;
 
   /// No description provided for @chatRoomNotRegisteredNotice.
   ///

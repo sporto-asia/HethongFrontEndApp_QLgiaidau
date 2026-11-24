@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
+import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
 import 'package:app_quanly_giaidau/domain/services/football_rules.dart';
@@ -9,6 +10,7 @@ import 'package:app_quanly_giaidau/domain/services/rally_serve_rules.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/domain/services/score_validator.dart';
 import 'package:app_quanly_giaidau/domain/services/tennis_rules.dart';
+import 'package:app_quanly_giaidau/domain/services/tennis_serve_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
@@ -84,6 +86,7 @@ String? scorePanelWriteErrorMessage(AppLocalizations l10n, Object error) {
 /// Quản lý scoring logic cho tất cả môn thể thao (Tennis, Pickleball, Rally).
 class ScorePanelNotifier extends Notifier<ScorePanelState> {
   static const _log = AppLogger('ScorePanelNotifier');
+
   /// Bound free/Lite scorecards so repeated taps or socket retries cannot
   /// append an unbounded number of set placeholders.
   static const maxMatchSets = 10;
@@ -100,12 +103,18 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   int? _lastLocalWriteRevision;
   bool _isDisposed = false;
 
+  /// Tennis doubles court state as the server last had it (or was sent).
+  TennisCourtState _tennisCourtServer = const TennisCourtState();
+  Future<void> _tennisCourtChain = Future<void>.value();
+  int _tennisCourtSaves = 0;
+  bool _tennisCourtErrorShown = false;
+
   ScorePanelNotifier(this.arg);
 
   int get _closedSetCount =>
       state.config.scoringModel == SportScoringModel.tennisSet
-          ? state.finishedSets.where((set) => set.isFinished).length
-          : state.finishedSets.length;
+      ? state.finishedSets.where((set) => set.isFinished).length
+      : state.finishedSets.length;
 
   bool get _hasReachedMaxSets => _closedSetCount >= maxMatchSets;
 
@@ -285,7 +294,9 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     // bar visibly blink and briefly recompute its set/button labels.
     if (_scoreSignature(hydrated) == _scoreSignature(state) &&
         hydrated.isServerTerminal == state.isServerTerminal &&
-        hydrated.isLite == state.isLite) {
+        hydrated.isLite == state.isLite &&
+        hydrated.tennisDoubles == state.tennisDoubles &&
+        hydrated.tennisCourt == state.tennisCourt) {
       return;
     }
     state = hydrated;
@@ -329,11 +340,18 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       effectiveSportRules,
       SportRuleKind.fromString(match.sportKey),
     );
+    final tennisDoubles =
+        config.kind == SportRuleKind.tennis &&
+        (matchSidePlayers(match, 1).length >= 2 ||
+            matchSidePlayers(match, 2).length >= 2);
+    final tennisCourt = _readTennisCourt(current, details);
     if (details == null) {
       return current.copyWith(
         config: config,
         isLite: _isLiteMatch(match, ref, arg),
         isServerTerminal: _isServerTerminal(match),
+        tennisDoubles: tennisDoubles,
+        tennisCourt: tennisCourt,
       );
     }
 
@@ -348,11 +366,12 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     // Tennis stores the current in-progress set in `sets` as well. Keep that
     // active set when hydrating; dropping it leaves only 40/deuce in
     // liveState and loses the game/set score on the next socket/refetch.
-    final finishedSets = (config.scoringModel == SportScoringModel.tennisSet
-            ? allSets
-            : allSets.where((set) => set.isFinished).toList())
-        .take(maxMatchSets)
-        .toList();
+    final finishedSets =
+        (config.scoringModel == SportScoringModel.tennisSet
+                ? allSets
+                : allSets.where((set) => set.isFinished).toList())
+            .take(maxMatchSets)
+            .toList();
 
     // 2. Tennis point state
     TennisGameState? tennisState;
@@ -437,7 +456,22 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       pickleball: pbState,
       rally: rallyState,
       football: _readFootballState(details) ?? current.football,
+      tennisDoubles: tennisDoubles,
+      tennisCourt: tennisCourt,
     );
+  }
+
+  /// The server court state, unless a local change is still unsaved (then the
+  /// local one wins and is retried on the next step).
+  TennisCourtState _readTennisCourt(
+    ScorePanelState current,
+    Map<String, dynamic>? details,
+  ) {
+    final server = TennisCourtState.fromJson(details?['courtState']);
+    final adopt =
+        _tennisCourtSaves == 0 && current.tennisCourt == _tennisCourtServer;
+    _tennisCourtServer = server;
+    return adopt ? server : current.tennisCourt;
   }
 
   static SportConfig _initConfig(Ref ref, MatchControlParams arg) {
@@ -567,7 +601,10 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     );
     _checkTennisGameEnd();
     _racketEndsAfterTennisPoint(gamesBefore);
-    if (_tennisMatchTargetWon || _closedSetCount > closedBefore) {
+    _persistTennisCourt();
+    if (state.isMatchComplete) {
+      // Strict tennis completes only after the configured number of sets.
+      // Open/Lite tennis never reaches this branch from a set count.
       unawaited(_syncSetsToBackend());
     } else {
       _scheduleLiveSync();
@@ -608,6 +645,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         tennisTiebreakChangeEnds(t.team1GamePoints + t.team2GamePoints)) {
       _racketFlipEnds();
     }
+    _persistTennisCourt();
     _scheduleLiveSync();
   }
 
@@ -857,8 +895,10 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         ],
         rally: const RallySetState(),
         // A new game opens at server 1 with a single fault (openingDone false).
-        pickleball: (state.pickleball ?? const PickleballServeState())
-            .copyWith(serverNumber: 1, openingDone: false),
+        pickleball: (state.pickleball ?? const PickleballServeState()).copyWith(
+          serverNumber: 1,
+          openingDone: false,
+        ),
       );
       _syncSetsToBackend();
     }
@@ -999,14 +1039,17 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       tennis: tennis ? (state.tennis ?? const TennisGameState()) : null,
       finishedSets: state.finishedSets,
       pick: state.racketPick,
+      tennisCourt: state.tennisCourt,
       closedSetCount: state.racketClosedSetCount,
     );
-    state = state.copyWith(
-      racketUndo: pushRacketUndo(state.racketUndo, step),
-    );
+    state = state.copyWith(racketUndo: pushRacketUndo(state.racketUndo, step));
   }
 
   void _racketFlipEnds() {
+    if (_tennisDoubles) {
+      state = state.copyWith(tennisCourt: tennisToggleEnds(state.tennisCourt));
+      return;
+    }
     final pick = state.racketPick;
     state = state.copyWith(
       racketPick: pick.copyWith(endsFlipped: !pick.endsFlipped),
@@ -1057,6 +1100,16 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   /// returns false (and changes nothing) otherwise.
   bool racketPickFirstServer(int team, int playerIndex) {
     if (!state.racketCanPickFirstServer) return false;
+    if (_tennisDoubles) {
+      return _setTennisCourt(
+        tennisPickServer(
+          state.racketTennisInput,
+          state.tennisCourt,
+          team,
+          playerIndex,
+        ),
+      );
+    }
     _racketRemember();
     var pick = state.racketPick
         .copyWith(firstTeam: team)
@@ -1073,6 +1126,16 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   /// yet). A later game cannot change the serving team, the rules decide it.
   bool racketCorrectServer(int team, int playerIndex) {
     if (!state.isRacket || state.isMatchComplete) return false;
+    if (_tennisDoubles) {
+      return _setTennisCourt(
+        tennisSetServer(
+          state.racketTennisInput,
+          state.tennisCourt,
+          team,
+          playerIndex,
+        ),
+      );
+    }
     if (state.racketCanPickFirstServer) {
       return racketPickFirstServer(team, playerIndex);
     }
@@ -1134,7 +1197,10 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       firstServer: pick.firstTeam,
     );
     state = state.copyWith(
-      racketPick: pick.withFirstPlayer(team, (playerIndex - served - turns) % 2),
+      racketPick: pick.withFirstPlayer(
+        team,
+        (playerIndex - served - turns) % 2,
+      ),
       errorMessage: null,
     );
     return true;
@@ -1145,12 +1211,15 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     if (!state.isRacket) return;
     _racketRemember();
     _racketFlipEnds();
+    _persistTennisCourt();
   }
 
   /// Applies a drop already accepted by `racketResolveDrop`.
   bool racketApplyDrop(CourtDropAction action) {
     if (!state.isRacket) return false;
     switch (action) {
+      case SwapPlaces(:final team) when _tennisDoubles:
+        return _racketTennisSwap(team);
       case SwapPlaces(:final team):
         _racketRemember();
         state = state.copyWith(
@@ -1181,11 +1250,77 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       tennis: step.tennis,
       finishedSets: step.finishedSets,
       racketPick: step.pick,
+      tennisCourt: step.tennisCourt,
       racketUndo: stack.sublist(0, stack.length - 1),
       errorMessage: null,
     );
+    _persistTennisCourt();
     _scheduleLiveSync();
     return true;
+  }
+
+  // ════════════════ TENNIS DOUBLES COURT ════════════════
+
+  bool get _tennisDoubles =>
+      state.config.kind == SportRuleKind.tennis && state.tennisDoubles;
+
+  /// Applies a menu action from `racketTennisActions`. False when it was
+  /// refused or changes nothing (a double tap).
+  bool racketApplyTennisAction(TennisCellAction action) {
+    if (!_tennisDoubles || state.isMatchComplete) return false;
+    return _setTennisCourt(
+      tennisApplyAction(state.racketTennisInput, state.tennisCourt, action),
+    );
+  }
+
+  /// The receiving pair swaps cells: for the set while it is free, for this
+  /// game only (Rule 27e) once it is locked.
+  bool _racketTennisSwap(int team) {
+    final swap = state
+        .racketTennisActions(team, 0)
+        .where(
+          (a) =>
+              a.kind == TennisCellActionKind.pickReceiveRight ||
+              a.kind == TennisCellActionKind.fixReceiver,
+        );
+    return swap.isNotEmpty && racketApplyTennisAction(swap.first);
+  }
+
+  bool _setTennisCourt(TennisCourtState? next) {
+    if (next == null || next == state.tennisCourt) return false;
+    _racketRemember();
+    state = state.copyWith(tennisCourt: next, errorMessage: null);
+    _persistTennisCourt();
+    return true;
+  }
+
+  /// Saves the tennis doubles court state when it differs from the server
+  /// copy. Saves run one after another and each sends the newest state.
+  void _persistTennisCourt() {
+    if (!_tennisDoubles || state.isMatchComplete) return;
+    if (state.tennisCourt == _tennisCourtServer) return;
+    _tennisCourtSaves++;
+    _tennisCourtChain = _tennisCourtChain
+        .then((_) => _saveTennisCourt())
+        .whenComplete(() => _tennisCourtSaves--);
+  }
+
+  Future<void> _saveTennisCourt() async {
+    final next = state.tennisCourt;
+    if (_isDisposed || next == _tennisCourtServer) return;
+    try {
+      await ref
+          .read(matchRepositoryProvider)
+          .updateCourtState(arg.matchId, next.toJson());
+      _tennisCourtServer = next;
+      _tennisCourtErrorShown = false;
+    } catch (error) {
+      // Keep the change on this device; the next step retries the save.
+      _log.warning('tennis court state not saved: $error');
+      if (_isDisposed || _tennisCourtErrorShown) return;
+      _tennisCourtErrorShown = true;
+      state = state.copyWith(errorMessage: _l10n.pickleballCourtSaveError);
+    }
   }
 
   // ════════════════ COMMON ════════════════
@@ -1478,8 +1613,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
             isFinished: true,
           ),
         );
-      } else if (
-          state.isOpenScoring &&
+      } else if (state.isOpenScoring &&
           includeEmptyLiteActiveSet &&
           finalSets.length < maxMatchSets) {
         // Keep the next Super Lite set explicitly present on the server after
@@ -1687,7 +1821,8 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   bool rejectTiedRallySet() {
     final rally = state.rally;
     final model = state.config.scoringModel;
-    final isRallyModel = model == SportScoringModel.pickleballSideOut ||
+    final isRallyModel =
+        model == SportScoringModel.pickleballSideOut ||
         model == SportScoringModel.rallyPointSet;
     if (!isRallyModel || rally == null) return false;
     if (rally.currentP1 != rally.currentP2) return false;
@@ -1846,10 +1981,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     } on Exception catch (e) {
       if (_isDisposed) return;
       final msg = e.toString();
-      final tournamentNotStartedMessage = scorePanelWriteErrorMessage(
-        _l10n,
-        e,
-      );
+      final tournamentNotStartedMessage = scorePanelWriteErrorMessage(_l10n, e);
       if (tournamentNotStartedMessage != null) {
         state = state.copyWith(errorMessage: tournamentNotStartedMessage);
       } else if (msg.contains('409') ||
@@ -1959,9 +2091,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         p1SetsWon: p1Sets,
         p2SetsWon: p2Sets,
         scoreDetails: sets,
-        scoreDetailsExtras: liveState == null
-            ? null
-            : {'liveState': liveState},
+        scoreDetailsExtras: liveState == null ? null : {'liveState': liveState},
         expectedRevision: expectedRevision,
         refreshSurfaces: false,
       );
