@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:app_quanly_giaidau/data/repositories/api/api_user_repository.dart';
+import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,8 +144,67 @@ void main() {
     );
   });
 
+  group('setLoginPhone', () {
+    test(
+      'TC-APP-PHONE-25 PATCHes the phone and the current password',
+      () async {
+        final (repo, adapter) = _setup({
+          'PATCH /users/profile/login-phone': const FakeReply(200, {
+            'data': {
+              'id': 'u1',
+              'phone': '+84912345678',
+              'isPhoneVerified': false,
+            },
+          }),
+        });
+
+        await repo.setLoginPhone(phone: '0912345678', currentPassword: 'pw');
+        await repo.setLoginPhone(phone: '0912345678');
+
+        expect(adapter.requests.map((r) => r.body), [
+          {'phone': '0912345678', 'currentPassword': 'pw'},
+          {'phone': '0912345678'},
+        ]);
+      },
+    );
+
+    test('TC-APP-PHONE-26 a taken phone is reported localized', () async {
+      final l10n = lookupAppLocalizations(PlatformDispatcher.instance.locale);
+      final (repo, _) = _setup({
+        'PATCH /users/profile/login-phone': const FakeReply(409, {
+          'message': 'Phone number already exists',
+        }),
+      });
+
+      expect(
+        await _failureOf(repo.setLoginPhone(phone: '0912345678')),
+        l10n.errorParserPhoneRegistered,
+      );
+    });
+  });
+
+  test(
+    'TC-APP-PHONE-40 a wrong current password is reported localized',
+    () async {
+      final l10n = lookupAppLocalizations(PlatformDispatcher.instance.locale);
+      final (repo, _) = _setup({
+        'PATCH /users/profile/login-phone': const FakeReply(403, {
+          'message': 'Mật khẩu hiện tại không chính xác.',
+        }),
+      });
+
+      expect(
+        await _failureOf(
+          repo.setLoginPhone(phone: '0912345678', currentPassword: 'sai'),
+        ),
+        l10n.errorParserCurrentPasswordWrong,
+      );
+    },
+  );
+
   group('error translation', () {
-    test('known Nest messages are shown in Vietnamese', () async {
+    test('known Nest messages are shown localized', () async {
+      final l10n = lookupAppLocalizations(PlatformDispatcher.instance.locale);
       final (repo, _) = _setup({
         'PATCH /users/profile': const FakeReply(400, {
           'message': ['email must be an email', 'other'],
@@ -154,11 +216,11 @@ void main() {
 
       expect(
         await _failureOf(repo.updateProfile({})),
-        'Địa chỉ email không hợp lệ.',
+        l10n.errorParserEmailInvalid,
       );
       expect(
         await _failureOf(repo.changePassword('a', 'b')),
-        'Email hoặc mật khẩu không đúng.',
+        l10n.errorParserInvalidCredentialsMessage,
       );
     });
 

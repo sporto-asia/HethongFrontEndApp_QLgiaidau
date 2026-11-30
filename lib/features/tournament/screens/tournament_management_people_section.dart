@@ -3,6 +3,7 @@ import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/di/di.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
+import 'package:app_quanly_giaidau/core/utils/contact_identity.dart';
 import 'package:app_quanly_giaidau/core/utils/status_helpers.dart';
 import 'package:app_quanly_giaidau/domain/entities/organizer_ops.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
@@ -39,9 +40,13 @@ class TournamentManagementPeopleSection extends StatelessWidget {
     this.embedded = false,
     this.pairFormat = false,
     this.onPresenceChanged,
+    this.readOnly = false,
   });
   final Tournament tournament;
   final bool showRegistration;
+
+  /// View only (referee): no approve, reject, menu, check-in or profile sheet.
+  final bool readOnly;
 
   /// Called after a check-in flip (and again on rollback) so a parent header
   /// can keep its "present x/y" count in step without reloading.
@@ -68,6 +73,7 @@ class TournamentManagementPeopleSection extends StatelessWidget {
           embedded: embedded,
           pairFormat: pairFormat,
           onPresenceChanged: onPresenceChanged,
+          readOnly: readOnly,
         )
       : _TournamentPermissions(tournament: tournament);
 }
@@ -80,6 +86,7 @@ class _RegistrationPeople extends ConsumerStatefulWidget {
     this.embedded = false,
     this.pairFormat = false,
     this.onPresenceChanged,
+    this.readOnly = false,
   });
   final Tournament tournament;
   final String? divisionId;
@@ -87,6 +94,7 @@ class _RegistrationPeople extends ConsumerStatefulWidget {
   final bool embedded;
   final bool pairFormat;
   final void Function(String participantId, bool present)? onPresenceChanged;
+  final bool readOnly;
 
   @override
   ConsumerState<_RegistrationPeople> createState() =>
@@ -389,10 +397,7 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
             if (!widget.embedded) const SizedBox(height: 12),
             // Design 2: one filter chip (opens the list with counts) + search.
             Padding(
-              padding: EdgeInsets.only(
-                top: widget.embedded ? 4 : 0,
-                bottom: 8,
-              ),
+              padding: EdgeInsets.only(top: widget.embedded ? 4 : 0, bottom: 8),
               child: Row(
                 children: [
                   _filterMenu(l10n, counts, showPendingPartner),
@@ -413,6 +418,7 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
               for (final participant in visible) ...[
                 _ParticipantCard(
                   participant: participant,
+                  readOnly: widget.readOnly,
                   pairFormat: widget.pairFormat,
                   showPresence: _showPresence,
                   isPresent: _presence[participant.id] ?? participant.isPresent,
@@ -535,10 +541,7 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
         border: border,
         enabledBorder: border,
         focusedBorder: border.copyWith(
-          borderSide: const BorderSide(
-            color: LavishColors.accent,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: LavishColors.accent, width: 1.5),
         ),
       ),
     );
@@ -841,7 +844,7 @@ class _TournamentPermissionsState
         if (isReferee) _refereePill(l10n, row.status ?? ''),
         if (hasAction)
           IconButton(
-            key: Key('permissions-row-menu-${row.userId}-${row.email}'),
+            key: Key('permissions-row-menu-${row.userId}-${row.email ?? ''}'),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 28, height: 28),
@@ -964,20 +967,33 @@ class _TournamentPermissionsState
         _ => l10n.tournamentManagementStatusOther,
       };
 
+  /// Invites by email or phone; the request carries exactly one of the two.
   Future<void> _invite() async {
     if (_isBusy) return;
-    final email = _emailController.text.trim();
-    if (!_looksLikeEmail(email)) {
+    final contact = _emailController.text.trim();
+    final kind = classifyIdentifier(contact);
+    if (kind == ContactKind.invalid) {
       setState(() => _mutationError = 'validation');
       return;
     }
+    final email = kind == ContactKind.email ? contact : null;
+    final phone = kind == ContactKind.phone ? contact : null;
     final l10n = AppLocalizations.of(context)!;
     final repo = ref.read(tournamentManagementRepositoryProvider);
     final asReferee = _role == 'REFEREE';
     final ok = await _runMutation(
       () => asReferee
-          ? repo.addReferee(widget.tournamentId, email)
-          : repo.addStaff(widget.tournamentId, email, _role),
+          ? repo.addReferee(
+              tournamentId: widget.tournamentId,
+              email: email,
+              phone: phone,
+            )
+          : repo.addStaff(
+              tournamentId: widget.tournamentId,
+              email: email,
+              phone: phone,
+              role: _role,
+            ),
       asReferee
           ? l10n.tournamentManagementRefereeInviteSent
           : l10n.tournamentManagementStaffAdded,
@@ -987,7 +1003,8 @@ class _TournamentPermissionsState
 
   Future<void> _resend(PermissionRow row) async {
     final l10n = AppLocalizations.of(context)!;
-    if (row.email.isEmpty) return;
+    final email = row.email;
+    if (email == null) return;
     final confirmed = await confirmTournamentManagementAction(
       context,
       title: l10n.tournamentManagementResend,
@@ -998,7 +1015,7 @@ class _TournamentPermissionsState
     await _runMutation(
       () => ref
           .read(tournamentManagementRepositoryProvider)
-          .addReferee(widget.tournamentId, row.email),
+          .addReferee(tournamentId: widget.tournamentId, email: email),
       l10n.tournamentManagementRefereeInviteResent,
     );
   }
@@ -1088,11 +1105,6 @@ class _TournamentPermissionsState
       if (mounted) setState(() => _isBusy = false);
     }
   }
-
-  bool _looksLikeEmail(String value) {
-    final at = value.indexOf('@');
-    return at > 0 && at < value.length - 3 && value.indexOf('.', at) > at + 1;
-  }
 }
 
 class _CountChip extends StatelessWidget {
@@ -1122,8 +1134,12 @@ class _ParticipantCard extends StatelessWidget {
     required this.isPresent,
     required this.onTogglePresence,
     this.pairFormat = false,
+    this.readOnly = false,
   });
   final OrganizerOpsParticipant participant;
+
+  /// View only: status and check-in state without any action.
+  final bool readOnly;
 
   /// Trạng thái giải: COMPLETED/CANCELLED thì ẩn menu tách cặp (luật Web).
   final String tournamentStatus;
@@ -1143,6 +1159,7 @@ class _ParticipantCard extends StatelessWidget {
   final bool pairFormat;
 
   bool get _canUnpair =>
+      !readOnly &&
       participant.canUnpair &&
       !const {
         'COMPLETED',
@@ -1150,7 +1167,7 @@ class _ParticipantCard extends StatelessWidget {
       }.contains(tournamentStatus.toUpperCase());
 
   bool get _canKick =>
-      canKickParticipant(participant.teamStatus, tournamentStatus);
+      !readOnly && canKickParticipant(participant.teamStatus, tournamentStatus);
 
   @override
   Widget build(BuildContext context) {
@@ -1159,7 +1176,8 @@ class _ParticipantCard extends StatelessWidget {
     final status = participant.teamStatus.toUpperCase();
     final pending = const {'PENDING', 'PENDING_APPROVAL'}.contains(status);
     final statusLabel = switch (status) {
-      'PENDING' || 'PENDING_APPROVAL' => l10n.tournamentManagementParticipantPending,
+      'PENDING' ||
+      'PENDING_APPROVAL' => l10n.tournamentManagementParticipantPending,
       'PENDING_PARTNER' => l10n.tournamentManagementParticipantPendingPartner,
       'COMPLETE' => l10n.tournamentManagementParticipantApproved,
       'REJECTED' => l10n.tournamentManagementParticipantRejected,
@@ -1258,7 +1276,8 @@ class _ParticipantCard extends StatelessWidget {
           button: true,
           label: rowLabel,
           child: InkWell(
-            onTap: onOpenDetail,
+            // The profile sheet edits contacts and payment: organizers only.
+            onTap: readOnly ? null : onOpenDetail,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: header,
@@ -1306,10 +1325,7 @@ class _ParticipantCard extends StatelessWidget {
     return Row(
       children: [
         Text(statusLabel, style: muted),
-        if (fee != null) ...[
-          Text(' · ', style: muted),
-          Flexible(child: fee),
-        ],
+        if (fee != null) ...[Text(' · ', style: muted), Flexible(child: fee)],
       ],
     );
   }
@@ -1323,6 +1339,7 @@ class _ParticipantCard extends StatelessWidget {
     String status,
     bool pending,
   ) {
+    if (pending && readOnly) return const [];
     if (pending) {
       return [
         LavishIconBox(
@@ -1354,7 +1371,7 @@ class _ParticipantCard extends StatelessWidget {
           child: GestureDetector(
             key: ValueKey('participant-checkin-${participant.id}'),
             behavior: HitTestBehavior.opaque,
-            onTap: onTogglePresence,
+            onTap: readOnly ? null : onTogglePresence,
             // 40dp touch target around the design's 26dp circle.
             child: SizedBox(
               width: 40,

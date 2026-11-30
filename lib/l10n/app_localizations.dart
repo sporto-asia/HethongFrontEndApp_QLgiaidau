@@ -680,6 +680,12 @@ abstract class AppLocalizations {
   /// **'Địa chỉ Email'**
   String get emailLabel;
 
+  /// No description provided for @identifierLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Email hoặc SĐT'**
+  String get identifierLabel;
+
   /// No description provided for @passwordLabel.
   ///
   /// In vi, this message translates to:
@@ -5855,7 +5861,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgotPassword_description.
   ///
   /// In vi, this message translates to:
-  /// **'Nhập địa chỉ email liên kết với tài khoản của bạn để nhận liên kết khôi phục mật khẩu.'**
+  /// **'Nhập email hoặc số điện thoại của tài khoản để nhận liên kết khôi phục mật khẩu.'**
   String get forgotPassword_description;
 
   /// No description provided for @forgotPassword_emailTip.
@@ -5867,19 +5873,19 @@ abstract class AppLocalizations {
   /// No description provided for @forgotPassword_emailHint.
   ///
   /// In vi, this message translates to:
-  /// **'nhap@email.com'**
+  /// **'nhap@email.com hoặc 0912345678'**
   String get forgotPassword_emailHint;
 
   /// No description provided for @forgotPassword_emailRequired.
   ///
   /// In vi, this message translates to:
-  /// **'Vui lòng nhập địa chỉ email'**
+  /// **'Vui lòng nhập email hoặc số điện thoại'**
   String get forgotPassword_emailRequired;
 
   /// No description provided for @forgotPassword_emailInvalid.
   ///
   /// In vi, this message translates to:
-  /// **'Email không hợp lệ'**
+  /// **'Email hoặc số điện thoại không hợp lệ'**
   String get forgotPassword_emailInvalid;
 
   /// No description provided for @forgotPassword_submitting.
@@ -5954,11 +5960,23 @@ abstract class AppLocalizations {
   /// **'Email khôi phục mật khẩu đã được gửi!'**
   String get forgotPassword_sentSuccessMessage;
 
+  /// No description provided for @forgotPassword_genericSentMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.'**
+  String get forgotPassword_genericSentMessage;
+
   /// No description provided for @forgotPassword_errorGeneric.
   ///
   /// In vi, this message translates to:
   /// **'Không thể gửi email khôi phục mật khẩu'**
   String get forgotPassword_errorGeneric;
+
+  /// No description provided for @forgotPassword_phoneNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nếu tài khoản đã thêm email, link đặt lại được gửi tới email đó. Chưa thêm email: liên hệ hỗ trợ.'**
+  String get forgotPassword_phoneNotice;
 
   /// No description provided for @notification_markAllReadError.
   ///
@@ -6359,19 +6377,19 @@ abstract class AppLocalizations {
   /// No description provided for @loginRegister_emailHint.
   ///
   /// In vi, this message translates to:
-  /// **'example@email.com'**
+  /// **'email@vidu.com hoặc 0912345678'**
   String get loginRegister_emailHint;
 
   /// No description provided for @loginRegister_emailRequired.
   ///
   /// In vi, this message translates to:
-  /// **'Vui lòng nhập email'**
+  /// **'Vui lòng nhập email hoặc số điện thoại'**
   String get loginRegister_emailRequired;
 
   /// No description provided for @loginRegister_emailInvalid.
   ///
   /// In vi, this message translates to:
-  /// **'Địa chỉ email không hợp lệ'**
+  /// **'Email hoặc số điện thoại không hợp lệ'**
   String get loginRegister_emailInvalid;
 
   /// No description provided for @loginRegister_passwordHint.
@@ -12811,6 +12829,60 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Gửi mã OTP tới số điện thoại đang dùng'**
   String get settingsVerifyPhoneSubtitle;
+
+  /// No description provided for @settingsRecoveryEmail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Email khôi phục'**
+  String get settingsRecoveryEmail;
+
+  /// No description provided for @settingsRecoveryEmailInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Email không hợp lệ'**
+  String get settingsRecoveryEmailInvalid;
+
+  /// No description provided for @settingsEmailNotAdded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thêm email'**
+  String get settingsEmailNotAdded;
+
+  /// No description provided for @settingsLoginPhone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số điện thoại đăng nhập'**
+  String get settingsLoginPhone;
+
+  /// No description provided for @settingsLoginPhoneNotSet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đặt số điện thoại đăng nhập'**
+  String get settingsLoginPhoneNotSet;
+
+  /// No description provided for @settingsLoginPhoneChange.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt hoặc đổi số đăng nhập'**
+  String get settingsLoginPhoneChange;
+
+  /// No description provided for @settingsLoginPhoneSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng số này để đăng nhập thay cho email'**
+  String get settingsLoginPhoneSubtitle;
+
+  /// No description provided for @settingsLoginPhoneSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu số đăng nhập'**
+  String get settingsLoginPhoneSave;
+
+  /// No description provided for @settingsLoginPhoneSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu số điện thoại đăng nhập'**
+  String get settingsLoginPhoneSaved;
 
   /// No description provided for @settingsStatusLoadError.
   ///
@@ -19641,7 +19713,7 @@ abstract class AppLocalizations {
   /// No description provided for @emailVerificationEmailRequired.
   ///
   /// In vi, this message translates to:
-  /// **'Không tìm thấy email để xác minh'**
+  /// **'Vui lòng thêm email trước'**
   String get emailVerificationEmailRequired;
 
   /// No description provided for @emailVerificationSendFailed.
@@ -21193,7 +21265,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorParserGoogleUnavailable.
   ///
   /// In vi, this message translates to:
-  /// **'Đăng nhập Google chưa khả dụng trên bản ứng dụng này. Vui lòng dùng email hoặc thử lại sau.'**
+  /// **'Đăng nhập Google chưa khả dụng trên bản ứng dụng này. Vui lòng dùng email hoặc số điện thoại, hoặc thử lại sau.'**
   String get errorParserGoogleUnavailable;
 
   /// No description provided for @errorParserGoogleSignInFailed.
@@ -21313,7 +21385,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorParserInvalidCredentials.
   ///
   /// In vi, this message translates to:
-  /// **'Email hoặc mật khẩu không chính xác.'**
+  /// **'Email/số điện thoại hoặc mật khẩu không chính xác.'**
   String get errorParserInvalidCredentials;
 
   /// No description provided for @errorParserForbidden.
@@ -21376,6 +21448,42 @@ abstract class AppLocalizations {
   /// **'Địa chỉ email không hợp lệ.'**
   String get errorParserEmailInvalid;
 
+  /// No description provided for @errorParserPhoneRegistered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số điện thoại này đã được đăng ký. Vui lòng dùng số khác hoặc đăng nhập.'**
+  String get errorParserPhoneRegistered;
+
+  /// No description provided for @errorParserCurrentPasswordRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vui lòng nhập mật khẩu hiện tại.'**
+  String get errorParserCurrentPasswordRequired;
+
+  /// No description provided for @errorParserCurrentPasswordWrong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu hiện tại không chính xác.'**
+  String get errorParserCurrentPasswordWrong;
+
+  /// No description provided for @errorParserPhoneInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số điện thoại không hợp lệ.'**
+  String get errorParserPhoneInvalid;
+
+  /// No description provided for @errorParserIdentifierRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vui lòng nhập email hoặc số điện thoại.'**
+  String get errorParserIdentifierRequired;
+
+  /// No description provided for @errorParserIdentifierInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Email hoặc số điện thoại không hợp lệ.'**
+  String get errorParserIdentifierInvalid;
+
   /// No description provided for @errorParserPasswordMin.
   ///
   /// In vi, this message translates to:
@@ -21397,7 +21505,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorParserInvalidCredentialsMessage.
   ///
   /// In vi, this message translates to:
-  /// **'Email hoặc mật khẩu không đúng.'**
+  /// **'Email/số điện thoại hoặc mật khẩu không đúng.'**
   String get errorParserInvalidCredentialsMessage;
 
   /// No description provided for @errorParserGoogleAccount.
@@ -23218,6 +23326,18 @@ abstract class AppLocalizations {
   /// **'Bạn không có quyền vận hành giải đấu này.'**
   String get opsNoPermission;
 
+  /// No description provided for @refereeModeNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang xem với vai Trọng tài: được đổi giờ, sân và nhập kết quả trận. Việc khác do ban tổ chức thực hiện.'**
+  String get refereeModeNotice;
+
+  /// No description provided for @dashboard_refereeTournaments.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải làm trọng tài'**
+  String get dashboard_refereeTournaments;
+
   /// No description provided for @opsLoadFailed.
   ///
   /// In vi, this message translates to:
@@ -23281,8 +23401,14 @@ abstract class AppLocalizations {
   /// No description provided for @opsAddAthleteSearch.
   ///
   /// In vi, this message translates to:
-  /// **'Tìm vận động viên'**
+  /// **'Tìm theo tên, email hoặc SĐT'**
   String get opsAddAthleteSearch;
+
+  /// No description provided for @socialAddParticipantSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm theo tên, email hoặc SĐT'**
+  String get socialAddParticipantSearchHint;
 
   /// No description provided for @opsAddAthleteSearchNameHint.
   ///
@@ -26905,19 +27031,19 @@ abstract class AppLocalizations {
   /// No description provided for @tournamentManagementInviteByEmail.
   ///
   /// In vi, this message translates to:
-  /// **'Thêm qua email'**
+  /// **'Thêm qua email hoặc SĐT'**
   String get tournamentManagementInviteByEmail;
 
   /// No description provided for @tournamentManagementInviteEmail.
   ///
   /// In vi, this message translates to:
-  /// **'Email người được thêm'**
+  /// **'Email hoặc SĐT người được thêm'**
   String get tournamentManagementInviteEmail;
 
   /// No description provided for @tournamentManagementInviteEmailInvalid.
   ///
   /// In vi, this message translates to:
-  /// **'Email không hợp lệ.'**
+  /// **'Email hoặc số điện thoại không hợp lệ.'**
   String get tournamentManagementInviteEmailInvalid;
 
   /// No description provided for @tournamentManagementInvitedCount.
@@ -29835,6 +29961,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Email'**
   String get opsAddAthleteEmail;
+
+  /// No description provided for @opsAddAthletePhone.
+  ///
+  /// In vi, this message translates to:
+  /// **'SĐT'**
+  String get opsAddAthletePhone;
 
   /// No description provided for @opsAddAthleteSearchHint.
   ///
@@ -36270,6 +36402,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tạo camera'**
   String get camTabCreateTooltip;
+
+  /// No description provided for @camTabAddCourtFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm sân trước khi tạo camera'**
+  String get camTabAddCourtFirst;
+
+  /// No description provided for @tournamentCameraDefaultName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cam {number}'**
+  String tournamentCameraDefaultName(int number);
+
+  /// No description provided for @courtCountDecrease.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giảm số sân'**
+  String get courtCountDecrease;
+
+  /// No description provided for @courtCountIncrease.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tăng số sân'**
+  String get courtCountIncrease;
 
   /// No description provided for @camTabMenuTooltip.
   ///

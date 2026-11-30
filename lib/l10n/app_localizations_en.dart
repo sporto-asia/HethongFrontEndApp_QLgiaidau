@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -316,6 +317,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailLabel => 'Email Address';
+
+  @override
+  String get identifierLabel => 'Email or phone number';
 
   @override
   String get passwordLabel => 'Password';
@@ -3112,20 +3116,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgotPassword_description =>
-      'Enter the email address associated with your account to receive a password reset link.';
+      'Enter your account\'s email or phone number to receive a password reset link.';
 
   @override
   String get forgotPassword_emailTip =>
       'The system will send a verification code or link to your email. Please also check your Spam folder.';
 
   @override
-  String get forgotPassword_emailHint => 'enter@email.com';
+  String get forgotPassword_emailHint => 'enter@email.com or 0912345678';
 
   @override
-  String get forgotPassword_emailRequired => 'Please enter your email address';
+  String get forgotPassword_emailRequired =>
+      'Please enter your email or phone number';
 
   @override
-  String get forgotPassword_emailInvalid => 'Invalid email format';
+  String get forgotPassword_emailInvalid => 'Invalid email or phone number';
 
   @override
   String get forgotPassword_submitting => 'Sending...';
@@ -3171,8 +3176,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password reset email has been sent!';
 
   @override
+  String get forgotPassword_genericSentMessage =>
+      'If the account exists, password reset instructions have been sent.';
+
+  @override
   String get forgotPassword_errorGeneric =>
       'Could not send password reset email';
+
+  @override
+  String get forgotPassword_phoneNotice =>
+      'If the account has an email, the reset link is sent to that email. No email yet: contact support.';
 
   @override
   String get notification_markAllReadError => 'Could not mark all as read.';
@@ -3391,13 +3404,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginRegister_fullNameRequired => 'Please enter your full name';
 
   @override
-  String get loginRegister_emailHint => 'example@email.com';
+  String get loginRegister_emailHint => 'you@example.com or 0912345678';
 
   @override
-  String get loginRegister_emailRequired => 'Please enter your email';
+  String get loginRegister_emailRequired =>
+      'Please enter your email or phone number';
 
   @override
-  String get loginRegister_emailInvalid => 'Invalid email address';
+  String get loginRegister_emailInvalid => 'Invalid email or phone number';
 
   @override
   String get loginRegister_passwordHint => '••••••••';
@@ -6895,6 +6909,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsVerifyPhoneSubtitle =>
       'Send an OTP to your current phone number';
+
+  @override
+  String get settingsRecoveryEmail => 'Recovery email';
+
+  @override
+  String get settingsRecoveryEmailInvalid => 'Invalid email address';
+
+  @override
+  String get settingsEmailNotAdded => 'No email added';
+
+  @override
+  String get settingsLoginPhone => 'Login phone number';
+
+  @override
+  String get settingsLoginPhoneNotSet => 'No login phone number set';
+
+  @override
+  String get settingsLoginPhoneChange => 'Set or change login number';
+
+  @override
+  String get settingsLoginPhoneSubtitle =>
+      'Use this number to sign in instead of email';
+
+  @override
+  String get settingsLoginPhoneSave => 'Save login number';
+
+  @override
+  String get settingsLoginPhoneSaved => 'Login phone number saved';
 
   @override
   String get settingsStatusLoadError => 'Unable to load status';
@@ -10734,8 +10776,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneVerificationConfirm => 'Verify';
 
   @override
-  String get emailVerificationEmailRequired =>
-      'No email address was found for verification';
+  String get emailVerificationEmailRequired => 'Please add an email first';
 
   @override
   String emailVerificationSendFailed(Object error) {
@@ -11670,7 +11711,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorParserGoogleUnavailable =>
-      'Google Sign-In is unavailable in this app version. Use email sign-in or try again later.';
+      'Google Sign-In is unavailable in this app version. Use email or phone sign-in, or try again later.';
 
   @override
   String get errorParserGoogleSignInFailed =>
@@ -11747,7 +11788,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter complete bank account details to receive the refund.';
 
   @override
-  String get errorParserInvalidCredentials => 'Incorrect email or password.';
+  String get errorParserInvalidCredentials =>
+      'Incorrect email/phone number or password.';
 
   @override
   String get errorParserForbidden =>
@@ -11788,6 +11830,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorParserEmailInvalid => 'Invalid email address.';
 
   @override
+  String get errorParserPhoneRegistered =>
+      'This phone number is already registered. Use another number or sign in.';
+
+  @override
+  String get errorParserCurrentPasswordRequired =>
+      'Please enter your current password.';
+
+  @override
+  String get errorParserCurrentPasswordWrong =>
+      'The current password is incorrect.';
+
+  @override
+  String get errorParserPhoneInvalid => 'Invalid phone number.';
+
+  @override
+  String get errorParserIdentifierRequired =>
+      'Please enter an email or phone number.';
+
+  @override
+  String get errorParserIdentifierInvalid => 'Invalid email or phone number.';
+
+  @override
   String get errorParserPasswordMin =>
       'Password must be at least 6 characters.';
 
@@ -11799,7 +11863,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorParserInvalidCredentialsMessage =>
-      'Incorrect email or password.';
+      'Incorrect email/phone number or password.';
 
   @override
   String get errorParserGoogleAccount =>
@@ -12818,6 +12882,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'You do not have permission to operate this tournament.';
 
   @override
+  String get refereeModeNotice =>
+      'You are viewing as Referee: you can change match times and courts and enter results. Everything else is up to the organizers.';
+
+  @override
+  String get dashboard_refereeTournaments => 'Tournaments you referee';
+
+  @override
   String get opsLoadFailed => 'Could not load tournament operations.';
 
   @override
@@ -12849,7 +12920,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsAddAthleteDirect => 'Enter a name';
 
   @override
-  String get opsAddAthleteSearch => 'Search athletes';
+  String get opsAddAthleteSearch => 'Search by name, email or phone';
+
+  @override
+  String get socialAddParticipantSearchHint => 'Search by name, email or phone';
 
   @override
   String get opsAddAthleteSearchNameHint =>
@@ -14906,13 +14980,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tournamentManagementRefereeInvited => 'Invited';
 
   @override
-  String get tournamentManagementInviteByEmail => 'Add by email';
+  String get tournamentManagementInviteByEmail => 'Add by email or phone';
 
   @override
-  String get tournamentManagementInviteEmail => 'Email to add';
+  String get tournamentManagementInviteEmail => 'Email or phone to add';
 
   @override
-  String get tournamentManagementInviteEmailInvalid => 'Invalid email.';
+  String get tournamentManagementInviteEmailInvalid =>
+      'Invalid email or phone number.';
 
   @override
   String tournamentManagementInvitedCount(int count) {
@@ -16574,6 +16649,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get opsAddAthleteEmail => 'Email';
+
+  @override
+  String get opsAddAthletePhone => 'Phone';
 
   @override
   String get opsAddAthleteSearchHint =>
@@ -20263,6 +20341,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get camTabCreateTooltip => 'Create camera';
+
+  @override
+  String get camTabAddCourtFirst => 'Add a court before creating a camera';
+
+  @override
+  String tournamentCameraDefaultName(int number) {
+    return 'Cam $number';
+  }
+
+  @override
+  String get courtCountDecrease => 'Decrease court count';
+
+  @override
+  String get courtCountIncrease => 'Increase court count';
 
   @override
   String get camTabMenuTooltip => 'More options';

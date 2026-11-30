@@ -2,6 +2,7 @@ import 'package:app_quanly_giaidau/features/rankings/widgets/rank_avatar.dart';
 import 'dart:async';
 
 import 'package:app_quanly_giaidau/core/config/app_constants.dart';
+import 'package:app_quanly_giaidau/core/utils/contact_identity.dart';
 import 'package:app_quanly_giaidau/core/utils/date_formatter_utils.dart';
 import 'package:app_quanly_giaidau/core/utils/elo_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
@@ -306,6 +307,10 @@ class _ProfileRow extends ConsumerWidget {
           ),
           data: (UserProfile profile) {
             final name = profile.fullName?.trim() ?? '';
+            final contact = ownContactLine(
+              email: profile.email,
+              loginPhone: profile.loginPhone,
+            );
             final avatar = profile.avatarUrl;
             final rank = ref.watch(myBestRankingProvider);
             return LavishRow(
@@ -320,7 +325,7 @@ class _ProfileRow extends ConsumerWidget {
                 size: 40,
               ),
               title: name.isNotEmpty ? name : l10n.dashboard_user,
-              subtitle: profile.email,
+              subtitle: contact.isEmpty ? null : contact,
               trailing: [Icon(Icons.chevron_right_rounded, color: c.faint)],
               onTap: () => context.push('/profile'),
             );
@@ -728,6 +733,9 @@ class _WorkspaceContent extends StatelessWidget {
         ),
     ];
     final matches = workspace.refereeMatches.take(3).toList();
+    final refereeEntries = _openRefereeTournaments(
+      workspace.refereeTournaments,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -796,6 +804,10 @@ class _WorkspaceContent extends StatelessWidget {
               title: role.$2,
               trailing: [LavishPill('${role.$3}', tone: role.$4)],
             ),
+        if (refereeEntries.isNotEmpty) ...[
+          LavishGroupHeader(l10n.dashboard_refereeTournaments),
+          for (final entry in refereeEntries) _RefereeTournamentRow(entry),
+        ],
         LavishGroupHeader(
           l10n.dashboard_assignedMatches,
           trailing: matches.isEmpty
@@ -814,6 +826,54 @@ class _WorkspaceContent extends StatelessWidget {
           for (final match in matches) _AssignedMatchRow(match),
         _TournamentsSection(workspace),
       ],
+    );
+  }
+}
+
+// The Backend answers 404 to a referee of a tournament in these states.
+const _hiddenFromReferee = {'DRAFT', 'PENDING'};
+
+/// One entry per accepted tournament (a referee may hold several categories).
+List<TournamentRefereeInvite> _openRefereeTournaments(
+  List<TournamentRefereeInvite> invites,
+) {
+  final seen = <String>{};
+  return [
+    for (final invite in invites)
+      if (invite.tournamentId.isNotEmpty &&
+          !_hiddenFromReferee.contains(invite.tournamentStatus.toUpperCase()) &&
+          seen.add(invite.tournamentId))
+        invite,
+  ];
+}
+
+class _RefereeTournamentRow extends StatelessWidget {
+  const _RefereeTournamentRow(this.entry);
+
+  final TournamentRefereeInvite entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return LavishRow(
+      key: ValueKey('referee-tournament-${entry.tournamentId}'),
+      leading: const LavishIconBox(
+        tone: LavishTone.warn,
+        child: Icon(Icons.gavel_rounded),
+      ),
+      title: entry.tournamentName,
+      subtitle: StatusHelper.getTournamentStatusLabel(
+        entry.tournamentStatus,
+        l10n: l10n,
+      ),
+      trailing: [
+        Icon(
+          Icons.chevron_right_rounded,
+          color: LavishColors.of(context).faint,
+        ),
+      ],
+      onTap: () =>
+          context.push('/organizer/tournaments/${entry.tournamentId}/manage'),
     );
   }
 }

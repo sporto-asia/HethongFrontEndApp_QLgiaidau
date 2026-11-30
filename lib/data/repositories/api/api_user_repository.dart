@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/core/services/dio_client.dart';
+import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/domain/entities/user.dart';
 import 'package:app_quanly_giaidau/domain/repositories/user_repository.dart';
 import 'package:dio/dio.dart';
@@ -205,8 +206,34 @@ class ApiUserRepository implements IUserRepository {
   }
 
   @override
+  Future<void> setLoginPhone({
+    required String phone,
+    String? currentPassword,
+  }) async {
+    _log.info('Đặt số điện thoại đăng nhập qua API');
+    try {
+      await _dioClient.dio.patch(
+        '/users/profile/login-phone',
+        data: {'phone': phone, 'currentPassword': ?currentPassword},
+      );
+    } catch (e, stack) {
+      _log.error('Lỗi đặt số điện thoại đăng nhập', e, stack);
+      if (e is DioException) {
+        throw Exception(
+          _parseNestJsError(
+            e.response?.data,
+            e.message ?? _l10n.networkConnectionFailed,
+          ),
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @override
   Future<List<UserSearchResult>> searchUsers(String query) async {
-    _log.info('Tìm kiếm người dùng: $query');
+    // The term may be a phone or an email: log only its length.
+    _log.info('Tìm kiếm người dùng (${query.length} ký tự)');
     try {
       final response = await _dioClient.dio.get(
         '/users/search',
@@ -304,20 +331,6 @@ class ApiUserRepository implements IUserRepository {
       return fallback;
     }
 
-    const viMap = {
-      'Email already exists':
-          'Email này đã được đăng ký. Vui lòng dùng email khác hoặc đăng nhập.',
-      'email should not be empty': 'Vui lòng nhập địa chỉ email.',
-      'email must be an email': 'Địa chỉ email không hợp lệ.',
-      'password must be longer than or equal to 6 characters':
-          'Mật khẩu phải có ít nhất 6 ký tự.',
-      'password should not be empty': 'Vui lòng nhập mật khẩu.',
-      'fullName should not be empty': 'Vui lòng nhập họ và tên.',
-      'Invalid credentials': 'Email hoặc mật khẩu không đúng.',
-      'Tài khoản này được đăng ký qua Google. Vui lòng đăng nhập bằng Google.':
-          'Tài khoản này đã đăng ký qua Google. Vui lòng đăng nhập bằng Google.',
-    };
-
-    return viMap[msg] ?? msg;
+    return ErrorParser.translateMessage(msg, _l10n);
   }
 }

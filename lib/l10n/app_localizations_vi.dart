@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -311,6 +312,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get emailLabel => 'Địa chỉ Email';
+
+  @override
+  String get identifierLabel => 'Email hoặc SĐT';
 
   @override
   String get passwordLabel => 'Mật khẩu';
@@ -3100,20 +3104,22 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get forgotPassword_description =>
-      'Nhập địa chỉ email liên kết với tài khoản của bạn để nhận liên kết khôi phục mật khẩu.';
+      'Nhập email hoặc số điện thoại của tài khoản để nhận liên kết khôi phục mật khẩu.';
 
   @override
   String get forgotPassword_emailTip =>
       'Hệ thống sẽ gửi một mã hoặc đường dẫn xác thực tới email của bạn. Vui lòng kiểm tra kỹ cả hộp thư Hòm thư rác (Spam).';
 
   @override
-  String get forgotPassword_emailHint => 'nhap@email.com';
+  String get forgotPassword_emailHint => 'nhap@email.com hoặc 0912345678';
 
   @override
-  String get forgotPassword_emailRequired => 'Vui lòng nhập địa chỉ email';
+  String get forgotPassword_emailRequired =>
+      'Vui lòng nhập email hoặc số điện thoại';
 
   @override
-  String get forgotPassword_emailInvalid => 'Email không hợp lệ';
+  String get forgotPassword_emailInvalid =>
+      'Email hoặc số điện thoại không hợp lệ';
 
   @override
   String get forgotPassword_submitting => 'Đang gửi...';
@@ -3160,8 +3166,16 @@ class AppLocalizationsVi extends AppLocalizations {
       'Email khôi phục mật khẩu đã được gửi!';
 
   @override
+  String get forgotPassword_genericSentMessage =>
+      'Nếu tài khoản tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi.';
+
+  @override
   String get forgotPassword_errorGeneric =>
       'Không thể gửi email khôi phục mật khẩu';
+
+  @override
+  String get forgotPassword_phoneNotice =>
+      'Nếu tài khoản đã thêm email, link đặt lại được gửi tới email đó. Chưa thêm email: liên hệ hỗ trợ.';
 
   @override
   String get notification_markAllReadError =>
@@ -3378,13 +3392,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get loginRegister_fullNameRequired => 'Vui lòng nhập họ và tên';
 
   @override
-  String get loginRegister_emailHint => 'example@email.com';
+  String get loginRegister_emailHint => 'email@vidu.com hoặc 0912345678';
 
   @override
-  String get loginRegister_emailRequired => 'Vui lòng nhập email';
+  String get loginRegister_emailRequired =>
+      'Vui lòng nhập email hoặc số điện thoại';
 
   @override
-  String get loginRegister_emailInvalid => 'Địa chỉ email không hợp lệ';
+  String get loginRegister_emailInvalid =>
+      'Email hoặc số điện thoại không hợp lệ';
 
   @override
   String get loginRegister_passwordHint => '••••••••';
@@ -6883,6 +6899,34 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get settingsVerifyPhoneSubtitle =>
       'Gửi mã OTP tới số điện thoại đang dùng';
+
+  @override
+  String get settingsRecoveryEmail => 'Email khôi phục';
+
+  @override
+  String get settingsRecoveryEmailInvalid => 'Email không hợp lệ';
+
+  @override
+  String get settingsEmailNotAdded => 'Chưa thêm email';
+
+  @override
+  String get settingsLoginPhone => 'Số điện thoại đăng nhập';
+
+  @override
+  String get settingsLoginPhoneNotSet => 'Chưa đặt số điện thoại đăng nhập';
+
+  @override
+  String get settingsLoginPhoneChange => 'Đặt hoặc đổi số đăng nhập';
+
+  @override
+  String get settingsLoginPhoneSubtitle =>
+      'Dùng số này để đăng nhập thay cho email';
+
+  @override
+  String get settingsLoginPhoneSave => 'Lưu số đăng nhập';
+
+  @override
+  String get settingsLoginPhoneSaved => 'Đã lưu số điện thoại đăng nhập';
 
   @override
   String get settingsStatusLoadError => 'Không thể tải trạng thái';
@@ -10704,8 +10748,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get phoneVerificationConfirm => 'Xác minh';
 
   @override
-  String get emailVerificationEmailRequired =>
-      'Không tìm thấy email để xác minh';
+  String get emailVerificationEmailRequired => 'Vui lòng thêm email trước';
 
   @override
   String emailVerificationSendFailed(Object error) {
@@ -11633,7 +11676,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorParserGoogleUnavailable =>
-      'Đăng nhập Google chưa khả dụng trên bản ứng dụng này. Vui lòng dùng email hoặc thử lại sau.';
+      'Đăng nhập Google chưa khả dụng trên bản ứng dụng này. Vui lòng dùng email hoặc số điện thoại, hoặc thử lại sau.';
 
   @override
   String get errorParserGoogleSignInFailed =>
@@ -11709,7 +11752,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorParserInvalidCredentials =>
-      'Email hoặc mật khẩu không chính xác.';
+      'Email/số điện thoại hoặc mật khẩu không chính xác.';
 
   @override
   String get errorParserForbidden =>
@@ -11750,6 +11793,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get errorParserEmailInvalid => 'Địa chỉ email không hợp lệ.';
 
   @override
+  String get errorParserPhoneRegistered =>
+      'Số điện thoại này đã được đăng ký. Vui lòng dùng số khác hoặc đăng nhập.';
+
+  @override
+  String get errorParserCurrentPasswordRequired =>
+      'Vui lòng nhập mật khẩu hiện tại.';
+
+  @override
+  String get errorParserCurrentPasswordWrong =>
+      'Mật khẩu hiện tại không chính xác.';
+
+  @override
+  String get errorParserPhoneInvalid => 'Số điện thoại không hợp lệ.';
+
+  @override
+  String get errorParserIdentifierRequired =>
+      'Vui lòng nhập email hoặc số điện thoại.';
+
+  @override
+  String get errorParserIdentifierInvalid =>
+      'Email hoặc số điện thoại không hợp lệ.';
+
+  @override
   String get errorParserPasswordMin => 'Mật khẩu phải có ít nhất 6 ký tự.';
 
   @override
@@ -11760,7 +11826,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get errorParserInvalidCredentialsMessage =>
-      'Email hoặc mật khẩu không đúng.';
+      'Email/số điện thoại hoặc mật khẩu không đúng.';
 
   @override
   String get errorParserGoogleAccount =>
@@ -12774,6 +12840,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get opsNoPermission => 'Bạn không có quyền vận hành giải đấu này.';
 
   @override
+  String get refereeModeNotice =>
+      'Bạn đang xem với vai Trọng tài: được đổi giờ, sân và nhập kết quả trận. Việc khác do ban tổ chức thực hiện.';
+
+  @override
+  String get dashboard_refereeTournaments => 'Giải làm trọng tài';
+
+  @override
   String get opsLoadFailed => 'Không thể tải dữ liệu vận hành giải.';
 
   @override
@@ -12805,7 +12878,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get opsAddAthleteDirect => 'Nhập tên';
 
   @override
-  String get opsAddAthleteSearch => 'Tìm vận động viên';
+  String get opsAddAthleteSearch => 'Tìm theo tên, email hoặc SĐT';
+
+  @override
+  String get socialAddParticipantSearchHint => 'Tìm theo tên, email hoặc SĐT';
 
   @override
   String get opsAddAthleteSearchNameHint =>
@@ -14848,13 +14924,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tournamentManagementRefereeInvited => 'Đã mời';
 
   @override
-  String get tournamentManagementInviteByEmail => 'Thêm qua email';
+  String get tournamentManagementInviteByEmail => 'Thêm qua email hoặc SĐT';
 
   @override
-  String get tournamentManagementInviteEmail => 'Email người được thêm';
+  String get tournamentManagementInviteEmail =>
+      'Email hoặc SĐT người được thêm';
 
   @override
-  String get tournamentManagementInviteEmailInvalid => 'Email không hợp lệ.';
+  String get tournamentManagementInviteEmailInvalid =>
+      'Email hoặc số điện thoại không hợp lệ.';
 
   @override
   String tournamentManagementInvitedCount(int count) {
@@ -16513,6 +16591,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get opsAddAthleteEmail => 'Email';
+
+  @override
+  String get opsAddAthletePhone => 'SĐT';
 
   @override
   String get opsAddAthleteSearchHint =>
@@ -20176,6 +20257,20 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get camTabCreateTooltip => 'Tạo camera';
+
+  @override
+  String get camTabAddCourtFirst => 'Thêm sân trước khi tạo camera';
+
+  @override
+  String tournamentCameraDefaultName(int number) {
+    return 'Cam $number';
+  }
+
+  @override
+  String get courtCountDecrease => 'Giảm số sân';
+
+  @override
+  String get courtCountIncrease => 'Tăng số sân';
 
   @override
   String get camTabMenuTooltip => 'Thêm tuỳ chọn';

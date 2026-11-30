@@ -1,9 +1,14 @@
+import 'package:app_quanly_giaidau/core/utils/contact_identity.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 
-/// Cùng mẫu với Backend (`users/dto/vn-phone.ts`): `+84` hoặc `0[35789]` + 8 số.
-final RegExp _vnPhone = RegExp(r'^(?:\+84|0[35789])\d{8}$');
-
-bool isValidVnPhone(String value) => _vnPhone.hasMatch(value.trim());
+/// Backend `UpdateUserDto.phoneNumber` checks the raw string against
+/// `vn-phone.ts` (`+84` or `0`, then `[35789]` and 8 digits), so only the
+/// separator-free `0…`/`+84…` forms of a valid number pass.
+bool isValidVnPhone(String value) {
+  final raw = value.trim();
+  final e164 = normalizeVnPhone(raw);
+  return e164 != null && (raw == e164 || raw == '0${e164.substring(3)}');
+}
 
 String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -13,6 +18,8 @@ String _ymd(DateTime d) =>
 /// - `phoneNumber` chỉ gửi khi không rỗng (Backend từ chối chuỗi rỗng).
 /// - `bio` và `address` luôn gửi, kể cả rỗng, để người dùng xóa được.
 /// - `gender` không gửi khi bị khóa hoặc chưa chọn ([gender] null).
+/// - `email` chỉ gửi khi tài khoản chưa có email và người dùng nhập
+///   [recoveryEmail] (thêm email khôi phục cho tài khoản chỉ có sđt).
 Map<String, dynamic> buildEditProfilePayload({
   required String fullName,
   required String phone,
@@ -22,11 +29,14 @@ Map<String, dynamic> buildEditProfilePayload({
   required String address,
   required String provinceCode,
   required String bio,
+  String? recoveryEmail,
 }) {
   final phoneValue = phone.trim();
+  final emailValue = recoveryEmail?.trim().toLowerCase() ?? '';
   return <String, dynamic>{
     'fullName': fullName.trim(),
     if (phoneValue.isNotEmpty) 'phoneNumber': phoneValue,
+    if (emailValue.isNotEmpty) 'email': emailValue,
     if (dateOfBirth != null) 'dateOfBirth': _ymd(dateOfBirth),
     if (!genderLocked && gender != null) 'gender': gender,
     'address': address.trim(),
