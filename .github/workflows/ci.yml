@@ -33,7 +33,8 @@ jobs:
     name: Kiểm tra nhẹ (pub get, analyze, test)
     needs: pick
     runs-on: ${{ fromJSON(needs.pick.outputs.runner) }}
-    timeout-minutes: 30
+    # danh6 có 4 CPU dùng chung với CI Web/Backend và instabox-test: chạy trùng thì chậm hơn ubuntu, nên nới giờ.
+    timeout-minutes: ${{ fromJSON(needs.pick.outputs.runner) == 'ubuntu-latest' && 30 || 60 }}
 
     steps:
       - name: Checkout
