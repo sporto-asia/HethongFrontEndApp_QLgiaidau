@@ -1,0 +1,259 @@
+name: Mobile E2E (danh8)
+# Runs the whole integration_test/ suite on the InstaBox Android phone "danh8" (self-hosted runner, label danh8-android):
+# the heavy job costs no GitHub Actions minutes. Real Backend + Postgres + Redis run on the same machine and the phone
+# reaches the host as 10.0.2.2. Port of the app-e2e job in cloud-test.yml (without the ubuntu emulator).
+run-name: "mobile-e2e ${{ inputs.specs || 'all' }} #${{ github.run_number }}"
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['openspec/**', '.omp/**', 'docs/**', 'changes/**', '.lavish/**', '**/*.md']
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: 'Only these files, space separated, e.g. integration_test/smoke_test.dart. Empty = the whole integration_test/'
+        required: false
+        default: ''
+      backend_ref:
+        description: 'Backend branch/SHA (empty = main)'
+        required: false
+        default: ''
+      with_backend:
+        description: 'false = skip Backend/Postgres/Redis (only for specs that need no server, e.g. smoke_test)'
+        required: false
+        default: 'true'
+
+# One phone, one run at a time; a newer push waits instead of cancelling the run in progress.
+concurrency:
+  group: mobile-e2e-danh8
+  cancel-in-progress: false
+
+jobs:
+  # Ask InstaBox whether danh8 is running. Known and not running: skip the heavy job (no ubuntu fallback, an emulator
+  # there costs many minutes). Not askable (key of another account, API down): run anyway and wait for the runner.
+  pick:
+    name: Check danh8
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      run: ${{ steps.pick.outputs.run }}
+    steps:
+      - id: pick
+        env:
+          INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+        run: |
+          state=$(curl -s -m 20 -H "X-API-Key: $INSTABOX_API_KEY" https://api.instabox.sh/v1/machines/danh8 | jq -r '.state // "unknown"' || echo unknown)
+          case "$state" in
+            running|unknown) run=true ;;
+            *) run=false ;;
+          esac
+          msg="danh8 state: $state -> run=$run"
+          [ "$state" = unknown ] && msg="$msg (cannot ask InstaBox; the job waits for the danh8-app runner)"
+          [ "$run" = false ] && echo "::warning::mobile-e2e skipped: danh8 is $state, not running"
+          echo "$msg"; echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: integration_test on the danh8 phone
+    needs: pick
+    if: needs.pick.outputs.run == 'true'
+    runs-on: [self-hosted, danh8-android]
+    timeout-minutes: 240
+    env:
+      E2E_SPECS: ${{ inputs.specs }}
+      WITH_BACKEND: ${{ inputs.with_backend || 'true' }}
+      HAS_CI_TOKEN: ${{ secrets.QLGD_CI_TOKEN != '' }}
+      E2E_DEVICE: emulator-5554
+    steps:
+      - name: Checkout App
+        uses: actions/checkout@v4
+
+      - name: Validate inputs
+        run: |
+          for s in $E2E_SPECS; do
+            case "$s" in
+              *..*) echo "::error::Spec contains '..': $s"; exit 1 ;;
+              integration_test/*_test.dart) ;;
+              *) echo "::error::Invalid spec: $s (must be integration_test/<name>_test.dart)"; exit 1 ;;
+            esac
+          done
+          if [ "$WITH_BACKEND" = true ] && [ "$HAS_CI_TOKEN" != true ]; then
+            echo "::error::Secret QLGD_CI_TOKEN is missing in this repo: it is needed to check out the private Backend"; exit 1
+          fi
+
+      # Flutter SDK is shared per machine in ~/flutter-<version>; the version is read from ci.yml (one place to change).
+      - name: Toolchain (Flutter, Java, Android SDK)
+        run: |
+          v=$(grep -m1 'flutter-version:' .github/workflows/ci.yml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          dir="$HOME/flutter-$v"
+          [ -x "$dir/bin/flutter" ] || git clone --depth 1 -b "$v" https://github.com/flutter/flutter.git "$dir"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=/opt/android-sdk" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")" >> "$GITHUB_ENV"
+          # Gradle on 2 workers: InstaBox free throttles the machine to 25% CPU after hours of full load.
+          grep -qs 'org.gradle.workers.max' ~/.gradle/gradle.properties || { mkdir -p ~/.gradle; echo 'org.gradle.workers.max=2' >> ~/.gradle/gradle.properties; }
+
+      - name: Wait for the phone, route 10.0.2.2 to this host
+        run: |
+          until [ "$(docker exec instabox-android getprop sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 2; done
+          adb devices | grep -q "^$E2E_DEVICE[[:space:]]*device" || { adb kill-server; adb devices; }
+          adb devices | grep "^$E2E_DEVICE[[:space:]]*device"
+          # The app talks to http://10.0.2.2:3000; on an emulator that is the host. Here the host owns the address instead.
+          sudo ip addr replace 10.0.2.2/32 dev lo
+          adb shell ping -c1 -W2 10.0.2.2 | tail -2
+
+      # Backend is a private repo: QLGD_CI_TOKEN. backend_ref, never the App branch.
+      - name: Checkout Backend
+        if: env.WITH_BACKEND == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/HethongBackendApi_QuanlyGiaiDau
+          token: ${{ secrets.QLGD_CI_TOKEN }}
+          ref: ${{ inputs.backend_ref || 'main' }}
+          path: backend
+          # Do not leave the PAT in backend/.git/config while pnpm runs an arbitrary backend_ref.
+          persist-credentials: false
+
+      - name: Setup pnpm
+        if: env.WITH_BACKEND == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+
+      - name: Setup Node 22
+        if: env.WITH_BACKEND == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Throwaway Postgres/Redis in Docker, bound to loopback only, with random per-run passwords.
+      - name: Postgres, Redis, Backend (seed:data)
+        if: env.WITH_BACKEND == 'true'
+        run: |
+          for p in 3000 5432 6379; do
+            ! ss -ltn "sport = :$p" | grep -q LISTEN || { echo "::error::Port $p is busy on this machine"; exit 1; }
+          done
+          DB_PASSWORD=$(openssl rand -hex 16)
+          docker rm -f mobile-e2e-pg mobile-e2e-redis >/dev/null 2>&1 || true
+          docker run -d --name mobile-e2e-pg -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=tournament_db \
+            -p 127.0.0.1:5432:5432 postgis/postgis:16-3.4 >/dev/null
+          docker run -d --name mobile-e2e-redis -p 127.0.0.1:6379:6379 redis:7.4-alpine >/dev/null
+          until docker exec mobile-e2e-pg pg_isready -U postgres -d tournament_db >/dev/null 2>&1; do sleep 2; done
+          until [ "$(docker exec mobile-e2e-redis redis-cli ping 2>/dev/null)" = PONG ]; do sleep 1; done
+          export NODE_ENV=test DB_HOST=127.0.0.1 DB_PORT=5432 DB_USERNAME=postgres DB_PASSWORD DB_DATABASE=tournament_db DB_SSL=false \
+            REDIS_HOST=127.0.0.1 REDIS_PORT=6379 JWT_ACCESS_SECRET=$(openssl rand -hex 24) JWT_REFRESH_SECRET=$(openssl rand -hex 24)
+          cd backend
+          pnpm install --frozen-lockfile --prefer-offline || pnpm install --prefer-offline
+          pnpm build
+          node run-prod-migration.js
+          node run-prod-migration.js
+          pnpm verify:football-schema
+          pnpm seed:prod
+          pnpm seed:data
+          PORT=3000 nohup pnpm start:prod > "$RUNNER_TEMP/backend.log" 2>&1 &
+          echo "Backend started, log: $RUNNER_TEMP/backend.log"
+
+      - name: Wait for Backend, create E2E accounts
+        if: env.WITH_BACKEND == 'true'
+        run: |
+          npx --yes wait-on@9.5.1 tcp:127.0.0.1:3000 --timeout 120000
+          for account in "admin1@gmail.com:E2E Organizer" "user8@gmail.com:E2E Player" "e2eadmin@gmail.com:E2E Admin"; do
+            email="${account%%:*}"; name="${account#*:}"
+            code=$(curl -s -o /tmp/register.json -w '%{http_code}' -X POST http://127.0.0.1:3000/api/v1/auth/register \
+              -H 'Content-Type: application/json' \
+              -d "{\"email\":\"$email\",\"password\":\"123456\",\"fullName\":\"$name\"}")
+            if [ "$code" != "201" ] && [ "$code" != "409" ]; then
+              echo "::error::E2E account $email failed with HTTP $code"; cat /tmp/register.json; exit 1
+            fi
+            echo "E2E account $email: HTTP $code"
+          done
+          docker exec -i mobile-e2e-pg psql -U postgres -d tournament_db -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE users SET is_email_verified = true WHERE email IN ('admin1@gmail.com', 'user8@gmail.com', 'e2eadmin@gmail.com');
+          INSERT INTO roles (name, slug, description) VALUES ('ORGANIZER', 'organizer', 'Ban tổ chức') ON CONFLICT DO NOTHING;
+          INSERT INTO user_to_roles (user_id, role_id)
+            SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'ORGANIZER' WHERE u.email = 'admin1@gmail.com'
+            ON CONFLICT DO NOTHING;
+          INSERT INTO roles (name, slug, description) VALUES ('ADMIN', 'admin', 'Administrator') ON CONFLICT DO NOTHING;
+          INSERT INTO user_to_roles (user_id, role_id)
+            SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'ADMIN' WHERE u.email = 'e2eadmin@gmail.com'
+            ON CONFLICT DO NOTHING;
+          SQL
+
+      - name: App .env, pub get, placeholder google-services.json
+        run: |
+          cp .env.example .env
+          sed -i 's|^API_BASE_URL=.*|API_BASE_URL=http://10.0.2.2:3000/api/v1|' .env
+          sed -i 's|^APP_API_KEY=.*|APP_API_KEY=|' .env
+          grep -q '^API_BASE_URL=' .env || echo 'API_BASE_URL=http://10.0.2.2:3000/api/v1' >> .env
+          grep -q '^APP_API_KEY=' .env || echo 'APP_API_KEY=' >> .env
+          flutter pub get
+          # The google-services Gradle plugin needs this file (gitignored); a placeholder is enough, the app catches the Firebase error.
+          cat > android/app/google-services.json <<'JSON'
+          {
+            "project_info": { "project_number": "000000000000", "project_id": "e2e-placeholder", "storage_bucket": "e2e-placeholder.appspot.com" },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": { "package_name": "vn.vnsport.quanlygiaidau" }
+                },
+                "oauth_client": [],
+                "api_key": [ { "current_key": "e2e-placeholder-key" } ],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Run integration_test on the phone
+        run: |
+          mkdir -p app-e2e-report
+          if [ -n "$E2E_SPECS" ]; then
+            read -r -a SPECS_ARR <<< "$E2E_SPECS"; TEST_TIMEOUT_S=3000
+          else
+            SPECS_ARR=(integration_test); TEST_TIMEOUT_S=12000
+          fi
+          t0=$(date +%s)
+          # [[SHOT ...]] lines are base64 images for Allure: keep them out of the log and the artifact.
+          set +e
+          timeout --kill-after=60 "$TEST_TIMEOUT_S" flutter test --no-pub -d "$E2E_DEVICE" --reporter expanded "${SPECS_ARR[@]}" 2>&1 \
+            | grep --line-buffered -v '\[\[SHOT' | tee app-e2e-report/flutter-test.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          echo "flutter test finished in $(( $(date +%s) - t0 )) s, exit code $rc"
+          python3 - app-e2e-report/flutter-test.log <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import re, sys
+          text = open(sys.argv[1], errors="replace").read()
+          rows = re.findall(r"^\d+:\d{2}(?::\d{2})? \+(\d+)(?: ~(\d+))?(?: -(\d+))?:", text, re.M)
+          if rows:
+              passed, skipped, failed = rows[-1]
+              print(f"Tests: {int(passed or 0)} passed, {int(failed or 0)} failed, {int(skipped or 0)} skipped")
+          PY
+          exit "$rc"
+
+      - name: Collect phone screenshot and logs
+        if: always()
+        run: |
+          mkdir -p app-e2e-report
+          adb exec-out screencap -p > app-e2e-report/phone-last.png || true
+          adb logcat -d -t 3000 | grep -v '\[\[SHOT' > app-e2e-report/logcat.txt || true
+          cp "$RUNNER_TEMP/backend.log" app-e2e-report/backend.log 2>/dev/null || true
+
+      - name: Upload app-e2e-report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-e2e-report
+          path: app-e2e-report/
+          if-no-files-found: warn
+
+      # Leave the machine clean for the next run: stop the Backend and the throwaway containers.
+      - name: Cleanup
+        if: always()
+        run: |
+          pkill -f 'dist/main' || true
+          docker rm -f mobile-e2e-pg mobile-e2e-redis >/dev/null 2>&1 || true
+          rm -f android/app/google-services.json .env
