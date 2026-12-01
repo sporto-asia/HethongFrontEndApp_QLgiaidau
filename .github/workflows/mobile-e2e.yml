@@ -62,7 +62,7 @@ jobs:
     runs-on: [self-hosted, danh8-android]
     timeout-minutes: 240
     env:
-      E2E_SPECS: ${{ inputs.specs || (github.ref_name != 'main' && 'integration_test/smoke_test.dart' || '') }} # TEMP default for branch push
+      E2E_SPECS: ${{ inputs.specs || (github.ref_name != 'main' && 'integration_test/smoke_test.dart integration_test/xem_bam_diem_bongda_test.dart integration_test/xem_bam_diem_pickleball_test.dart integration_test/xem_bam_diem_rally_test.dart integration_test/xem_bam_diem_tennis_test.dart integration_test/xem_ketqua_btc_test.dart integration_test/xem_noidung_form_vongdoi_test.dart integration_test/xem_tai_tro_1_7_test.dart integration_test/xem_tai_tro_livestream_ketqua_test.dart integration_test/xem_taichinh_doi_xuat_phanquyen_test.dart integration_test/xem_tongquan_thongtin_diadiem_test.dart integration_test/xem_vdv_lich_test.dart' || '') }} # TEMP default for branch push
       WITH_BACKEND: ${{ inputs.with_backend || (github.ref_name != 'main' && 'false' || 'true') }} # TEMP
       HAS_CI_TOKEN: ${{ secrets.QLGD_CI_TOKEN != '' }}
       E2E_DEVICE: emulator-5554
