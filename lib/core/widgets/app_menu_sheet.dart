@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/domain/entities/ranking.dart';
+import 'package:app_quanly_giaidau/domain/entities/tournament_workspace.dart';
+import 'package:app_quanly_giaidau/domain/entities/user.dart';
 import 'package:app_quanly_giaidau/features/social/screens/create_social_screen.dart';
 import 'package:app_quanly_giaidau/data/models/social_session_model.dart';
 import 'package:app_quanly_giaidau/features/rankings/widgets/rank_avatar.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/auth_provider.dart';
+import 'package:app_quanly_giaidau/providers/my_tournament_workspace_provider.dart';
 import 'package:app_quanly_giaidau/providers/user_provider.dart';
 
 class AppMenuSheet extends ConsumerStatefulWidget {
@@ -19,44 +23,39 @@ class AppMenuSheet extends ConsumerStatefulWidget {
   static Future<void> show(BuildContext context) {
     final router = GoRouter.of(context);
     final screenSize = MediaQuery.sizeOf(context);
-    final menuWidth = (screenSize.width * 0.76).clamp(280.0, 360.0).toDouble();
+    final drawerWidth = (screenSize.width * 0.82)
+        .clamp(280.0, 360.0)
+        .toDouble();
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black.withValues(alpha: 0.28),
+      barrierColor: Colors.black.withValues(alpha: 0.35),
       transitionDuration: reduceMotion
           ? Duration.zero
           : _AppMenuSheetState.cardEntranceDuration,
       pageBuilder: (dialogContext, _, _) => Align(
-        // Shift towards center of the 5th nav icon (approx bottom right, 24px from edge)
-        alignment: const Alignment(0.42, 0.88),
-        child: SafeArea(
-          minimum: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
-          child: SizedBox(
-            width: menuWidth,
-            child: AppMenuSheet(onNavigate: router.push),
-          ),
+        alignment: Alignment.centerRight,
+        child: SizedBox(
+          width: drawerWidth,
+          height: screenSize.height,
+          child: AppMenuSheet(onNavigate: router.push),
         ),
       ),
       transitionBuilder: (context, animation, _, child) {
         if (reduceMotion) return child;
-        // Opacity and scale use different curves: a spring scale would drag
-        // opacity past 1 and back down, which reads as a flicker.
-        return FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.86, end: 1.0).animate(
+        final slide =
+            Tween<Offset>(
+              begin: const Offset(1.0, 0.0),
+              end: Offset.zero,
+            ).animate(
               CurvedAnimation(
                 parent: animation,
                 curve: _AppMenuSheetState.decelerate,
               ),
-            ),
-            alignment: const Alignment(0.6, 1.0),
-            child: child,
-          ),
-        );
+            );
+        return SlideTransition(position: slide, child: child);
       },
     );
   }
@@ -183,11 +182,6 @@ class _AppMenuSheetState extends ConsumerState<AppMenuSheet>
               Icons.insights_outlined,
               '/profile/elo',
             ),
-            _MenuAction(
-              l10n.settingsTitle,
-              Icons.tune_rounded,
-              '/profile/settings',
-            ),
           ]
         : <_MenuAction>[
             const _MenuAction(
@@ -196,60 +190,133 @@ class _AppMenuSheetState extends ConsumerState<AppMenuSheet>
               '/home?tab=3',
             ),
             _MenuAction(l10n.profileLoginButton, Icons.login_rounded, '/login'),
-            _MenuAction(
-              l10n.settingsTitle,
-              Icons.tune_rounded,
-              '/profile/settings',
-            ),
           ];
+    final settingsAction = _MenuAction(
+      l10n.settingsTitle,
+      Icons.tune_rounded,
+      '/profile/settings',
+    );
+    final rankings = isAuthenticated
+        ? ref.watch(userRankingsProvider).asData?.value
+        : null;
+    final workspace = isAuthenticated
+        ? ref.watch(myTournamentWorkspaceProvider).asData?.value
+        : null;
 
-    return AnimatedBuilder(
-      animation: _dismissController,
-      builder: (context, child) {
-        if (_dismissController.isDismissed) return child!;
-        return Opacity(
-          opacity: 1 - _dismissController.value,
-          child: Transform.scale(
-            scale: 1 - 0.04 * _dismissController.value,
-            alignment: const Alignment(0.6, 1.0),
-            child: child,
-          ),
-        );
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        if ((details.primaryVelocity ?? 0) > 250) {
+          _dismissThenPop();
+        }
       },
-      child: Material(
-        color: colors.bgCard,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        elevation: 12,
-        shadowColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.25),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildIdentityHeader(
-              context,
-              isAuthenticated: isAuthenticated,
-              name: displayName,
-              avatarUrl: avatarUrl,
-              l10n: l10n,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < actions.length; i++)
-                    _buildAction(
-                      actions[i],
-                      i,
-                      totalCount: actions.length,
-                      reduceMotion: reduceMotion,
+      child: AnimatedBuilder(
+        animation: _dismissController,
+        builder: (context, child) {
+          if (_dismissController.isDismissed) return child!;
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset.zero,
+              end: const Offset(1.0, 0.0),
+            ).animate(_dismissController),
+            child: child,
+          );
+        },
+        child: Material(
+          color: colors.bgElevated,
+          borderRadius: const BorderRadius.horizontal(
+            left: Radius.circular(20),
+          ),
+          clipBehavior: Clip.antiAlias,
+          elevation: 16,
+          shadowColor: Colors.black.withValues(alpha: isDark ? 0.6 : 0.25),
+          child: SafeArea(
+            left: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: colors.bgCard,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: colors.border),
                     ),
-                ],
-              ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _buildIdentityHeader(
+                      context,
+                      isAuthenticated: isAuthenticated,
+                      name: displayName,
+                      avatarUrl: avatarUrl,
+                      profile: profile,
+                      l10n: l10n,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (isAuthenticated) ...[
+                          _buildDashboardCard(
+                            context,
+                            l10n: l10n,
+                            profile: profile,
+                            rankings: rankings,
+                            workspace: workspace,
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+                        Container(
+                          decoration: BoxDecoration(
+                            color: colors.bgCard,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: colors.border),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (var i = 0; i < actions.length; i++) ...[
+                                if (i > 0)
+                                  Divider(
+                                    height: 1,
+                                    indent: 48,
+                                    color: colors.border,
+                                  ),
+                                _buildAction(
+                                  actions[i],
+                                  i,
+                                  totalCount: actions.length + 1,
+                                  reduceMotion: reduceMotion,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Divider(height: 1, color: colors.border),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                  child: _buildAction(
+                    settingsAction,
+                    actions.length,
+                    totalCount: actions.length + 1,
+                    reduceMotion: reduceMotion,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -428,17 +495,27 @@ class _AppMenuSheetState extends ConsumerState<AppMenuSheet>
     required bool isAuthenticated,
     required String name,
     required String? avatarUrl,
+    required UserProfile? profile,
     required AppLocalizations l10n,
   }) {
     final colors = context.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final roleLabel = !isAuthenticated || profile == null
+        ? null
+        : profile.hasRole('ADMIN')
+        ? l10n.profLvRoleAdmin
+        : (profile.hasRole('ORGANIZER')
+              ? l10n.profLvRoleOrganizer
+              : l10n.profLvRoleAthlete);
+    final address = profile?.address?.trim();
+    final metaParts = <String>[
+      ?roleLabel,
+      if (address != null && address.isNotEmpty) address,
+    ];
 
     return Material(
-      color: isDark
-          ? AppTheme.primary.withValues(alpha: 0.16)
-          : AppTheme.primary.withValues(alpha: 0.1),
+      color: colors.bgCard,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         child: Row(
           children: [
             InkWell(
@@ -448,7 +525,7 @@ class _AppMenuSheetState extends ConsumerState<AppMenuSheet>
                   ? _buildRankedAvatar(name, avatarUrl)
                   : _buildAvatar(avatarUrl, colors.textMuted),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
@@ -463,11 +540,23 @@ class _AppMenuSheetState extends ConsumerState<AppMenuSheet>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colors.textPrimary,
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    if (metaParts.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        metaParts.join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 3),
                     Text(
                       isAuthenticated
                           ? l10n.menuProfile
@@ -486,8 +575,7 @@ class _AppMenuSheetState extends ConsumerState<AppMenuSheet>
             Material(
               color: AppTheme.primary,
               shape: const CircleBorder(),
-              elevation: 2,
-              shadowColor: AppTheme.primary.withValues(alpha: 0.4),
+              elevation: 1,
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: () => _showQuickCreateMenu(context),
@@ -503,6 +591,215 @@ class _AppMenuSheetState extends ConsumerState<AppMenuSheet>
                   ),
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Card "Bảng điều khiển" lấy số liệu từ trang Profile (số trận, tỉ lệ thắng, ELO)
+  /// và hiển thị lối tắt tương ứng cho BTC / Trọng tài / BLV.
+  Widget _buildDashboardCard(
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required UserProfile? profile,
+    required List<PlayerRanking>? rankings,
+    required TournamentWorkspace? workspace,
+  }) {
+    final colors = context.colors;
+    final list = rankings ?? const <PlayerRanking>[];
+    final totalPlayed = list.fold<int>(0, (sum, r) => sum + r.matchesPlayed);
+    final totalWon = list.fold<int>(0, (sum, r) => sum + r.matchesWon);
+    final winRate = totalPlayed > 0
+        ? (totalWon / totalPlayed * 100).round()
+        : 0;
+    final bestElo = list.isNotEmpty
+        ? list.map((r) => r.eloPoints).reduce((a, b) => a > b ? a : b)
+        : (profile?.eloPoints ?? 0);
+
+    final organizedCount =
+        (workspace?.organizedTournaments.length ?? 0) +
+        (workspace?.coOrganizerTournaments.length ?? 0);
+    final isOrganizer =
+        organizedCount > 0 ||
+        (profile?.hasRole('ORGANIZER') ?? false) ||
+        (profile?.hasRole('ADMIN') ?? false);
+    final pendingInvites = workspace?.pendingInviteCount ?? 0;
+    final isReferee =
+        pendingInvites > 0 ||
+        (workspace?.refereeTournaments.isNotEmpty ?? false) ||
+        (workspace?.refereeMatches.isNotEmpty ?? false);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.bgCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: const ValueKey('app-menu-/dashboard'),
+            onTap: () => _navigate('/dashboard'),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 10),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.dashboard_rounded,
+                    size: 18,
+                    color: AppTheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.menuDashboard,
+                      style: TextStyle(
+                        color: colors.textPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: colors.textMuted.withValues(alpha: 0.7),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Divider(height: 1, color: colors.border),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              children: [
+                _statLine(
+                  context,
+                  label: l10n.menuMatchesPlayed,
+                  value: rankings == null ? '—' : '$totalPlayed',
+                ),
+                const SizedBox(height: 6),
+                _statLine(
+                  context,
+                  label: l10n.menuWinRate,
+                  value: rankings == null ? '—' : '$winRate%',
+                ),
+                if (bestElo > 0) ...[
+                  const SizedBox(height: 6),
+                  _statLine(
+                    context,
+                    label: l10n.menuBestElo,
+                    value: '$bestElo',
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (isOrganizer || isReferee) ...[
+            Divider(height: 1, color: colors.border),
+            if (isOrganizer)
+              _roleShortcutRow(
+                context,
+                icon: Icons.emoji_events_outlined,
+                label: l10n.profLvRoleOrganizer,
+                badge: organizedCount > 0 ? '$organizedCount' : null,
+                onTap: () => _navigate('/dashboard'),
+              ),
+            if (isReferee) ...[
+              if (isOrganizer) Divider(height: 1, color: colors.border),
+              _roleShortcutRow(
+                context,
+                icon: Icons.sports_outlined,
+                label: l10n.menuRefereeDesk,
+                badge: pendingInvites > 0 ? '$pendingInvites' : null,
+                onTap: () => _navigate('/referee/invites'),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _statLine(
+    BuildContext context, {
+    required String label,
+    required String value,
+  }) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(color: colors.textSecondary, fontSize: 12.5),
+          ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            color: AppTheme.primary,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _roleShortcutRow(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    String? badge,
+    required VoidCallback onTap,
+  }) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 17, color: AppTheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: colors.textPrimary,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (badge != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badge,
+                  style: const TextStyle(
+                    color: AppTheme.primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 16,
+              color: colors.textMuted.withValues(alpha: 0.7),
             ),
           ],
         ),

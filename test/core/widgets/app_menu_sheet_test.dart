@@ -104,12 +104,12 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/home');
     expect(
       tester.getSize(find.byType(AppMenuSheet)).width,
-      closeTo(390 * 0.76, 1),
+      closeTo(390 * 0.82, 1),
     );
-    // Align(0.42) centres the menu inside a SafeArea with 20px minimum padding per side.
+    // Side drawer anchored to the right edge of the viewport.
     expect(
-      tester.getRect(find.byType(AppMenuSheet)).left,
-      closeTo((390 - (390 * 0.76 + 40)) * 0.71 + 20, 1),
+      tester.getRect(find.byType(AppMenuSheet)).right,
+      closeTo(390, 1),
     );
     expect(find.byKey(const ValueKey('app-menu-/login')), findsOneWidget);
     expect(find.text(l10n.profileLoginButton), findsNWidgets(2));
