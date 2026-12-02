@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7922,7 +7921,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeExploreFilterTitle => 'Explore filters';
 
   @override
-  String get homeLiveStatus => 'Live';
+  String get homeLiveStatus => 'Ongoing';
 
   @override
   String get homeCompletedStatus => 'Completed';
@@ -20856,4 +20855,142 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatRoomEvictedNotice =>
       'Your registration is no longer valid, so you have left the tournament room.';
+
+  @override
+  String get athletePresencePresent => 'Present';
+
+  @override
+  String get athletePresenceAbsent => 'Absent';
+
+  @override
+  String get athletePresenceHeader => 'Check-in';
+
+  @override
+  String get resultsBoard_colPresence => 'Roster ready';
+
+  @override
+  String resultsBoard_presenceFull(int present, int total) {
+    return 'All present ($present/$total)';
+  }
+
+  @override
+  String resultsBoard_presencePartial(int present, int total) {
+    return 'Partial ($present/$total)';
+  }
+
+  @override
+  String resultsBoard_presenceNone(int total) {
+    return 'None present (0/$total)';
+  }
+
+  @override
+  String get menuDashboard => 'Dashboard';
+
+  @override
+  String get menuMatchesPlayed => 'Matches played';
+
+  @override
+  String get menuWinRate => 'Win rate';
+
+  @override
+  String get menuBestElo => 'Best ELO';
+
+  @override
+  String get menuRefereeDesk => 'Referee & Matches';
+
+  @override
+  String get refereeDeskTitle => 'Referee desk';
+
+  @override
+  String get refereeDeskSubtitle => 'Open the scoring panel directly';
+
+  @override
+  String get refereeDeskSearchHint => 'Search player, match code, court...';
+
+  @override
+  String get refereeDeskFilterUpcoming => 'Upcoming';
+
+  @override
+  String get refereeDeskFilterLive => 'Live';
+
+  @override
+  String get refereeDeskFilterAll => 'All';
+
+  @override
+  String get refereeDeskFilterDone => 'Completed';
+
+  @override
+  String get refereeDeskOpenScoreboard => 'OPEN BOARD';
+
+  @override
+  String get refereeDeskEmpty => 'No matching matches';
+
+  @override
+  String get refereeDeskMatchStarting => 'Starting match...';
+
+  @override
+  String get refereeDeskUnscheduled => 'Unscheduled';
+
+  @override
+  String get liveScoreboardLayoutSettings => 'Scoreboard size & position';
+
+  @override
+  String get liveScoreboardSizeLabel => 'Scoreboard size';
+
+  @override
+  String get liveScoreboardSizeSmall => 'Small';
+
+  @override
+  String get liveScoreboardSizeMedium => 'Medium';
+
+  @override
+  String get liveScoreboardSizeDefault => 'Default';
+
+  @override
+  String get liveScoreboardPositionLabel => 'Position on video';
+
+  @override
+  String get liveScoreboardPosTopLeft => 'Top - Left';
+
+  @override
+  String get liveScoreboardPosTopRight => 'Top - Right';
+
+  @override
+  String get liveScoreboardPosBottomLeft => 'Bottom - Left';
+
+  @override
+  String get liveScoreboardPosBottomRight => 'Bottom - Right';
+
+  @override
+  String get liveScoreboardReset => 'Reset to default';
+
+  @override
+  String get refereeDeskScoringActive => 'Scoring in progress';
+
+  @override
+  String refereeDeskScoringBy(String name) {
+    return 'Scoring in progress • $name';
+  }
+
+  @override
+  String get refereeDeskCourtUnassigned => 'Unassigned';
+
+  @override
+  String refereeDeskCourtReady(String court) {
+    return '$court · Ready';
+  }
+
+  @override
+  String get refereeDeskCourtReadyNoName => 'Ready';
+
+  @override
+  String refereeDeskCourtNext(String court) {
+    return '$court · Up next';
+  }
+
+  @override
+  String get refereeDeskCourtNextNoName => 'Up next';
+
+  @override
+  String get refereeDeskCourtWaiting => 'Waiting for court';
 }

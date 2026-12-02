@@ -14687,7 +14687,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeLiveStatus.
   ///
   /// In vi, this message translates to:
-  /// **'Trực tiếp'**
+  /// **'Đang Diễn Ra'**
   String get homeLiveStatus;
 
   /// No description provided for @homeCompletedStatus.
@@ -37284,6 +37284,258 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đăng ký giải của bạn không còn hiệu lực nên bạn đã rời phòng giải.'**
   String get chatRoomEvictedNotice;
+
+  /// No description provided for @athletePresencePresent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có mặt'**
+  String get athletePresencePresent;
+
+  /// No description provided for @athletePresenceAbsent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vắng mặt'**
+  String get athletePresenceAbsent;
+
+  /// No description provided for @athletePresenceHeader.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm danh'**
+  String get athletePresenceHeader;
+
+  /// No description provided for @resultsBoard_colPresence.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ người'**
+  String get resultsBoard_colPresence;
+
+  /// No description provided for @resultsBoard_presenceFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ người ({present}/{total})'**
+  String resultsBoard_presenceFull(int present, int total);
+
+  /// No description provided for @resultsBoard_presencePartial.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiếu người ({present}/{total})'**
+  String resultsBoard_presencePartial(int present, int total);
+
+  /// No description provided for @resultsBoard_presenceNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có mặt (0/{total})'**
+  String resultsBoard_presenceNone(int total);
+
+  /// No description provided for @menuDashboard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng điều khiển'**
+  String get menuDashboard;
+
+  /// No description provided for @menuMatchesPlayed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trận đã đấu'**
+  String get menuMatchesPlayed;
+
+  /// No description provided for @menuWinRate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tỉ lệ thắng'**
+  String get menuWinRate;
+
+  /// No description provided for @menuBestElo.
+  ///
+  /// In vi, this message translates to:
+  /// **'ELO cao nhất'**
+  String get menuBestElo;
+
+  /// No description provided for @menuRefereeDesk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trọng tài & Trận đấu'**
+  String get menuRefereeDesk;
+
+  /// No description provided for @refereeDeskTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng điều khiển trọng tài'**
+  String get refereeDeskTitle;
+
+  /// No description provided for @refereeDeskSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở bảng bấm điểm trực tiếp'**
+  String get refereeDeskSubtitle;
+
+  /// No description provided for @refereeDeskSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm VĐV, mã trận, sân...'**
+  String get refereeDeskSearchHint;
+
+  /// No description provided for @refereeDeskFilterUpcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp diễn ra'**
+  String get refereeDeskFilterUpcoming;
+
+  /// No description provided for @refereeDeskFilterLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đấu'**
+  String get refereeDeskFilterLive;
+
+  /// No description provided for @refereeDeskFilterAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get refereeDeskFilterAll;
+
+  /// No description provided for @refereeDeskFilterDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xong'**
+  String get refereeDeskFilterDone;
+
+  /// No description provided for @refereeDeskOpenScoreboard.
+  ///
+  /// In vi, this message translates to:
+  /// **'MỞ BẢNG'**
+  String get refereeDeskOpenScoreboard;
+
+  /// No description provided for @refereeDeskEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có trận phù hợp'**
+  String get refereeDeskEmpty;
+
+  /// No description provided for @refereeDeskMatchStarting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang bắt đầu trận...'**
+  String get refereeDeskMatchStarting;
+
+  /// No description provided for @refereeDeskUnscheduled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xếp lịch'**
+  String get refereeDeskUnscheduled;
+
+  /// No description provided for @liveScoreboardLayoutSettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ & vị trí bảng điểm'**
+  String get liveScoreboardLayoutSettings;
+
+  /// No description provided for @liveScoreboardSizeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích cỡ bảng điểm'**
+  String get liveScoreboardSizeLabel;
+
+  /// No description provided for @liveScoreboardSizeSmall.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhỏ'**
+  String get liveScoreboardSizeSmall;
+
+  /// No description provided for @liveScoreboardSizeMedium.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa'**
+  String get liveScoreboardSizeMedium;
+
+  /// No description provided for @liveScoreboardSizeDefault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mặc định'**
+  String get liveScoreboardSizeDefault;
+
+  /// No description provided for @liveScoreboardPositionLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí trên video'**
+  String get liveScoreboardPositionLabel;
+
+  /// No description provided for @liveScoreboardPosTopLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên - Trái'**
+  String get liveScoreboardPosTopLeft;
+
+  /// No description provided for @liveScoreboardPosTopRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên - Phải'**
+  String get liveScoreboardPosTopRight;
+
+  /// No description provided for @liveScoreboardPosBottomLeft.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dưới - Trái'**
+  String get liveScoreboardPosBottomLeft;
+
+  /// No description provided for @liveScoreboardPosBottomRight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dưới - Phải'**
+  String get liveScoreboardPosBottomRight;
+
+  /// No description provided for @liveScoreboardReset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại mặc định'**
+  String get liveScoreboardReset;
+
+  /// No description provided for @refereeDeskScoringActive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang có người chấm'**
+  String get refereeDeskScoringActive;
+
+  /// No description provided for @refereeDeskScoringBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang có người chấm • {name}'**
+  String refereeDeskScoringBy(String name);
+
+  /// No description provided for @refereeDeskCourtUnassigned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xếp sân'**
+  String get refereeDeskCourtUnassigned;
+
+  /// No description provided for @refereeDeskCourtReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'{court} · Sẵn sàng'**
+  String refereeDeskCourtReady(String court);
+
+  /// No description provided for @refereeDeskCourtReadyNoName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sẵn sàng'**
+  String get refereeDeskCourtReadyNoName;
+
+  /// No description provided for @refereeDeskCourtNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'{court} · Trận kế'**
+  String refereeDeskCourtNext(String court);
+
+  /// No description provided for @refereeDeskCourtNextNoName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trận kế'**
+  String get refereeDeskCourtNextNoName;
+
+  /// No description provided for @refereeDeskCourtWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ xếp sân'**
+  String get refereeDeskCourtWaiting;
 }
 
 class _AppLocalizationsDelegate

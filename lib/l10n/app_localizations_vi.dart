@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -7911,7 +7910,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get homeExploreFilterTitle => 'Bộ lọc Khám phá';
 
   @override
-  String get homeLiveStatus => 'Trực tiếp';
+  String get homeLiveStatus => 'Đang Diễn Ra';
 
   @override
   String get homeCompletedStatus => 'Đã kết thúc';
@@ -20767,4 +20766,142 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get chatRoomEvictedNotice =>
       'Đăng ký giải của bạn không còn hiệu lực nên bạn đã rời phòng giải.';
+
+  @override
+  String get athletePresencePresent => 'Có mặt';
+
+  @override
+  String get athletePresenceAbsent => 'Vắng mặt';
+
+  @override
+  String get athletePresenceHeader => 'Điểm danh';
+
+  @override
+  String get resultsBoard_colPresence => 'Đủ người';
+
+  @override
+  String resultsBoard_presenceFull(int present, int total) {
+    return 'Đủ người ($present/$total)';
+  }
+
+  @override
+  String resultsBoard_presencePartial(int present, int total) {
+    return 'Thiếu người ($present/$total)';
+  }
+
+  @override
+  String resultsBoard_presenceNone(int total) {
+    return 'Chưa có mặt (0/$total)';
+  }
+
+  @override
+  String get menuDashboard => 'Bảng điều khiển';
+
+  @override
+  String get menuMatchesPlayed => 'Trận đã đấu';
+
+  @override
+  String get menuWinRate => 'Tỉ lệ thắng';
+
+  @override
+  String get menuBestElo => 'ELO cao nhất';
+
+  @override
+  String get menuRefereeDesk => 'Trọng tài & Trận đấu';
+
+  @override
+  String get refereeDeskTitle => 'Bảng điều khiển trọng tài';
+
+  @override
+  String get refereeDeskSubtitle => 'Mở bảng bấm điểm trực tiếp';
+
+  @override
+  String get refereeDeskSearchHint => 'Tìm VĐV, mã trận, sân...';
+
+  @override
+  String get refereeDeskFilterUpcoming => 'Sắp diễn ra';
+
+  @override
+  String get refereeDeskFilterLive => 'Đang đấu';
+
+  @override
+  String get refereeDeskFilterAll => 'Tất cả';
+
+  @override
+  String get refereeDeskFilterDone => 'Đã xong';
+
+  @override
+  String get refereeDeskOpenScoreboard => 'MỞ BẢNG';
+
+  @override
+  String get refereeDeskEmpty => 'Không có trận phù hợp';
+
+  @override
+  String get refereeDeskMatchStarting => 'Đang bắt đầu trận...';
+
+  @override
+  String get refereeDeskUnscheduled => 'Chưa xếp lịch';
+
+  @override
+  String get liveScoreboardLayoutSettings => 'Cỡ & vị trí bảng điểm';
+
+  @override
+  String get liveScoreboardSizeLabel => 'Kích cỡ bảng điểm';
+
+  @override
+  String get liveScoreboardSizeSmall => 'Nhỏ';
+
+  @override
+  String get liveScoreboardSizeMedium => 'Vừa';
+
+  @override
+  String get liveScoreboardSizeDefault => 'Mặc định';
+
+  @override
+  String get liveScoreboardPositionLabel => 'Vị trí trên video';
+
+  @override
+  String get liveScoreboardPosTopLeft => 'Trên - Trái';
+
+  @override
+  String get liveScoreboardPosTopRight => 'Trên - Phải';
+
+  @override
+  String get liveScoreboardPosBottomLeft => 'Dưới - Trái';
+
+  @override
+  String get liveScoreboardPosBottomRight => 'Dưới - Phải';
+
+  @override
+  String get liveScoreboardReset => 'Đặt lại mặc định';
+
+  @override
+  String get refereeDeskScoringActive => 'Đang có người chấm';
+
+  @override
+  String refereeDeskScoringBy(String name) {
+    return 'Đang có người chấm • $name';
+  }
+
+  @override
+  String get refereeDeskCourtUnassigned => 'Chưa xếp sân';
+
+  @override
+  String refereeDeskCourtReady(String court) {
+    return '$court · Sẵn sàng';
+  }
+
+  @override
+  String get refereeDeskCourtReadyNoName => 'Sẵn sàng';
+
+  @override
+  String refereeDeskCourtNext(String court) {
+    return '$court · Trận kế';
+  }
+
+  @override
+  String get refereeDeskCourtNextNoName => 'Trận kế';
+
+  @override
+  String get refereeDeskCourtWaiting => 'Chờ xếp sân';
 }
