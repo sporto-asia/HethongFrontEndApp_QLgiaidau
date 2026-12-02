@@ -1,3 +1,4 @@
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 
 /// Bộ lọc trạng thái trận dùng chung cho feed trang chủ, card giải và
@@ -30,4 +31,22 @@ enum MatchStatusFilter {
     completed => match.isCompleted,
     all => true,
   };
+
+  /// Lọc bổ sung theo trạng thái livestream/camera/recording khi dữ liệu
+  /// `GET /livestream/tournaments/{id}/matches` khả dụng. Nếu [livestreams] là
+  /// `null` (API lỗi hoặc không có quyền cho guest), fallback về [accepts].
+  bool acceptsWithLivestream(
+    MatchModel match,
+    Map<String, MatchLivestreamSummary>? livestreams,
+  ) {
+    if (!accepts(match)) return false;
+    if (livestreams == null) return true;
+    final summary = livestreams[match.id];
+    return switch (this) {
+      live => true,
+      scheduled => summary?.hasCamera == true,
+      completed => summary?.hasRecording == true,
+      all => true,
+    };
+  }
 }

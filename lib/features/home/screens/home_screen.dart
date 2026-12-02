@@ -1014,7 +1014,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               _buildExploreTabButton(
                 label: l10n.homeLiveStatus,
                 statusKey: 'live',
-                isLive: true,
               ),
               const SizedBox(width: 4),
               _buildExploreTabButton(

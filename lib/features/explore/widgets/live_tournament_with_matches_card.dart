@@ -15,7 +15,9 @@ import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/cursor_pagination.dart';
 import 'package:app_quanly_giaidau/core/utils/match_status_filter.dart';
 import 'package:app_quanly_giaidau/core/widgets/skeleton/home_skeletons.dart';
+import 'package:app_quanly_giaidau/providers/auth_provider.dart';
 import 'package:app_quanly_giaidau/providers/home_match_feed_provider.dart';
+import 'package:app_quanly_giaidau/providers/my_tournament_workspace_provider.dart';
 import 'package:app_quanly_giaidau/core/utils/match_visibility.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
@@ -41,9 +43,6 @@ class LiveTournamentWithMatchesCard extends ConsumerStatefulWidget {
 
 class _LiveTournamentWithMatchesCardState
     extends ConsumerState<LiveTournamentWithMatchesCard> {
-  final Map<String, int> _cheerCounts = {};
-  final Set<String> _cheerInFlight = {};
-
   int _currentPageIndex = 0;
   bool _isLoading = false;
   bool _hasLoadError = false;
@@ -104,7 +103,8 @@ class _LiveTournamentWithMatchesCardState
       final page = await fetchCursorPageWhere<MatchModel>(
         startCursor: _pageCursors[pageIndex],
         accept: (match) =>
-            isRenderablePublicMatch(match) && filter.accepts(match),
+            isRenderablePublicMatch(match) &&
+            filter.acceptsWithLivestream(match, widget.initialPage.livestreams),
         fetchPage: (cursor) async {
           final result = await repo.getTournamentMatchesPaged(
             tournamentId: widget.tournament.id,
@@ -217,19 +217,6 @@ class _LiveTournamentWithMatchesCardState
           // ── Matches Content Area ──
           if (_isLoading)
             TournamentMatchRowsSkeleton(variant: _variant)
-          else if (widget.filter == MatchStatusFilter.live)
-            SizedBox(
-              height: 144,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                physics: const BouncingScrollPhysics(),
-                itemCount: currentMatches.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, i) =>
-                    _buildHorizontalLiveCard(context, currentMatches[i]),
-              ),
-            )
           else
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -440,21 +427,21 @@ class _LiveTournamentWithMatchesCardState
           )
         : (l10n.exploreCourtNotAssigned);
 
-    final cheerCount = _cheerCounts[match.id] ?? 0;
-    final isCheered = cheerCount > 0;
-
     final isWinner1 = cardScore.score1 > cardScore.score2;
     final isWinner2 = cardScore.score2 > cardScore.score1;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final hasScore = match.isLive || match.isCompleted;
+    final showLiveBadge =
+        widget.initialPage.livestreams?[match.id]?.isLive == true;
+    final isReferee = _isRefereeForMatch(match);
 
     return GestureDetector(
       onTap: () => context.push(
         NavigationHelper.getLiveMatchRoute(widget.tournament.id, match.id),
       ),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isDark ? colors.bgSurface : Colors.white,
           borderRadius: BorderRadius.circular(12),
@@ -473,27 +460,36 @@ class _LiveTournamentWithMatchesCardState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Top Header Row: Round Badge (Left) ──
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF0284C7).withValues(alpha: 0.18)
-                    : const Color(0xFFE0F2FE),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                roundText.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0284C7),
-                  letterSpacing: 0.2,
+            // ── Top Header Row: Round Badge (Left) + LIVE Badge (Right) ──
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF0284C7).withValues(alpha: 0.18)
+                        : const Color(0xFFE0F2FE),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    roundText.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0284C7),
+                      letterSpacing: 0.2,
+                    ),
+                  ),
                 ),
-              ),
+                if (showLiveBadge) _buildLiveBadge(),
+              ],
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
 
             // ── Team 1 Row ──
             Padding(
@@ -510,7 +506,7 @@ class _LiveTournamentWithMatchesCardState
                             teamOnly: isFootballMatch(match),
                             compact: true,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 15,
                               fontWeight: FontWeight.bold,
                               color: colors.textPrimary,
                             ),
@@ -545,8 +541,8 @@ class _LiveTournamentWithMatchesCardState
                     Text(
                       '${cardScore.score1}',
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
                         color: isWinner1
                             ? AppTheme.primary
                             : colors.textPrimary,
@@ -574,7 +570,7 @@ class _LiveTournamentWithMatchesCardState
                             teamOnly: isFootballMatch(match),
                             compact: true,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 15,
                               fontWeight: FontWeight.bold,
                               color: colors.textPrimary,
                             ),
@@ -609,8 +605,8 @@ class _LiveTournamentWithMatchesCardState
                     Text(
                       '${cardScore.score2}',
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
                         color: isWinner2
                             ? AppTheme.primary
                             : colors.textPrimary,
@@ -638,76 +634,16 @@ class _LiveTournamentWithMatchesCardState
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: colors.textMuted,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-
-                // Cheer Button
-                InkWell(
-                  onTap: () async {
-                    if (_cheerInFlight.contains(match.id)) return;
-                    _cheerInFlight.add(match.id);
-                    final previousCount = _cheerCounts[match.id] ?? 0;
-                    setState(() {
-                      _cheerCounts[match.id] = previousCount + 1;
-                    });
-                    try {
-                      await ref
-                          .read(matchRepositoryProvider)
-                          .cheerMatch(match.id);
-                      final count = await ref
-                          .read(matchRepositoryProvider)
-                          .getCheerCount(match.id);
-                      if (mounted) {
-                        setState(() => _cheerCounts[match.id] = count);
-                      }
-                    } catch (_) {
-                      if (mounted) {
-                        setState(() => _cheerCounts[match.id] = previousCount);
-                      }
-                    } finally {
-                      _cheerInFlight.remove(match.id);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isCheered
-                              ? Icons.favorite
-                              : Icons.favorite_border_rounded,
-                          size: 18,
-                          color: isCheered
-                              ? const Color(0xFFDC2626)
-                              : colors.textMuted,
-                        ),
-                        if (cheerCount > 0) ...[
-                          const SizedBox(width: 4),
-                          Text(
-                            '$cheerCount',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isCheered
-                                  ? const Color(0xFFDC2626)
-                                  : colors.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
+                if (isReferee) ...[
+                  const SizedBox(width: 8),
+                  _buildRefereeWhistleButton(context, match),
+                ],
                 const SizedBox(width: 8),
 
                 // Share Button
@@ -748,211 +684,75 @@ class _LiveTournamentWithMatchesCardState
     );
   }
 
-  Widget _buildHorizontalLiveCard(BuildContext context, MatchModel match) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context)!;
-
-    final roundText = MatchRoundLabel.formatRound(
-      match: match,
-      tournament: widget.tournament,
-      short: true,
-      includeMatchCode: false,
-      l10n: l10n,
+  bool _isRefereeForMatch(MatchModel match) {
+    final auth = ref.watch(authProvider);
+    if (!auth.isAuthenticated) return false;
+    if (auth.isReferee && auth.tournamentId == widget.tournament.id) {
+      return true;
+    }
+    final workspace = ref.watch(myTournamentWorkspaceProvider).asData?.value;
+    if (workspace == null) return false;
+    if (workspace.refereeTournaments.any(
+      (t) => t.tournamentId == widget.tournament.id,
+    )) {
+      return true;
+    }
+    return workspace.refereeMatches.any(
+      (m) => m.id == match.id || m.tournamentId == widget.tournament.id,
     );
+  }
 
-    final courtText = TournamentLocationFormatter.matchShortCourt(
-      match.court,
-      venueName: widget.tournament.venueName,
-    );
-
-    return GestureDetector(
-      onTap: () => context.push(
-        NavigationHelper.getLiveMatchRoute(widget.tournament.id, match.id),
-      ),
-      child: Container(
-        width: 275,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: colors.bgCard,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.border, width: 1.0),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
+  Widget _buildLiveBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEF2F2).withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: const Color(0xFFEF4444).withValues(alpha: 0.4),
+          width: 0.8,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Round Badge (Left) | LIVE indicator (Right)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    roundText.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.primary,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                // Live status badge with pulsing red dot
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.4),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFEF4444),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'TRỰC TIẾP',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFEF4444),
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: Color(0xFFEF4444),
+              shape: BoxShape.circle,
             ),
-
-            // Middle: both team names side by side, score centered below them
-            // so the names keep half of the card each instead of ~88 px.
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Team 1
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ParticipantLabel(
-                                teamName: matchSideTeamName(match, 1),
-                                players: matchSidePlayers(match, 1),
-                                teamOnly: isFootballMatch(match),
-                                compact: true,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textPrimary,
-                                ),
-                                textAlign: TextAlign.center,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(width: 8),
-
-                        // Team 2
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ParticipantLabel(
-                                teamName: matchSideTeamName(match, 2),
-                                players: matchSidePlayers(match, 2),
-                                teamOnly: isFootballMatch(match),
-                                compact: true,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textPrimary,
-                                ),
-                                textAlign: TextAlign.center,
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // Big Score (Set hiện tại)
-                    const SizedBox(height: 4),
-                    Text(
-                      '${match.currentLiveScore.score1} - ${match.currentLiveScore.score2}',
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        color: colors.textPrimary,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+          const SizedBox(width: 4),
+          const Text(
+            'TRỰC TIẾP',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFEF4444),
+              letterSpacing: 0.3,
             ),
+          ),
+        ],
+      ),
+    );
+  }
 
-            // Bottom Footer: Court Info (Sân thi đấu ở dưới nhỏ gọn)
-            if (courtText.isNotEmpty)
-              Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      size: 11,
-                      color: colors.textMuted,
-                    ),
-                    const SizedBox(width: 3),
-                    Flexible(
-                      child: Text(
-                        courtText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: colors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+  Widget _buildRefereeWhistleButton(BuildContext context, MatchModel match) {
+    return Material(
+      color: AppTheme.primary,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          context.push(
+            NavigationHelper.getScoreMatchRoute(widget.tournament.id, match.id),
+          );
+        },
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Icon(Icons.sports, size: 22, color: Colors.white),
         ),
       ),
     );
@@ -1003,7 +803,10 @@ class _LiveTournamentWithMatchesCardState
           children: [
             // ── Top Header Row: Round Badge (Left) ──
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 2,
+              ),
               decoration: BoxDecoration(
                 color: isDark
                     ? const Color(0xFF0284C7).withValues(alpha: 0.18)
@@ -1013,7 +816,7 @@ class _LiveTournamentWithMatchesCardState
               child: Text(
                 roundText.toUpperCase(),
                 style: const TextStyle(
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0284C7),
                   letterSpacing: 0.2,
@@ -1021,7 +824,7 @@ class _LiveTournamentWithMatchesCardState
               ),
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
 
             // ── Team 1 Row ──
             Padding(
@@ -1035,7 +838,7 @@ class _LiveTournamentWithMatchesCardState
                       teamOnly: isFootballMatch(match),
                       compact: true,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),
@@ -1059,7 +862,7 @@ class _LiveTournamentWithMatchesCardState
                       teamOnly: isFootballMatch(match),
                       compact: true,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
                       ),

@@ -6,6 +6,7 @@ import 'package:app_quanly_giaidau/core/widgets/skeleton/home_skeletons.dart';
 import 'package:app_quanly_giaidau/providers/home_match_feed_provider.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
@@ -318,38 +319,78 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('TC-LIVECARD-01 live card puts the score below both names', (
-    tester,
-  ) async {
-    _phone(tester);
-    final match = _liveMatch();
-    final repository = _PagedMatchRepository({
-      null: (matches: [match], nextCursor: null),
-    });
+  testWidgets(
+    'TC-LIVECARD-01 live card uses vertical layout with TRỰC TIẾP badge when streaming',
+    (tester) async {
+      _phone(tester);
+      final match = _liveMatch();
+      final repository = _PagedMatchRepository({
+        null: (matches: [match], nextCursor: null),
+      });
 
-    await tester.pumpWidget(_cardApp(repository, MatchStatusFilter.live));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _cardApp(
+          repository,
+          MatchStatusFilter.live,
+          {
+            match.id: MatchLivestreamSummary(
+              matchId: match.id,
+              streamStatus: MatchStreamStatus.live,
+            ),
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    final score = tester.getRect(find.text('4 - 4'));
-    final labels = find
-        .byType(ParticipantLabel)
-        .evaluate()
-        .map((e) => tester.getRect(find.byWidget(e.widget)))
-        .toList();
-    expect(labels, hasLength(2));
-    for (final label in labels) {
-      // The score must not share a row with the names, and each name keeps
-      // close to half of the 275 px card instead of ~88 px.
-      expect(score.top, greaterThanOrEqualTo(label.bottom - 0.5));
-      expect(label.width, greaterThan(110));
-    }
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('TRỰC TIẾP'), findsOneWidget);
+      final scores = find
+          .text('4')
+          .evaluate()
+          .map((e) => tester.getRect(find.byWidget(e.widget)))
+          .toList();
+      final labels = find
+          .byType(ParticipantLabel)
+          .evaluate()
+          .map((e) => tester.getRect(find.byWidget(e.widget)))
+          .toList();
+      expect(labels, hasLength(2));
+      expect(scores, hasLength(2));
+      expect(labels[1].top, greaterThan(labels[0].top));
+      expect(scores[0].left, greaterThan(labels[0].right));
+      expect(scores[1].left, greaterThan(labels[1].right));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ongoing card without livestream hides the red TRỰC TIẾP badge',
+    (tester) async {
+      _phone(tester);
+      final match = _liveMatch();
+      final repository = _PagedMatchRepository({
+        null: (matches: [match], nextCursor: null),
+      });
+
+      await tester.pumpWidget(
+        _cardApp(
+          repository,
+          MatchStatusFilter.live,
+          const {},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('TRỰC TIẾP'), findsNothing);
+      expect(find.text('4'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Widget _cardApp(
   IMatchRepository repository, [
   MatchStatusFilter filter = MatchStatusFilter.scheduled,
+  Map<String, MatchLivestreamSummary>? livestreams,
 ]) {
   return ProviderScope(
     overrides: [
@@ -366,7 +407,7 @@ Widget _cardApp(
           child: LiveTournamentWithMatchesCard(
             tournament: _tournament,
             filter: filter,
-            initialPage: _firstPage(repository),
+            initialPage: _firstPage(repository, livestreams),
           ),
         ),
       ),
@@ -385,12 +426,16 @@ void _phone(WidgetTester tester) {
 
 /// The feed hands the card its first page; here it is the repository's page
 /// for the null cursor, already filtered the way the feed would.
-FeedPage _firstPage(IMatchRepository repository) {
+FeedPage _firstPage(
+  IMatchRepository repository, [
+  Map<String, MatchLivestreamSummary>? livestreams,
+]) {
   final page = (repository as _PagedMatchRepository).pages[null]!;
   return FeedPage(
     FeedPageStatus.ready,
     items: page.matches,
     nextCursor: page.nextCursor,
+    livestreams: livestreams,
   );
 }
 

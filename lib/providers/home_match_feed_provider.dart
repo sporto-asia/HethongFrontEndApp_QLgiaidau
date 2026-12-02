@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
+import 'package:app_quanly_giaidau/providers/match_recording_catalog_provider.dart';
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/core/utils/cursor_pagination.dart';
 import 'package:app_quanly_giaidau/core/utils/match_status_filter.dart';
 import 'package:app_quanly_giaidau/core/utils/match_visibility.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,8 +18,14 @@ class FeedPage {
   final FeedPageStatus status;
   final List<MatchModel> items;
   final String? nextCursor;
+  final Map<String, MatchLivestreamSummary>? livestreams;
 
-  const FeedPage(this.status, {this.items = const [], this.nextCursor});
+  const FeedPage(
+    this.status, {
+    this.items = const [],
+    this.nextCursor,
+    this.livestreams,
+  });
 }
 
 /// Khóa của feed: bộ lọc trạng thái và danh sách id giải (đã lọc môn) theo thứ
@@ -269,12 +277,31 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
     state = state.copyWith(pages: {...state.pages, id: page});
   }
 
+  Future<Map<String, MatchLivestreamSummary>?> _tryLoadLivestreams(
+    String tournamentId,
+  ) async {
+    try {
+      final rows = await ref
+          .read(matchRecordingCatalogRepositoryProvider)
+          .listTournamentMatchLivestreams(tournamentId);
+      return {for (final row in rows) row.matchId: row};
+    } on Object catch (error) {
+      _log.debug(
+        'Không đọc được livestream summary của giải $tournamentId, fallback lọc theo status: $error',
+      );
+      return null;
+    }
+  }
+
   Future<FeedPage> _fetchFirstPage(String id) async {
     final repo = ref.read(matchRepositoryProvider);
     final filter = query.status;
+    final livestreams = await _tryLoadLivestreams(id);
     final page = await fetchCursorPageWhere<MatchModel>(
       startCursor: null,
-      accept: (match) => isRenderablePublicMatch(match) && filter.accepts(match),
+      accept: (match) =>
+          isRenderablePublicMatch(match) &&
+          filter.acceptsWithLivestream(match, livestreams),
       fetchPage: (cursor) async {
         final result = await repo.getTournamentMatchesPaged(
           tournamentId: id,
@@ -292,6 +319,7 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
             FeedPageStatus.ready,
             items: page.items,
             nextCursor: page.nextCursor,
+            livestreams: livestreams,
           );
   }
 }
