@@ -161,9 +161,8 @@ class _ScheduleFullscreenScreenState
             ),
           ),
         ),
-        data: (matches) => SingleChildScrollView(
-          child: TournamentScheduleCourtGrid(
-            tournamentId: widget.tournamentId,
+        data: (matches) => TournamentScheduleCourtGrid(
+          tournamentId: widget.tournamentId,
             matches: matches,
             scheduleSettings: widget.scheduleSettings,
             divisions: widget.divisions,
@@ -180,7 +179,6 @@ class _ScheduleFullscreenScreenState
             onTapMatch: widget.onTapMatch,
             onOpenScheduleSettings: widget.onOpenScheduleSettings,
           ),
-        ),
       ),
     );
   }

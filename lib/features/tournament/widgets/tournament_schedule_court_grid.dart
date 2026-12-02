@@ -380,44 +380,9 @@ class _TournamentScheduleCourtGridState
             if (!_isPlaced(match) && !draftIds.contains(match.id)) match,
         ];
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _divisionStrip(),
-            _toolbar(
-              context,
-              l10n,
-              allCourts,
-              selectedCourts,
-              placed.length,
-              widget.matches.length,
-            ),
-            if (days.length > 1) _dayPicker(context, days, day),
-            if (widget.draftMatches.isNotEmpty) _draftBar(context, l10n),
-            // Thanh thao tác theo vùng chọn nằm NGAY trên lưới để luôn thấy.
-            if (_hasRangeActions && _range != null)
-              _bulkBar(
-                context,
-                l10n,
-                visibleCourts,
-                placed,
-                drafts,
-                day,
-                waiting,
-              )
-            else if (_hasRangeActions && _selectMode)
-              _selectHint(context, l10n),
-            if (visibleCourts.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Text(
-                  l10n.opsFilteredNoMatches,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: colors.textSecondary),
-                ),
-              )
-            else
-              ScheduleGrid(
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final grid = ScheduleGrid(
                 courts: visibleCourts,
                 matches: [...placed, ...drafts],
                 draftMatchIds: draftIds,
@@ -467,10 +432,53 @@ class _TournamentScheduleCourtGridState
                 slotHeight: _slotHeight,
                 onSlotHeightChanged: (height) =>
                     setState(() => _slotHeight = height),
-              ),
-            if (widget.onScheduleDrop != null && waiting.isNotEmpty)
-              _waitingTray(context, l10n, waiting, day),
-          ],
+              );
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _divisionStrip(),
+                _toolbar(
+                  context,
+                  l10n,
+                  allCourts,
+                  selectedCourts,
+                  placed.length,
+                  widget.matches.length,
+                ),
+                if (days.length > 1) _dayPicker(context, days, day),
+                if (widget.draftMatches.isNotEmpty) _draftBar(context, l10n),
+                // Thanh thao tác theo vùng chọn nằm NGAY trên lưới để luôn thấy.
+                if (_hasRangeActions && _range != null)
+                  _bulkBar(
+                    context,
+                    l10n,
+                    visibleCourts,
+                    placed,
+                    drafts,
+                    day,
+                    waiting,
+                  )
+                else if (_hasRangeActions && _selectMode)
+                  _selectHint(context, l10n),
+                if (visibleCourts.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Text(
+                      l10n.opsFilteredNoMatches,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors.textSecondary),
+                    ),
+                  )
+                else if (constraints.hasBoundedHeight)
+                  Expanded(child: grid)
+                else
+                  grid,
+                if (widget.onScheduleDrop != null && waiting.isNotEmpty)
+                  _waitingTray(context, l10n, waiting, day),
+              ],
+            );
+          },
         );
       },
     );

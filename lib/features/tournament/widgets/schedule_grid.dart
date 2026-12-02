@@ -401,6 +401,62 @@ class _ScheduleGridState extends State<ScheduleGrid> {
         );
         _bodyLayouts = courtLayouts;
         _bodyLaneWidth = laneWidth;
+        final gridBody = SizedBox(
+          height: _slotCount * _slotHeight,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onLongPressStart: widget.onRangeSelected == null
+                      ? null
+                      : (details) => _beginRange(details.localPosition),
+                  onLongPressMoveUpdate: widget.onRangeSelected == null
+                      ? null
+                      : (details) => _extendRange(details.localPosition),
+                  onLongPressEnd: widget.onRangeSelected == null
+                      ? null
+                      : (_) => _commitRange(),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _timeColumn(colors),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          controller: _bodyCtrl,
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (
+                                var index = 0;
+                                index < widget.courts.length;
+                                index++
+                              )
+                                SizedBox(
+                                  width:
+                                      courtLayouts[index].laneCount * laneWidth,
+                                  child: _courtColumn(
+                                    index,
+                                    courtLayouts[index],
+                                    colors,
+                                    laneWidth,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _marqueeOverlay(),
+            ],
+          ),
+        );
         return Column(
           children: [
             // Header tên sân — ghim trên, cuộn ngang dùng chung controller.
@@ -480,64 +536,19 @@ class _ScheduleGridState extends State<ScheduleGrid> {
               ),
             ),
             const Divider(height: 1),
-            // Thân lưới — cột giờ khoá trái, khối sân cuộn ngang.
-            SizedBox(
-              height: _slotCount * _slotHeight,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onLongPressStart: widget.onRangeSelected == null
-                          ? null
-                          : (details) => _beginRange(details.localPosition),
-                      onLongPressMoveUpdate: widget.onRangeSelected == null
-                          ? null
-                          : (details) => _extendRange(details.localPosition),
-                      onLongPressEnd: widget.onRangeSelected == null
-                          ? null
-                          : (_) => _commitRange(),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _timeColumn(colors),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              controller: _bodyCtrl,
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  for (
-                                    var index = 0;
-                                    index < widget.courts.length;
-                                    index++
-                                  )
-                                    SizedBox(
-                                      width:
-                                          courtLayouts[index].laneCount *
-                                          laneWidth,
-                                      child: _courtColumn(
-                                        index,
-                                        courtLayouts[index],
-                                        colors,
-                                        laneWidth,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  _marqueeOverlay(),
-                ],
-              ),
-            ),
+            // Thân lưới — cột giờ khoá trái, khối sân cuộn ngang; khi có chiều
+            // cao giới hạn thì thân tự cuộn dọc để giữ thanh số sân ở trên cùng.
+            if (constraints.hasBoundedHeight)
+              Expanded(
+                child: SingleChildScrollView(
+                  key: const ValueKey('schedule-grid-vertical-scroll'),
+                  scrollDirection: Axis.vertical,
+                  physics: const BouncingScrollPhysics(),
+                  child: gridBody,
+                ),
+              )
+            else
+              gridBody,
           ],
         );
       },

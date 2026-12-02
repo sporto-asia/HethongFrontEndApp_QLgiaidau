@@ -573,6 +573,12 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
         ...?workspace?.coOrganizerTournaments.map((t) => t.id),
       },
     );
+    final isTokenReferee =
+        authState.isReferee && authState.tournamentId == tournament.id;
+    final canOpenRefereeDesk =
+        canManage ||
+        isTokenReferee ||
+        scoringStaffTournamentIds(workspace).contains(tournament.id);
     final activeInvite = _customInviteCode ?? widget.inviteCode;
     final hasInvite = activeInvite != null && activeInvite.trim().isNotEmpty;
 
@@ -834,25 +840,21 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
 
     // Lịch thi đấu: một lưới chung cho mọi division, không lọc theo division.
     tabViews.add(
-      SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 160),
-        child: MatchesTab(
-          key: const ValueKey('matches-tab'),
-          tournamentId: widget.tournamentId,
-          isLite: tournament.isLite,
-          scheduleSettings: tournament.scheduleSettings,
-          venueIds: tournament.venueIds,
-          tournamentVenueName: tournament.venueName,
-          tournamentLocationAddress: tournament.locationAddress,
-          divisionNameById: {
-            for (final division in tournament.divisions)
-              division.id: division.name,
-          },
-          divisionMetadataById: {
-            for (final division in tournament.divisions) division.id: division,
-          },
-        ),
+      MatchesTab(
+        key: const ValueKey('matches-tab'),
+        tournamentId: widget.tournamentId,
+        isLite: tournament.isLite,
+        scheduleSettings: tournament.scheduleSettings,
+        venueIds: tournament.venueIds,
+        tournamentVenueName: tournament.venueName,
+        tournamentLocationAddress: tournament.locationAddress,
+        divisionNameById: {
+          for (final division in tournament.divisions)
+            division.id: division.name,
+        },
+        divisionMetadataById: {
+          for (final division in tournament.divisions) division.id: division,
+        },
       ),
     );
 
@@ -939,6 +941,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
             topPadding,
             isClubLite: isClubLite,
             canManage: canManage,
+            canOpenRefereeDesk: canOpenRefereeDesk,
           ),
           SliverPersistentHeader(
             pinned: true,
@@ -1051,6 +1054,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
     double topPadding, {
     required bool isClubLite,
     required bool canManage,
+    required bool canOpenRefereeDesk,
   }) {
     final images = <String>[];
     if (tournament.bannerUrl != null && tournament.bannerUrl!.isNotEmpty) {
@@ -1130,6 +1134,20 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
           onPressed: () => _shareTournament(tournament),
         ),
         _buildMoreMenu(tournament, isFollowing, currentIconColor, iconShadows),
+        if (canOpenRefereeDesk)
+          IconButton(
+            key: const ValueKey('tournament-referee-desk-button'),
+            tooltip: AppLocalizations.of(context)!.refereeDeskTitle,
+            icon: Icon(
+              Icons.scoreboard_rounded,
+              color: currentIconColor,
+              size: 20,
+              shadows: iconShadows,
+            ),
+            splashRadius: 20,
+            onPressed: () =>
+                context.push('/tournament/${tournament.id}/referee-desk'),
+          ),
         if (canManage)
           IconButton(
             tooltip: AppLocalizations.of(context)!.managementTitle,

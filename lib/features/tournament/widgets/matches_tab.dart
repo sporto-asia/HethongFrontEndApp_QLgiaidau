@@ -181,94 +181,98 @@ class _MatchesTabState extends ConsumerState<MatchesTab> {
           l10n: l10n,
         );
 
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-              child: Row(
-                children: [
-                  Expanded(child: _buildSearchField(colors, l10n)),
-                  // Manager-only icons; renders nothing for other viewers.
-                  ScheduleManagerBar(tournamentId: widget.tournamentId),
-                ],
+        Widget buildScheduleFrame() => Container(
+          key: const ValueKey('schedule-frame'),
+          margin: EdgeInsets.zero,
+          decoration: BoxDecoration(
+            color: colors.bgCard,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.border),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: ScheduleGrid(
+              courts: gridCourts,
+              matches: gridMatches,
+              startHour: gridStartHour,
+              endHour: gridEndHour,
+              minutesPerSet: _minutesPerSetOf(
+                widget.scheduleSettings['minutesPerSet'],
               ),
+              divisionNameById: widget.divisionNameById,
+              divisionMetadataById: widget.divisionMetadataById,
+              emphasizeTimeLabels: true,
+              onTapMatch: _openMatchById,
+              roundLabelOf: roundLabelOf,
             ),
-            if (scheduleDates.length > 1)
-              _buildDateSelector(scheduleDates, selectedDate, colors),
-            if (selectedDate != null)
+          ),
+        );
+
+        return LayoutBuilder(
+          builder: (context, constraints) => Column(
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text(
-                  DateFormat.yMMMMd(
-                    Localizations.localeOf(context).toString(),
-                  ).format(selectedDate),
-                  style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            if (hours != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      size: 16,
-                      color: colors.textMuted,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        hours,
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
+                    Expanded(child: _buildSearchField(colors, l10n)),
+                    // Manager-only icons; renders nothing for other viewers.
+                    ScheduleManagerBar(tournamentId: widget.tournamentId),
                   ],
                 ),
               ),
-            if (gridCourts.isEmpty)
-              _buildEmptyState(
-                l10n,
-                colors,
-                hasSourceMatches: allMatches.any(_isPlaced),
-              )
-            else ...[
-              // Lưới sân nằm trong một khung bo viền duy nhất.
-              Container(
-                key: const ValueKey('schedule-frame'),
-                margin: EdgeInsets.zero,
-                decoration: BoxDecoration(
-                  color: colors.bgCard,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.border),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: ScheduleGrid(
-                    courts: gridCourts,
-                    matches: gridMatches,
-                    startHour: gridStartHour,
-                    endHour: gridEndHour,
-                    minutesPerSet: _minutesPerSetOf(
-                      widget.scheduleSettings['minutesPerSet'],
+              if (scheduleDates.length > 1)
+                _buildDateSelector(scheduleDates, selectedDate, colors),
+              if (selectedDate != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                  child: Text(
+                    DateFormat.yMMMMd(
+                      Localizations.localeOf(context).toString(),
+                    ).format(selectedDate),
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
-                    divisionNameById: widget.divisionNameById,
-                    divisionMetadataById: widget.divisionMetadataById,
-                    emphasizeTimeLabels: true,
-                    onTapMatch: _openMatchById,
-                    roundLabelOf: roundLabelOf,
                   ),
                 ),
-              ),
+              if (hours != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 16,
+                        color: colors.textMuted,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          hours,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (gridCourts.isEmpty)
+                _buildEmptyState(
+                  l10n,
+                  colors,
+                  hasSourceMatches: allMatches.any(_isPlaced),
+                )
+              else if (constraints.hasBoundedHeight)
+                Expanded(child: buildScheduleFrame())
+              else
+                buildScheduleFrame(),
             ],
-          ],
+          ),
         );
       },
       loading: () => const BoneMatchListLoading(),
