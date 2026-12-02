@@ -184,6 +184,7 @@ class MatchModel {
   final String courtAddress;
   final String? courtId;
   final String? courtName;
+  final String? operationsSlot;
   final int? maxScore;
   final bool winByTwo;
   final List<MatchEvent> events;
@@ -286,6 +287,7 @@ class MatchModel {
     this.courtAddress = '',
     this.courtId,
     this.courtName,
+    this.operationsSlot,
     this.maxScore,
     this.winByTwo = true,
     this.events = const [],
@@ -339,6 +341,13 @@ class MatchModel {
       return (config['durationMinutes'] as num).toInt();
     }
     return null;
+  }
+
+  static String? operationsSlotFromJson(Map<String, dynamic> json) {
+    final raw = (json['operationsSlot'] ?? json['operations_slot'])
+        ?.toString()
+        .trim();
+    return raw != null && raw.isNotEmpty ? raw : null;
   }
 
   /// Tên đội của một bên: `teamName` của participant, rồi tên legacy. Null khi không có tên.
@@ -668,6 +677,7 @@ class MatchModel {
       // otherwise show the tournament venue when no specific court is assigned.
       courtId: matchCourtId?.isNotEmpty == true ? matchCourtId : null,
       courtName: assignedCourtName.isNotEmpty ? assignedCourtName : null,
+      operationsSlot: operationsSlotFromJson(json),
       court: courtDisplay,
       courtAddress:
           json['courtAddress']?.toString() ??
@@ -796,6 +806,7 @@ class MatchModel {
       'court': court,
       if (courtId != null) 'courtId': courtId,
       if (courtName != null) 'courtName': courtName,
+      if (operationsSlot != null) 'operationsSlot': operationsSlot,
       if (courtAddress.isNotEmpty) 'courtAddress': courtAddress,
       'maxScore': maxScore,
       'winByTwo': winByTwo,
@@ -863,6 +874,7 @@ class MatchModel {
     String? courtAddress,
     String? courtId,
     String? courtName,
+    String? operationsSlot,
     int? maxScore,
     bool? winByTwo,
     List<MatchEvent>? events,
@@ -933,6 +945,7 @@ class MatchModel {
       courtAddress: courtAddress ?? this.courtAddress,
       courtId: courtId ?? this.courtId,
       courtName: courtName ?? this.courtName,
+      operationsSlot: operationsSlot ?? this.operationsSlot,
       maxScore: maxScore ?? this.maxScore,
       winByTwo: winByTwo ?? this.winByTwo,
       events: events ?? this.events,

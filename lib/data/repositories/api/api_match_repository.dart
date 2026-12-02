@@ -685,6 +685,7 @@ class ApiMatchRepository implements IMatchRepository {
       ),
       courtId: json['courtId']?.toString(),
       courtName: json['courtName']?.toString(),
+      operationsSlot: MatchModel.operationsSlotFromJson(json),
 
       courtAddress: json['courtAddress']?.toString() ?? '',
       scheduledTime: DateParser.parseDateOptional(

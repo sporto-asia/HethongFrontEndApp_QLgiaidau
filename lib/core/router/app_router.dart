@@ -20,6 +20,7 @@ import 'package:app_quanly_giaidau/features/match/screens/live_score_screen.dart
 import 'package:app_quanly_giaidau/features/bracket/screens/auto_draw_screen.dart';
 import 'package:app_quanly_giaidau/features/bracket/screens/swiss_pairing_screen.dart';
 import 'package:app_quanly_giaidau/features/tournament/screens/tournament_intro_screen.dart';
+import 'package:app_quanly_giaidau/features/tournament/screens/referee_desk_screen.dart';
 import 'package:app_quanly_giaidau/features/notification/screens/notification_screen.dart';
 import 'package:app_quanly_giaidau/features/community/screens/club_detail_screen.dart';
 import 'package:app_quanly_giaidau/features/community/screens/community_search_screen.dart';
@@ -529,6 +530,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           final invite = state.uri.queryParameters['invite'];
           return TournamentIntroScreen(tournamentId: id, inviteCode: invite);
         },
+        routes: [
+          GoRoute(
+            path: 'referee-desk',
+            builder: (context, state) =>
+                RefereeDeskScreen(tournamentId: state.pathParameters['id']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/tournaments/:id',
@@ -537,6 +545,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           final invite = state.uri.queryParameters['invite'];
           return TournamentIntroScreen(tournamentId: id, inviteCode: invite);
         },
+        routes: [
+          GoRoute(
+            path: 'referee-desk',
+            builder: (context, state) =>
+                RefereeDeskScreen(tournamentId: state.pathParameters['id']!),
+          ),
+        ],
       ),
 
       // ─── Public User Profile (/user/:id and /users/:id) ───

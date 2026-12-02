@@ -31,6 +31,18 @@ class NavigationHelper {
     ).toString();
   }
 
+  /// Route mở thẳng màn hình chấm điểm cho trọng tài/BTC (`isViewer: false`).
+  static String getScoreMatchRoute(String tournamentId, String matchId) {
+    final cleanTournamentId = tournamentId.trim();
+    return Uri(
+      path: '/live/${matchId.trim()}',
+      queryParameters: {
+        if (cleanTournamentId.isNotEmpty) 'tournamentId': cleanTournamentId,
+        'viewer': 'false',
+      },
+    ).toString();
+  }
+
   /// Canonical deep link to a user profile page.
   ///
   /// `/user/:id` is the route declared first in the router and the one the

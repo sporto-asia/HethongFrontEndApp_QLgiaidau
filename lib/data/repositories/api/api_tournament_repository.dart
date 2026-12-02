@@ -1493,6 +1493,7 @@ class ApiTournamentRepository implements ITournamentRepository {
       courtAddress: json['courtAddress']?.toString() ?? '',
       courtId: json['courtId']?.toString(),
       courtName: json['courtName']?.toString(),
+      operationsSlot: MatchModel.operationsSlotFromJson(json),
       scheduledTime: DateParser.parseDateOptional(
         json['scheduledTime'] ?? json['scheduledAt'] ?? json['scheduled_at'],
       ),
