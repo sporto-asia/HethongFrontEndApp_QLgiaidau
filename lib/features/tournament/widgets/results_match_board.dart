@@ -7,6 +7,7 @@ import 'package:app_quanly_giaidau/core/utils/match_code.dart';
 import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
 import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
+import 'package:app_quanly_giaidau/domain/entities/organizer_ops.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/match_schedule_dialog.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/final_matches.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/results_rounds.dart';
@@ -20,9 +21,51 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Chips of the board. Organisers get all five; the public board only the
-/// first four (same split as the Web `ResultsBoard`).
-enum ResultsBoardFilter { all, live, upcoming, finished, unfinished }
+/// Chips of the board. Organisers get all five (plus `rosterReady` when
+/// presence data is available); the public board only the first four (same
+/// split as the Web `ResultsBoard`).
+enum ResultsBoardFilter {
+  all,
+  live,
+  upcoming,
+  finished,
+  unfinished,
+  rosterReady,
+}
+
+/// Parses `?filter=` query parameter into a [ResultsBoardFilter] (matching Web
+/// `parseResultsFilter` in `manage-filter.ts`).
+ResultsBoardFilter parseResultsFilter(String? raw) => switch (raw) {
+  'live' => ResultsBoardFilter.live,
+  'upcoming' => ResultsBoardFilter.upcoming,
+  'finished' => ResultsBoardFilter.finished,
+  'unfinished' => ResultsBoardFilter.unfinished,
+  'rosterReady' => ResultsBoardFilter.rosterReady,
+  _ => ResultsBoardFilter.all,
+};
+
+/// Serializes [filter] back to `?filter=` query parameter (`null` clears it).
+String? resultsFilterToQuery(ResultsBoardFilter filter) =>
+    filter == ResultsBoardFilter.all ? null : filter.name;
+
+/// True when the match is not a BYE, has both sides, and both sides have
+/// full check-in (`present >= total`).
+bool isMatchRosterReady(
+  MatchModel match,
+  Map<String, SidePresence>? presenceByParticipantId,
+) {
+  final p1Id = match.team1Id;
+  final p2Id = match.team2Id;
+  if (match.isBye ||
+      p1Id.isEmpty ||
+      p2Id.isEmpty ||
+      presenceByParticipantId == null) {
+    return false;
+  }
+  final p1 = presenceByParticipantId[p1Id];
+  final p2 = presenceByParticipantId[p2Id];
+  return (p1?.isFull ?? false) && (p2?.isFull ?? false);
+}
 
 /// Round name only: the match code already sits in the row's first column, so
 /// the label must not repeat it ("Bán kết", not "Bán kết - #BK02").
@@ -43,6 +86,7 @@ bool _passes(
   ResultsBoardFilter filter,
   MatchModel match, {
   required bool manage,
+  Map<String, SidePresence>? presenceByParticipantId,
 }) => switch (filter) {
   ResultsBoardFilter.all => true,
   ResultsBoardFilter.live => isLiveMatch(match),
@@ -50,6 +94,10 @@ bool _passes(
   ResultsBoardFilter.finished =>
     isMatchClosed(match) && !(manage && isDisputedMatch(match)),
   ResultsBoardFilter.unfinished => !isMatchClosed(match),
+  ResultsBoardFilter.rosterReady => isMatchRosterReady(
+    match,
+    presenceByParticipantId,
+  ),
 };
 
 /// Match board shared by the "Đang diễn ra" tab and the management view, the
@@ -66,6 +114,8 @@ class ResultsMatchBoard extends ConsumerStatefulWidget {
     this.divisionId,
     this.initialFilter = ResultsBoardFilter.all,
     this.focusFinal = false,
+    this.presenceByParticipantId,
+    this.onFilterChanged,
   });
 
   final String tournamentId;
@@ -82,6 +132,12 @@ class ResultsMatchBoard extends ConsumerStatefulWidget {
   /// knockout final starts open. A bracket without a knockout final (round
   /// robin, swiss) keeps the usual default box.
   final bool focusFinal;
+
+  /// Organizer-only check-in summary per participant ID (`readOnly == false`).
+  final Map<String, SidePresence>? presenceByParticipantId;
+
+  /// Optional callback when the user switches filter chip.
+  final ValueChanged<ResultsBoardFilter>? onFilterChanged;
 
   @override
   ConsumerState<ResultsMatchBoard> createState() => _ResultsMatchBoardState();
@@ -110,6 +166,7 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
   bool _derivedFocusFinal = false;
   Set<String>? _finalIds;
   String? _derivedLocale;
+  Map<String, SidePresence>? _derivedPresence;
   List<MatchModel> _all = const [];
   List<ResultsRound> _rounds = const [];
   List<MatchModel> _live = const [];
@@ -145,19 +202,25 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
     return async.value ?? const <MatchModel>[];
   }
 
+  bool get _withPresence =>
+      widget.canManage && widget.presenceByParticipantId != null;
+
   void _refreshDerived(List<MatchModel> source, AppLocalizations l10n) {
     final divisionId = widget.divisionId;
     final focusFinal = widget.focusFinal;
+    final presence = widget.presenceByParticipantId;
     if (identical(source, _source) &&
         divisionId == _derivedDivisionId &&
         focusFinal == _derivedFocusFinal &&
-        l10n.localeName == _derivedLocale) {
+        l10n.localeName == _derivedLocale &&
+        identical(presence, _derivedPresence)) {
       return;
     }
     _source = source;
     _derivedDivisionId = divisionId;
     _derivedFocusFinal = focusFinal;
     _derivedLocale = l10n.localeName;
+    _derivedPresence = presence;
     final ofDivision = divisionId == null
         ? source
         : source.where((m) => matchDivisionId(m) == divisionId).toList();
@@ -172,7 +235,16 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
     _liveRoundLabels = {for (final m in _live) m.id: _roundLabel(m, all, l10n)};
     _counts = {
       for (final f in ResultsBoardFilter.values)
-        f: real.where((m) => _passes(f, m, manage: widget.canManage)).length,
+        f: real
+            .where(
+              (m) => _passes(
+                f,
+                m,
+                manage: widget.canManage,
+                presenceByParticipantId: presence,
+              ),
+            )
+            .length,
     };
     _waiting.clear();
     _haystack.clear();
@@ -274,6 +346,9 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
       match.id,
       () => (waitingForCode(match, 1, all), waitingForCode(match, 2, all)),
     ),
+    presenceByParticipantId: _withPresence
+        ? widget.presenceByParticipantId
+        : null,
     onTap: isLiveMatch(match)
         ? () => context.push(
             NavigationHelper.getLiveMatchRoute(widget.tournamentId, match.id),
@@ -328,6 +403,7 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
           boxKey: 'live',
           title: l10n.resultsBoard_filterLive,
           isLive: true,
+          showPresence: _withPresence,
           open: _boxChoice['live'] ?? true,
           onToggle: () => _toggleBox('live', _boxChoice['live'] ?? true),
           rows: [
@@ -364,16 +440,23 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
 
   /// Rounds with at least one match that passes the filter chip and the search.
   List<(ResultsRound, List<MatchModel>)> _visibleRounds() {
-    // Live matches have their own box, except under "Chưa xong" where they
-    // are unfinished matches like the rest and stay in their round.
-    final liveInRound = _filter == ResultsBoardFilter.unfinished;
+    // Live matches have their own box, except under "Chưa xong" and
+    // "Đủ người" where live matches stay in their round.
+    final liveInRound =
+        _filter == ResultsBoardFilter.unfinished ||
+        _filter == ResultsBoardFilter.rosterReady;
     return [
       for (final round in _rounds)
         if (round.matches
                 .where(
                   (m) =>
                       (liveInRound || !isLiveMatch(m)) &&
-                      _passes(_filter, m, manage: widget.canManage) &&
+                      _passes(
+                        _filter,
+                        m,
+                        manage: widget.canManage,
+                        presenceByParticipantId: widget.presenceByParticipantId,
+                      ) &&
                       _matchesQuery(m),
                 )
                 .toList()
@@ -393,6 +476,7 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
       boxKey: round.key,
       title: round.label,
       branch: round.branch,
+      showPresence: _withPresence,
       open: open,
       onToggle: () => _toggleBox(round.key, open),
       rows: open
@@ -413,6 +497,8 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
       ResultsBoardFilter.finished: l10n.resultsBoard_finished,
       if (widget.canManage)
         ResultsBoardFilter.unfinished: l10n.resultsBoard_unfinished,
+      if (_withPresence)
+        ResultsBoardFilter.rosterReady: l10n.resultsBoard_colPresence,
     };
     int? countOf(ResultsBoardFilter f) =>
         f == ResultsBoardFilter.all ? null : _counts[f];
@@ -426,7 +512,10 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
               label: entry.value,
               count: countOf(entry.key),
               selected: entry.key == _filter,
-              onTap: () => setState(() => _filter = entry.key),
+              onTap: () {
+                setState(() => _filter = entry.key);
+                widget.onFilterChanged?.call(entry.key);
+              },
             ),
             const SizedBox(width: 6),
           ],
@@ -636,6 +725,7 @@ class _MatchBox extends StatelessWidget {
     required this.onToggle,
     this.branch = ResultsBranch.main,
     this.isLive = false,
+    this.showPresence = false,
     this.matchCount,
   });
 
@@ -646,6 +736,7 @@ class _MatchBox extends StatelessWidget {
   final VoidCallback onToggle;
   final ResultsBranch branch;
   final bool isLive;
+  final bool showPresence;
 
   /// Matches in the box when [rows] is empty because the box is folded.
   final int? matchCount;
@@ -675,7 +766,7 @@ class _MatchBox extends StatelessWidget {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const ResultsColumnHeader(),
+                      ResultsColumnHeader(showPresence: showPresence),
                       for (final row in rows) ...[
                         Divider(height: 1, color: palette.rowLine),
                         row,

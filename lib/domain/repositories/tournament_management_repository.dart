@@ -93,6 +93,15 @@ abstract interface class TournamentManagementRepository {
     bool present,
   );
 
+  /// Per-member check-in mark (`PATCH .../participants/:pid/members/:mid/presence`,
+  /// body `{ present }`). Returns the saved `isPresent` flag if provided.
+  Future<bool?> setParticipantMemberPresence(
+    String id,
+    String participantId,
+    String memberId,
+    bool present,
+  );
+
   /// Entry-fee paid flag (`PATCH .../participants/:pid/fee-payment`, body
   /// `{ paid }`); the Backend may open a refund request when it is cleared.
   Future<void> setParticipantFeePaid(

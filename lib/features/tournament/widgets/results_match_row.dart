@@ -2,6 +2,7 @@ import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/core/utils/tournament_location_formatter.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
+import 'package:app_quanly_giaidau/domain/entities/organizer_ops.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/results_rounds.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/results_board_palette.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
@@ -11,15 +12,18 @@ import 'package:intl/intl.dart';
 /// Mockup `.row` grid: a 44px code column, the two sides, a 56px points column.
 const double _codeWidth = 44;
 const double _pointsWidth = 56;
+const double _presenceWidth = 54;
 const double _gap = 6;
 
 /// Width of the status border on the left of a row; the column header and the
 /// row content are both inset by it so they stay aligned.
 const double _toneWidth = 3;
 
-/// `# · Cặp đấu · Kết quả` strip under a box head, aligned with the row grid.
+/// `# · Cặp đấu · (Đủ người) · Kết quả` strip under a box head, aligned with the row grid.
 class ResultsColumnHeader extends StatelessWidget {
-  const ResultsColumnHeader({super.key});
+  const ResultsColumnHeader({super.key, this.showPresence = false});
+
+  final bool showPresence;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +43,15 @@ class ResultsColumnHeader extends StatelessWidget {
             child: Text('#', style: style),
           ),
           Expanded(child: Text(l10n.resultsBoard_colPair, style: style)),
+          if (showPresence)
+            SizedBox(
+              width: _presenceWidth,
+              child: Text(
+                l10n.resultsBoard_colPresence,
+                textAlign: TextAlign.center,
+                style: style,
+              ),
+            ),
           SizedBox(
             width: _pointsWidth,
             child: Text(
@@ -48,6 +61,96 @@ class ResultsColumnHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One side's check-in mark: green tick when every athlete is present,
+/// amber dash + `present/total` when some are, white box when none.
+class PresenceMark extends StatelessWidget {
+  const PresenceMark({super.key, required this.presence});
+
+  final SidePresence? presence;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final palette = ResultsBoardPalette.of(context);
+    final p = presence;
+    if (p == null) {
+      return Text('—', style: TextStyle(fontSize: 12, color: palette.faint));
+    }
+    final full = p.isFull;
+    final partial = p.isPartial;
+    final label = full
+        ? l10n.resultsBoard_presenceFull(p.present, p.total)
+        : partial
+        ? l10n.resultsBoard_presencePartial(p.present, p.total)
+        : l10n.resultsBoard_presenceNone(p.total);
+
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 18,
+              height: 18,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: full
+                    ? const Color(0xFF059669) // emerald-600
+                    : partial
+                    ? const Color(0xFFFFFBEB) // amber-50
+                    : Colors.white,
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: full
+                      ? const Color(0xFF059669)
+                      : partial
+                      ? const Color(0xFFF59E0B) // amber-500
+                      : const Color(0xFFCBD5E1), // slate-300
+                  width: 1.8,
+                ),
+              ),
+              child: full
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 13,
+                      color: Colors.white,
+                    )
+                  : partial
+                  ? const Icon(
+                      Icons.remove_rounded,
+                      size: 13,
+                      color: Color(0xFFD97706), // amber-600
+                    )
+                  : null,
+            ),
+            if (partial) ...[
+              const SizedBox(width: 3),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7), // amber-100
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${p.present}/${p.total}',
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFB45309), // amber-700
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -67,6 +170,7 @@ class ResultsMatchRow extends StatelessWidget {
     required this.label,
     this.roundLabel,
     this.waitingFor = const (null, null),
+    this.presenceByParticipantId,
     this.onTap,
     this.onScore,
     this.onSchedule,
@@ -82,6 +186,7 @@ class ResultsMatchRow extends StatelessWidget {
 
   /// Codes of the matches feeding side 1 and side 2 when those are still empty.
   final (String?, String?) waitingFor;
+  final Map<String, SidePresence>? presenceByParticipantId;
   final VoidCallback? onTap;
   final VoidCallback? onScore;
   final VoidCallback? onSchedule;
@@ -92,6 +197,7 @@ class ResultsMatchRow extends StatelessWidget {
     final palette = ResultsBoardPalette.of(context);
     final live = isLiveMatch(match);
     final addScore = onScore != null && !_hasPoints(match);
+    final presenceMap = presenceByParticipantId;
     return InkWell(
       key: onScore == null ? null : ValueKey('results-score-${match.id}'),
       onTap: onScore ?? onTap,
@@ -123,17 +229,28 @@ class ResultsMatchRow extends StatelessWidget {
                           side: 1,
                           waiting: waitingFor.$1,
                           hidePoints: addScore,
+                          presence:
+                              presenceMap != null && match.team1Id.isNotEmpty
+                              ? presenceMap[match.team1Id]
+                              : null,
+                          showPresence: presenceMap != null,
                         ),
                         _VsLine(
                           label: l10n.resultsBoard_vs,
                           palette: palette,
                           reservePoints: !addScore,
+                          reservePresence: presenceMap != null,
                         ),
                         _SideLine(
                           match: match,
                           side: 2,
                           waiting: waitingFor.$2,
                           hidePoints: addScore,
+                          presence:
+                              presenceMap != null && match.team2Id.isNotEmpty
+                              ? presenceMap[match.team2Id]
+                              : null,
+                          showPresence: presenceMap != null,
                         ),
                       ],
                     ),
@@ -241,11 +358,13 @@ class _VsLine extends StatelessWidget {
     required this.label,
     required this.palette,
     required this.reservePoints,
+    this.reservePresence = false,
   });
 
   final String label;
   final ResultsBoardPalette palette;
   final bool reservePoints;
+  final bool reservePresence;
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +375,7 @@ class _VsLine extends StatelessWidget {
           Text(label, style: TextStyle(fontSize: 9.5, color: palette.faint)),
           const SizedBox(width: 6),
           Expanded(child: Container(height: 1, color: palette.chipBg)),
+          if (reservePresence) const SizedBox(width: _presenceWidth),
           if (reservePoints) const SizedBox(width: _pointsWidth),
         ],
       ),
@@ -315,12 +435,16 @@ class _SideLine extends StatelessWidget {
     required this.side,
     required this.waiting,
     required this.hidePoints,
+    this.presence,
+    this.showPresence = false,
   });
 
   final MatchModel match;
   final int side;
   final String? waiting;
   final bool hidePoints;
+  final SidePresence? presence;
+  final bool showPresence;
 
   bool get _closed => isMatchClosed(match);
 
@@ -364,6 +488,11 @@ class _SideLine extends StatelessWidget {
             ),
           ),
         ),
+        if (showPresence)
+          SizedBox(
+            width: _presenceWidth,
+            child: Center(child: PresenceMark(presence: presence)),
+          ),
         if (!hidePoints)
           SizedBox(
             width: _pointsWidth,

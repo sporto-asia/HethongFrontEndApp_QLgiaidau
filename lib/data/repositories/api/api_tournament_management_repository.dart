@@ -486,6 +486,26 @@ class ApiTournamentManagementRepository
   }
 
   @override
+  Future<bool?> setParticipantMemberPresence(
+    String id,
+    String participantId,
+    String memberId,
+    bool present,
+  ) async {
+    final res = await _dio.patch(
+      '/tournaments/$id/participants/$participantId/members/$memberId/presence',
+      data: {'present': present},
+    );
+    final data = res.data;
+    if (data is Map) {
+      final inner = data['data'] is Map ? data['data'] as Map : data;
+      final isPresent = inner['isPresent'];
+      if (isPresent is bool) return isPresent;
+    }
+    return present;
+  }
+
+  @override
   Future<void> setParticipantFeePaid(
     String id,
     String participantId,

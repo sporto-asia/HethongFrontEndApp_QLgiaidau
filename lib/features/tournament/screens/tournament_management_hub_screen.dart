@@ -5,7 +5,9 @@ import 'package:app_quanly_giaidau/core/di/di.dart';
 import 'package:app_quanly_giaidau/core/services/excel_export_service.dart';
 import 'package:app_quanly_giaidau/core/widgets/app_share_modal.dart';
 import 'package:app_quanly_giaidau/core/widgets/responsive_layout.dart';
+import 'package:app_quanly_giaidau/domain/entities/organizer_ops.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
+import 'package:app_quanly_giaidau/providers/organizer_ops_provider.dart';
 import 'package:app_quanly_giaidau/domain/repositories/tournament_management_repository.dart';
 import 'package:app_quanly_giaidau/domain/services/manage_role_access.dart';
 import 'package:app_quanly_giaidau/features/bracket/screens/bracket_view_screen.dart';
@@ -654,6 +656,23 @@ class _TournamentManagementHubScreenState
     final activeId = divisions.any((d) => d.id == hosted)
         ? hosted
         : (divisions.isEmpty ? null : divisions.first.id);
+    final opsParticipants = activeId == null
+        ? null
+        : ref
+              .watch(
+                organizerOpsReadModelProvider((
+                  tournamentId: tournament.id,
+                  divisionId: activeId,
+                )),
+              )
+              .value
+              ?.participants;
+    final presenceByParticipantId = opsParticipants == null
+        ? null
+        : {
+            for (final p in opsParticipants)
+              p.id: resolveParticipantPresence(p),
+          };
     return CustomScrollView(
       slivers: [
         ...overlapHandles.map(
@@ -690,6 +709,7 @@ class _TournamentManagementHubScreenState
               canManage: true,
               divisionId: activeId,
               initialFilter: _resultsFilter,
+              presenceByParticipantId: presenceByParticipantId,
             ),
           ),
         ),

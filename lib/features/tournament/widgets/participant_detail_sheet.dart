@@ -28,8 +28,10 @@ class ParticipantDetailSheet extends ConsumerStatefulWidget {
     required this.tournamentStatus,
     this.divisionName,
     this.pairFormat = false,
+    this.readOnly = false,
     this.onRefresh,
     this.onPresenceChanged,
+    this.onParticipantUpdated,
   });
 
   final String tournamentId;
@@ -42,6 +44,7 @@ class ParticipantDetailSheet extends ConsumerStatefulWidget {
 
   /// Nội dung đôi: tiêu đề kèm badge "Cặp" như Web.
   final bool pairFormat;
+  final bool readOnly;
 
   /// Làm mới danh sách VĐV ở nơi mở sheet (gọi sau mỗi thao tác ghi thành công).
   final Future<void> Function()? onRefresh;
@@ -49,6 +52,7 @@ class ParticipantDetailSheet extends ConsumerStatefulWidget {
   /// Called after the server accepted a check-in flip, so counters held by
   /// the opener (the "Có mặt x/y" header) can follow.
   final void Function(bool present)? onPresenceChanged;
+  final void Function(OrganizerOpsParticipant updated)? onParticipantUpdated;
 
   static Future<void> show(
     BuildContext context, {
@@ -57,8 +61,10 @@ class ParticipantDetailSheet extends ConsumerStatefulWidget {
     required String tournamentStatus,
     String? divisionName,
     bool pairFormat = false,
+    bool readOnly = false,
     Future<void> Function()? onRefresh,
     void Function(bool present)? onPresenceChanged,
+    void Function(OrganizerOpsParticipant updated)? onParticipantUpdated,
   }) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -70,8 +76,10 @@ class ParticipantDetailSheet extends ConsumerStatefulWidget {
       tournamentStatus: tournamentStatus,
       divisionName: divisionName,
       pairFormat: pairFormat,
+      readOnly: readOnly,
       onRefresh: onRefresh,
       onPresenceChanged: onPresenceChanged,
+      onParticipantUpdated: onParticipantUpdated,
     ),
   );
 
@@ -90,6 +98,8 @@ class _ParticipantDetailSheetState
   String? _error;
   late final TextEditingController _noteController;
   bool _rosterLocked = false;
+  late OrganizerOpsParticipant _participant = widget.participant;
+  final Set<String> _memberPresenceBusy = {};
   late bool _present = participant.isPresent;
   late bool _paid = participant.isPaid;
   late bool _noteOpen;
@@ -111,7 +121,7 @@ class _ParticipantDetailSheetState
     _noteOpen = _noteController.text.trim().isNotEmpty;
   }
 
-  OrganizerOpsParticipant get participant => widget.participant;
+  OrganizerOpsParticipant get participant => _participant;
 
   /// BTC sửa được liên hệ chỉ khi server cho phép (`canOrganizerEdit`) và hồ
   /// sơ có thành viên khách (tài khoản đã liên kết là chỉ đọc, như Web).
@@ -204,6 +214,7 @@ class _ParticipantDetailSheetState
 
   /// Check-in switch: one PATCH, the row flips only after the server accepts.
   Future<void> _setPresent(bool value) async {
+    if (widget.readOnly) return;
     final saved = await _run(
       () => ref
           .read(tournamentManagementRepositoryProvider)
@@ -211,7 +222,50 @@ class _ParticipantDetailSheetState
     );
     if (!saved) return;
     widget.onPresenceChanged?.call(value);
-    if (mounted) setState(() => _present = value);
+    if (mounted) {
+      setState(() {
+        _present = value;
+        _participant = _participant.copyWith(isPresent: value);
+      });
+      widget.onParticipantUpdated?.call(_participant);
+    }
+  }
+
+  /// Per-member check-in toggle for doubles/multi-player non-football entries.
+  Future<void> _setMemberPresence(String memberId, bool value) async {
+    if (widget.readOnly || _busy || _memberPresenceBusy.contains(memberId)) {
+      return;
+    }
+    setState(() {
+      _error = null;
+      _memberPresenceBusy.add(memberId);
+    });
+    try {
+      final saved = await ref
+          .read(tournamentManagementRepositoryProvider)
+          .setParticipantMemberPresence(
+            widget.tournamentId,
+            participant.id,
+            memberId,
+            value,
+          );
+      if (!mounted) return;
+      final updated = withMemberPresence(
+        _participant,
+        memberId,
+        saved ?? value,
+      );
+      setState(() {
+        _participant = updated;
+        _present = updated.isPresent;
+      });
+      widget.onPresenceChanged?.call(updated.isPresent);
+      widget.onParticipantUpdated?.call(updated);
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    } finally {
+      if (mounted) setState(() => _memberPresenceBusy.remove(memberId));
+    }
   }
 
   /// Fee switch: always asks first (clearing it can open a refund request).
@@ -554,20 +608,23 @@ class _ParticipantDetailSheetState
         decoration: BoxDecoration(border: Border.all(color: colors.rowLine)),
         child: Column(
           children: [
-            LavishRow(
-              key: const ValueKey('participant-detail-checkin'),
-              leading: const LavishIconBox(
-                tone: LavishTone.ok,
-                child: Icon(Icons.check_rounded),
-              ),
-              title: l10n.participantDetailCheckIn,
-              trailing: [
-                LavishSwitch(
-                  value: _present,
-                  onChanged: _busy ? null : _setPresent,
+            if (participant.players.length > 1 && !participant.isFootballTeam)
+              _memberPresenceSection(context)
+            else
+              LavishRow(
+                key: const ValueKey('participant-detail-checkin'),
+                leading: const LavishIconBox(
+                  tone: LavishTone.ok,
+                  child: Icon(Icons.check_rounded),
                 ),
-              ],
-            ),
+                title: l10n.participantDetailCheckIn,
+                trailing: [
+                  LavishSwitch(
+                    value: _present,
+                    onChanged: (widget.readOnly || _busy) ? null : _setPresent,
+                  ),
+                ],
+              ),
             if (showFee)
               LavishRow(
                 key: const ValueKey('participant-detail-fee-paid'),
@@ -696,6 +753,85 @@ class _ParticipantDetailSheetState
     'KICKED' => (l10n.tournamentManagementParticipantRemoved, colors.textMuted),
     _ => (l10n.tournamentManagementStatusOther, colors.textSecondary),
   };
+
+  Widget _memberPresenceSection(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
+    final players = participant.players;
+    return Padding(
+      key: const ValueKey('participant-detail-member-checkin'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.athletePresenceHeader,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < players.length; i++)
+            Builder(
+              builder: (context) {
+                final player = players[i];
+                final memberId = resolveParticipantMemberId(
+                  participant,
+                  player,
+                  i,
+                );
+                final isPresent = resolvePersonPresence(participant, player, i);
+                final busy =
+                    widget.readOnly ||
+                    _busy ||
+                    _memberPresenceBusy.contains(memberId);
+                final name = player.fullName.trim().isNotEmpty
+                    ? player.fullName.trim()
+                    : l10n.participantDetailNoMembers;
+                return Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      for (final present in const [true, false]) ...[
+                        if (!present) const SizedBox(width: 6),
+                        _PresenceToggleChip(
+                          key: ValueKey(
+                            'member-presence-$memberId-${present ? 'present' : 'absent'}',
+                          ),
+                          label: present
+                              ? l10n.athletePresencePresent
+                              : l10n.athletePresenceAbsent,
+                          selected: isPresent == present,
+                          activeColor: present
+                              ? const Color(0xFF059669) // emerald-600
+                              : const Color(0xFF1E293B), // slate-800
+                          onTap: busy
+                              ? null
+                              : () => _setMemberPresence(memberId, present),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _contactSection(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -1043,6 +1179,51 @@ class _ParticipantDetailSheetState
       );
     }
     return Text(value, style: style);
+  }
+}
+
+class _PresenceToggleChip extends StatelessWidget {
+  const _PresenceToggleChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.activeColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color activeColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: selected ? activeColor : colors.bgSurface,
+      borderRadius: BorderRadius.circular(6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: selected ? activeColor : colors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : colors.textPrimary,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

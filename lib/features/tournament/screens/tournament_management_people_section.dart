@@ -112,6 +112,8 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
   /// the loaded list until the next reload.
   final Map<String, bool> _presence = {};
   final Set<String> _presenceBusy = {};
+  final Map<String, OrganizerOpsParticipant> _participantOverrides = {};
+  final Set<String> _memberPresenceBusy = {};
 
   /// Check-in only makes sense once registration is closed: hidden while the
   /// tournament is a draft, upcoming or still open for registration. The
@@ -134,6 +136,7 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
     setState(() {
       _mutationError = null;
       _presence.clear();
+      _participantOverrides.clear();
       _participantsFuture = ref
           .read(tournamentRepositoryProvider)
           .getOrganizerParticipants(widget.tournament.id);
@@ -228,20 +231,91 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
     }
   }
 
+  /// Per-member check-in for doubles/multi-player non-football entries.
+  Future<void> _toggleMemberPresence(
+    OrganizerOpsParticipant participant,
+    String memberId,
+    bool next,
+  ) async {
+    final busyKey = '${participant.id}:$memberId';
+    if (_memberPresenceBusy.contains(busyKey) ||
+        _presenceBusy.contains(participant.id)) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final previous = _participantOverrides[participant.id] ?? participant;
+    final optimistic = withMemberPresence(previous, memberId, next);
+    setState(() {
+      _memberPresenceBusy.add(busyKey);
+      _participantOverrides[participant.id] = optimistic;
+      _presence[participant.id] = optimistic.isPresent;
+    });
+    widget.onPresenceChanged?.call(participant.id, optimistic.isPresent);
+    try {
+      final saved = await ref
+          .read(tournamentManagementRepositoryProvider)
+          .setParticipantMemberPresence(
+            widget.tournament.id,
+            participant.id,
+            memberId,
+            next,
+          );
+      if (!mounted) return;
+      final confirmed = withMemberPresence(previous, memberId, saved ?? next);
+      setState(() {
+        _participantOverrides[participant.id] = confirmed;
+        _presence[participant.id] = confirmed.isPresent;
+      });
+      widget.onPresenceChanged?.call(participant.id, confirmed.isPresent);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              next ? l10n.athletePresenceMarked : l10n.athletePresenceCleared,
+            ),
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _participantOverrides[participant.id] = previous;
+        _presence[participant.id] = previous.isPresent;
+      });
+      widget.onPresenceChanged?.call(participant.id, previous.isPresent);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.athletePresenceFailed)));
+    } finally {
+      if (mounted) setState(() => _memberPresenceBusy.remove(busyKey));
+    }
+  }
+
   /// Mở sheet hồ sơ chi tiết (thay card mở rộng cũ).
   Future<void> _openDetail(OrganizerOpsParticipant participant) async {
+    final effective = _participantOverrides[participant.id] ?? participant;
     await ParticipantDetailSheet.show(
       context,
       tournamentId: widget.tournament.id,
-      participant: participant,
+      participant: effective,
       tournamentStatus: widget.tournament.status,
       divisionName: widget.divisionName,
       pairFormat: widget.pairFormat,
+      readOnly: widget.readOnly,
       onRefresh: () async {
         if (mounted) _reload();
       },
       onPresenceChanged: (present) =>
           widget.onPresenceChanged?.call(participant.id, present),
+      onParticipantUpdated: (updated) {
+        if (!mounted) return;
+        setState(() {
+          _participantOverrides[updated.id] = updated;
+          _presence[updated.id] = updated.isPresent;
+        });
+        widget.onPresenceChanged?.call(updated.id, updated.isPresent);
+      },
     );
   }
 
@@ -416,22 +490,31 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
               )
             else
               for (final participant in visible) ...[
-                _ParticipantCard(
-                  participant: participant,
-                  readOnly: widget.readOnly,
-                  pairFormat: widget.pairFormat,
-                  showPresence: _showPresence,
-                  isPresent: _presence[participant.id] ?? participant.isPresent,
-                  onTogglePresence: () => _togglePresence(participant),
-                  tournamentStatus: widget.tournament.status,
-                  isBusy: _busyParticipantId == participant.id,
-                  onApprove: () =>
-                      _setParticipantStatus(participant, 'COMPLETE'),
-                  onReject: () =>
-                      _setParticipantStatus(participant, 'REJECTED'),
-                  onOpenDetail: () => _openDetail(participant),
-                  onUnpair: () => _unpair(participant),
-                  onKick: () => _kick(participant),
+                Builder(
+                  builder: (context) {
+                    final effective =
+                        _participantOverrides[participant.id] ?? participant;
+                    return _ParticipantCard(
+                      participant: effective,
+                      readOnly: widget.readOnly,
+                      pairFormat: widget.pairFormat,
+                      showPresence: _showPresence,
+                      isPresent: _presence[effective.id] ?? effective.isPresent,
+                      onTogglePresence: () => _togglePresence(effective),
+                      memberPresenceBusy: _memberPresenceBusy,
+                      onToggleMemberPresence: (memberId, next) =>
+                          _toggleMemberPresence(effective, memberId, next),
+                      tournamentStatus: widget.tournament.status,
+                      isBusy: _busyParticipantId == effective.id,
+                      onApprove: () =>
+                          _setParticipantStatus(effective, 'COMPLETE'),
+                      onReject: () =>
+                          _setParticipantStatus(effective, 'REJECTED'),
+                      onOpenDetail: () => _openDetail(effective),
+                      onUnpair: () => _unpair(effective),
+                      onKick: () => _kick(effective),
+                    );
+                  },
                 ),
                 Divider(height: 1, color: context.colors.border),
               ],
@@ -1133,6 +1216,8 @@ class _ParticipantCard extends StatelessWidget {
     required this.showPresence,
     required this.isPresent,
     required this.onTogglePresence,
+    this.memberPresenceBusy = const {},
+    this.onToggleMemberPresence,
     this.pairFormat = false,
     this.readOnly = false,
   });
@@ -1154,6 +1239,8 @@ class _ParticipantCard extends StatelessWidget {
   final bool showPresence;
   final bool isPresent;
   final VoidCallback onTogglePresence;
+  final Set<String> memberPresenceBusy;
+  final void Function(String memberId, bool next)? onToggleMemberPresence;
 
   /// Nội dung đôi / đôi nam nữ: hồ sơ luôn mở được sheet kể cả khi mới có 1 người.
   final bool pairFormat;
@@ -1363,6 +1450,91 @@ class _ParticipantCard extends StatelessWidget {
     }
     if (status == 'COMPLETE' && showPresence) {
       final lavish = LavishColors.of(context);
+      final players = participant.players;
+      if (players.length > 1 && !participant.isFootballTeam) {
+        return [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < players.length; i++)
+                Builder(
+                  builder: (context) {
+                    final player = players[i];
+                    final memberId = resolveParticipantMemberId(
+                      participant,
+                      player,
+                      i,
+                    );
+                    final memberPresent = resolvePersonPresence(
+                      participant,
+                      player,
+                      i,
+                    );
+                    final busy =
+                        isBusy ||
+                        memberPresenceBusy.contains(
+                          '${participant.id}:$memberId',
+                        );
+                    final memberName = player.fullName.trim().isNotEmpty
+                        ? player.fullName.trim()
+                        : l10n.participantDetailNoMembers;
+                    final statusText = memberPresent
+                        ? l10n.athletePresencePresent
+                        : l10n.athletePresenceAbsent;
+                    return Tooltip(
+                      message: '$memberName: $statusText',
+                      child: Semantics(
+                        button: true,
+                        checked: memberPresent,
+                        label: memberName,
+                        child: GestureDetector(
+                          key: ValueKey(
+                            'participant-member-checkin-${participant.id}-$memberId',
+                          ),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: (readOnly || busy)
+                              ? null
+                              : () => onToggleMemberPresence?.call(
+                                  memberId,
+                                  !memberPresent,
+                                ),
+                          child: SizedBox(
+                            width: 32,
+                            height: 28,
+                            child: Center(
+                              child: Container(
+                                width: 20,
+                                height: 20,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(5),
+                                  color: memberPresent ? LavishColors.ok : null,
+                                  border: Border.all(
+                                    color: memberPresent
+                                        ? LavishColors.ok
+                                        : lavish.chipLine,
+                                    width: 1.8,
+                                  ),
+                                ),
+                                child: memberPresent
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        size: 14,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ];
+      }
       return [
         Semantics(
           button: true,
