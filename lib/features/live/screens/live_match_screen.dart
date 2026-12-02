@@ -115,30 +115,20 @@ class _LiveMatchScreenState extends ConsumerState<LiveMatchScreen> {
 
     // Forgotten matches (Backend flag) get their own "Tạm dừng" group, not LIVE.
     final liveMatches = showLive
-        ? validMatches
-              .where(
-                (m) => m.status == AppConstants.matchLive && !m.isStaleLive,
-              )
-              .toList()
+        ? validMatches.where((m) => m.isLive && !m.isStaleLive).toList()
         : <MatchModel>[];
     final staleMatches = showLive
-        ? validMatches
-              .where((m) => m.status == AppConstants.matchLive && m.isStaleLive)
-              .toList()
+        ? validMatches.where((m) => m.isLive && m.isStaleLive).toList()
         : <MatchModel>[];
     final completedMatches = showCompleted
-        ? validMatches
-              .where((m) => m.status == AppConstants.matchCompleted)
-              .toList()
+        ? validMatches.where((m) => m.isCompleted).toList()
         : <MatchModel>[];
     final upcomingMatches = showUpcoming
-        ? validMatches
-              .where((m) => m.status == AppConstants.matchScheduled)
-              .toList()
+        ? validMatches.where((m) => m.isScheduled).toList()
         : <MatchModel>[];
 
     final liveCount = validMatches
-        .where((m) => m.status == AppConstants.matchLive && !m.isStaleLive)
+        .where((m) => m.isLive && !m.isStaleLive)
         .length;
 
     return RefreshIndicator(
@@ -199,12 +189,12 @@ class _LiveMatchScreenState extends ConsumerState<LiveMatchScreen> {
                   const SizedBox(width: 8),
                   _buildFilterChip(
                     'upcoming',
-                    '${l10n.matchesStatusScheduled} (${validMatches.where((m) => m.status == AppConstants.matchScheduled).length})',
+                    '${l10n.matchesStatusScheduled} (${validMatches.where((m) => m.isScheduled).length})',
                   ),
                   const SizedBox(width: 8),
                   _buildFilterChip(
                     'completed',
-                    '${l10n.matchesStatusCompleted} (${validMatches.where((m) => m.status == AppConstants.matchCompleted).length})',
+                    '${l10n.matchesStatusCompleted} (${validMatches.where((m) => m.isCompleted).length})',
                   ),
                 ],
               ),

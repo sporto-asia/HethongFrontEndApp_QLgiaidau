@@ -11,6 +11,8 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.d
 import 'package:app_quanly_giaidau/features/match/utils/racket_court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/referee_scoreboard_layout.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/tennis_referee_scoreboard_layout.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -41,6 +43,9 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
   /// The referee chose "Choose server" in the menu: the next tap on a player
   /// corrects who serves.
   bool _correcting = false;
+
+  /// Mặc định hiển thị bảng điểm 3 cột; trọng tài có thể chuyển sang sơ đồ sân trong menu ⋯.
+  bool _showCourtView = false;
 
   ScorePanelNotifier get _notifier =>
       ref.read(scorePanelNotifierProvider(widget.params).notifier);
@@ -345,6 +350,131 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
       return i < players.length && players[i].trim().isNotEmpty
           ? players[i]
           : (team == 1 ? name1 : name2);
+    }
+
+    String pairDisplayName(int team, List<String> players, String fallback) {
+      final clean = [
+        for (final p in players)
+          if (p.trim().isNotEmpty) p.trim(),
+      ];
+      if (clean.length >= 2) return '${clean[0]}\n${clean[1]}';
+      if (clean.length == 1) return clean[0];
+      if (match != null) {
+        final label = matchSideLabel(match, team).trim();
+        if (label.isNotEmpty) return label;
+      }
+      return fallback;
+    }
+
+    if (!_showCourtView) {
+      final display1 = pairDisplayName(1, players1, name1);
+      final display2 = pairDisplayName(2, players2, name2);
+      final serverPlayerIdx = state.racketServerPlayerIndex(doubles: doubles);
+      final serverPlayerName = (server != null && serverPlayerIdx != null)
+          ? title(server, serverPlayerIdx)
+          : null;
+      final serveSuffix =
+          serverPlayerName != null && doubles ? ' · $serverPlayerName' : '';
+      final serveLabel1 = server == 1 ? '● GIAO BÓNG$serveSuffix' : null;
+      final serveLabel2 = server == 2 ? '● GIAO BÓNG$serveSuffix' : null;
+      final canFinishSet =
+          canChangeScore &&
+          !state.isSubmitting &&
+          _notifier.finishSetConfirmMessage() != null;
+
+      final moreMenu = PopupMenuButton<String>(
+        tooltip: l10n.pickleballCourtMenu,
+        icon: const Icon(Icons.more_horiz_rounded),
+        onSelected: (value) {
+          switch (value) {
+            case 'court':
+              setState(() => _showCourtView = true);
+            case 'override':
+              _toggleOverride();
+            case 'force_win':
+              widget.onForceWin?.call();
+          }
+        },
+        itemBuilder: (_) => [
+          const PopupMenuItem(value: 'court', child: Text('Sơ đồ sân')),
+          if (!readOnly && !state.isOpenScoring)
+            PopupMenuItem(
+              value: 'override',
+              child: Text(
+                state.overrideEnabled ? 'Tắt ghi đè điểm' : 'Ghi đè điểm',
+              ),
+            ),
+          if (!readOnly && widget.onForceWin != null)
+            const PopupMenuItem(value: 'force_win', child: Text('Xử thắng')),
+        ],
+      );
+
+      if (tennis) {
+        return TennisRefereeScoreboardLayout(
+          team1DisplayName: display1,
+          team2DisplayName: display2,
+          score1Text: score1,
+          score2Text: score2,
+          currentSet1Text: '${live?.score1 ?? 0}',
+          currentSet2Text: '${live?.score2 ?? 0}',
+          finishedSets: state.finishedSets.where((s) => s.isFinished).toList(),
+          bestOf: state.config.bestOf,
+          isTeam1Serving: server == 1,
+          isTeam2Serving: server == 2,
+          serveLabel1: serveLabel1,
+          serveLabel2: serveLabel2,
+          isReadOnly: readOnly,
+          startedAt: finished ? null : match?.startedAt,
+          onIncrement1: !readOnly ? () => _score(true, 1, true) : null,
+          onDecrement1: !readOnly ? () => _score(true, 1, false) : null,
+          onIncrement2: !readOnly ? () => _score(true, 2, true) : null,
+          onDecrement2: !readOnly ? () => _score(true, 2, false) : null,
+          increment1Tooltip: l10n.pickleballCourtAddPoint(1),
+          increment2Tooltip: l10n.pickleballCourtAddPoint(2),
+          onTapServe1: !readOnly && state.racketCanPickFirstServer
+              ? () => _pickServer(1, 0)
+              : null,
+          onTapServe2: !readOnly && state.racketCanPickFirstServer
+              ? () => _pickServer(2, 0)
+              : null,
+          onFinishSet: canFinishSet ? _confirmFinishSet : null,
+          onPickWinner:
+              canChangeScore && !state.isSubmitting ? _pickWinner : null,
+          moreButton: moreMenu,
+        );
+      }
+
+      return RefereeScoreboardLayout(
+        team1Name: display1,
+        team2Name: display2,
+        score1Text: score1,
+        score2Text: score2,
+        finishedSets: state.finishedSets,
+        bestOf: state.config.bestOf,
+        isTeam1Serving: server == 1,
+        isTeam2Serving: server == 2,
+        serveLabel1: serveLabel1,
+        serveLabel2: serveLabel2,
+        isReadOnly: readOnly,
+        startedAt: finished ? null : match?.startedAt,
+        breakNote: _banner(l10n, state, false, doubles, rally),
+        onIncrement1: !readOnly ? () => _score(false, 1, true) : null,
+        onDecrement1: !readOnly ? () => _score(false, 1, false) : null,
+        onIncrement2: !readOnly ? () => _score(false, 2, true) : null,
+        onDecrement2: !readOnly ? () => _score(false, 2, false) : null,
+        increment1Tooltip: l10n.pickleballCourtAddPoint(1),
+        increment2Tooltip: l10n.pickleballCourtAddPoint(2),
+        onTapServe1: !readOnly && state.racketCanPickFirstServer
+            ? () => _pickServer(1, 0)
+            : null,
+        onTapServe2: !readOnly && state.racketCanPickFirstServer
+            ? () => _pickServer(2, 0)
+            : null,
+        onFinishSet: canFinishSet ? _confirmFinishSet : null,
+        onPickWinner:
+            canChangeScore && !state.isSubmitting ? _pickWinner : null,
+        moreButton: moreMenu,
+      );
     }
 
     return LayoutBuilder(

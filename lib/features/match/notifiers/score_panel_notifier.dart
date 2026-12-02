@@ -108,6 +108,27 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   static const _liveSyncRetryMax = Duration(seconds: 8);
   int? _lastLocalWriteRevision;
   bool _isDisposed = false;
+  Future<void>? _startMatchFuture;
+
+  Future<bool> _ensureMatchStarted() async {
+    final match = ref.read(singleMatchProvider(arg)).value;
+    if (match == null || !match.isScheduled || _isDisposed) return false;
+    final inFlight = _startMatchFuture;
+    if (inFlight != null) {
+      await inFlight;
+      return true;
+    }
+    final future = ref.read(matchControllerProvider(arg)).startMatch();
+    _startMatchFuture = future;
+    try {
+      await future;
+      return true;
+    } finally {
+      if (identical(_startMatchFuture, future)) {
+        _startMatchFuture = null;
+      }
+    }
+  }
 
   /// Tennis doubles court state as the server last had it (or was sent).
   TennisCourtState _tennisCourtServer = const TennisCourtState();
@@ -1510,6 +1531,11 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     }
 
     try {
+      final startedNow = await _ensureMatchStarted();
+      if (_isDisposed) return false;
+      if (startedNow) {
+        _lastLocalWriteRevision = null;
+      }
       await ref
           .read(matchControllerProvider(arg))
           .updateSetsWithDetails(
@@ -1546,7 +1572,9 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
                   },
               },
             },
-            expectedRevision: _nextExpectedRevision() ?? match.revision,
+            expectedRevision: startedNow
+                ? null
+                : (_nextExpectedRevision() ?? match.revision),
             refreshSurfaces: false,
           );
     } catch (error, stack) {
@@ -2094,13 +2122,17 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     }
     final (p1Sets, p2Sets) = computeMatchSetsWon(state.finishedSets);
     final requestSignature = _scoreSignature(state);
-    final expectedRevision = _nextExpectedRevision();
     _pendingScoreSignature = requestSignature;
-    _pendingBaseRevision = expectedRevision;
     _liveSyncPending = false;
     _liveSyncInFlight = true;
     try {
+      final startedNow = await _ensureMatchStarted();
       if (_isDisposed) return;
+      if (startedNow) {
+        _lastLocalWriteRevision = null;
+      }
+      final expectedRevision = startedNow ? null : _nextExpectedRevision();
+      _pendingBaseRevision = expectedRevision;
       final controller = ref.read(matchControllerProvider(arg));
       await controller.updateSetsWithDetails(
         p1SetsWon: p1Sets,

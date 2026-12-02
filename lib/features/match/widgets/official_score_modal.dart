@@ -9,6 +9,7 @@ import 'package:app_quanly_giaidau/features/match/widgets/match_stream_toggle_ro
 import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_panel.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/referee_scoreboard_layout.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/rally_score_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/badminton_score_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/table_tennis_score_panel.dart';
@@ -201,19 +202,21 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 false));
     // Club / social matches have no tournament: any signed-in member scores
     // them, as the live page does for Super Lite matches.
-    final resolvedCanScore = widget.canScore ??
-        (auth.canScore ||
-            (effectiveTournamentId.isEmpty && auth.isAuthenticated) ||
-            isTokenReferee ||
-            (effectiveTournamentId.isNotEmpty &&
-                canControlTournamentLive(
-                  userId: profileId,
-                  isAdmin: auth.isAdmin,
-                  createdBy: tournamentAsync?.value?.creatorId,
-                  refereeId: widget.match.refereeId,
-                  isTournamentStaff: isTournamentStaff,
-                  scoreAccess: scoreAccess,
-                )));
+    final resolvedCanScore =
+        !widget.match.isCompleted &&
+        (widget.canScore ??
+            (auth.canScore ||
+                (effectiveTournamentId.isEmpty && auth.isAuthenticated) ||
+                isTokenReferee ||
+                (effectiveTournamentId.isNotEmpty &&
+                    canControlTournamentLive(
+                      userId: profileId,
+                      isAdmin: auth.isAdmin,
+                      createdBy: tournamentAsync?.value?.creatorId,
+                      refereeId: widget.match.refereeId,
+                      isTournamentStaff: isTournamentStaff,
+                      scoreAccess: scoreAccess,
+                    ))));
 
     // Badminton / tennis: a court with drag targets, no tab swiping.
     final racketCourt = _usesRacketCourt(kind);
@@ -236,10 +239,6 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
             // A short landscape screen puts the finished sets on the title row.
             final compactHeader =
                 courtMode && orientation == Orientation.landscape;
-            // A wide landscape screen drops the tab row: the tabs sit on the
-            // END row of the court, to the right of it.
-            final overlayTabs =
-                compactHeader && MediaQuery.sizeOf(context).width >= 760;
             final hasFinishedSets = ref.watch(
               scorePanelNotifierProvider(
                 params,
@@ -312,17 +311,14 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 ),
             ];
             final tabBar = TabBar(
-              isScrollable: overlayTabs,
               indicatorSize: TabBarIndicatorSize.label,
-              labelPadding: EdgeInsets.symmetric(
-                horizontal: overlayTabs ? 8 : 12,
-              ),
-              labelStyle: TextStyle(
-                fontSize: overlayTabs ? 12 : 13,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+              labelStyle: const TextStyle(
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
-              unselectedLabelStyle: TextStyle(
-                fontSize: overlayTabs ? 12 : 13,
+              unselectedLabelStyle: const TextStyle(
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
               labelColor: AppTheme.primary,
@@ -369,11 +365,10 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 ],
                 if (!compactHeader) streamToggle,
 
-                // Dải hiển thị điểm các set đã chốt ở đầu màn hình
-                if (!compactHeader) ...[
-                  _setHistoryStrip(params, colors, hideWhenEmpty: courtMode),
-                  if (!courtMode || hasFinishedSets)
-                    const Divider(height: 1, thickness: 1),
+                // Dải hiển thị điểm các set đã chốt ở đầu màn hình (courtMode đã có bảng SET ở giữa)
+                if (!compactHeader && !courtMode) ...[
+                  _setHistoryStrip(params, colors),
+                  const Divider(height: 1, thickness: 1),
                 ],
 
 
@@ -381,87 +376,159 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 Expanded(
                   child: DefaultTabController(
                     length: 2,
-                    child: Column(
-                      children: [
-                        if (!overlayTabs)
-                        SizedBox(
-                          height: 38,
-                          child: Row(children: [
-                          Expanded(flex: 2, child: tabBar),
-                          if (courtMode) ...[
-                            if (compactHeader && hasFinishedSets)
-                              Expanded(
-                                flex: 3,
-                                child: _setHistoryStrip(params, colors, inline: true),
-                              ),
-                            const SizedBox(width: 6),
-                            ...infoAndClose,
-                            const SizedBox(width: 10),
-                          ],
-                          ]),
-                        ),
-                        Expanded(
-                          child: Stack(children: [
-                          TabBarView(
-                            // The court is all drag targets: a sideways
-                            // swipe there must not slide the tab page.
-                            // The tab labels still switch pages.
-                            physics: courtMode || racketCourt
-                                ? const NeverScrollableScrollPhysics()
-                                : null,
-                            children: [
-                              _buildScoreTab(
-                                context,
-                                params,
-                                kind,
-                                isLite,
-                                resolvedCanScore,
-                              ),
-                              Padding(
-                                // Keep the foul page clear of the overlay row.
-                                padding: EdgeInsets.only(
-                                  top: overlayTabs ? 64 : 0,
+                    child: Builder(
+                      builder: (context) {
+                        final isCenterOverlay =
+                            courtMode && orientation == Orientation.landscape;
+                        final pillTabBar = Container(
+                          height: 32,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: colors.bgSurface,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: colors.border.withValues(alpha: 0.7),
+                            ),
+                          ),
+                          child: TabBar(
+                            dividerColor: Colors.transparent,
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            indicator: BoxDecoration(
+                              color: colors.bgCard,
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.08),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
                                 ),
-                                child: _buildFoulTab(
-                                  context,
-                                  strategy,
-                                  config,
-                                  kind,
-                                  colors,
-                                  l10n,
-                                ),
-                              ),
+                              ],
+                            ),
+                            labelPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
+                            labelStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                            unselectedLabelStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            labelColor: AppTheme.primary,
+                            unselectedLabelColor: colors.textMuted,
+                            tabs: [
+                              Tab(text: l10n.officialScoreScoringTab),
+                              Tab(text: l10n.officialScorePenaltyTab),
                             ],
                           ),
-                          if (overlayTabs)
-                            Positioned(
-                              top: 0,
-                              left: 12,
-                              right: 12,
-                              height: 56,
-                              child: Row(
-                                children: [
-                                  if (hasFinishedSets) ...[
-                                    // Leave the corner to the sport icon.
-                                    const SizedBox(width: 44),
-                                    SizedBox(
-                                      width: 240,
-                                      child: _setHistoryStrip(
-                                        params,
-                                        colors,
-                                        inline: true,
-                                      ),
-                                    ),
-                                  ],
-                                  const Spacer(),
-                                  SizedBox(width: 240, child: tabBar),
-                                  ...infoAndClose,
-                                ],
-                              ),
+                        );
+
+                        final foulTab = _buildFoulTab(
+                          context,
+                          strategy,
+                          config,
+                          kind,
+                          colors,
+                          l10n,
+                          canScore: resolvedCanScore,
+                        );
+
+                        final tabView = TabBarView(
+                          // The court is all drag targets: a sideways
+                          // swipe there must not slide the tab page.
+                          // The tab labels still switch pages.
+                          physics: courtMode || racketCourt
+                              ? const NeverScrollableScrollPhysics()
+                              : null,
+                          children: [
+                            _buildScoreTab(
+                              context,
+                              params,
+                              kind,
+                              isLite,
+                              resolvedCanScore,
                             ),
-                          ]),
-                        ),
-                      ],
+                            isCenterOverlay
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 44),
+                                    child: foulTab,
+                                  )
+                                : foulTab,
+                          ],
+                        );
+
+                        if (isCenterOverlay) {
+                          return RefereeCenterHeaderScope(
+                            topInset: 42,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(child: tabView),
+                                Positioned(
+                                  top: 6,
+                                  left: 6,
+                                  right: 6,
+                                  child: Row(
+                                    children: [
+                                      const Expanded(
+                                        flex: 28,
+                                        child: IgnorePointer(
+                                          child: SizedBox.shrink(),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        flex: 44,
+                                        child: Row(
+                                          children: [
+                                            Expanded(child: pillTabBar),
+                                            const SizedBox(width: 4),
+                                            ...infoAndClose,
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Expanded(
+                                        flex: 28,
+                                        child: IgnorePointer(
+                                          child: SizedBox.shrink(),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        return Column(
+                          children: [
+                            SizedBox(
+                              height: 40,
+                              child: courtMode
+                                  ? Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(child: pillTabBar),
+                                          const SizedBox(width: 6),
+                                          ...infoAndClose,
+                                        ],
+                                      ),
+                                    )
+                                  : Row(
+                                      children: [
+                                        Expanded(flex: 2, child: tabBar),
+                                      ],
+                                    ),
+                            ),
+                            Expanded(child: tabView),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -1096,8 +1163,9 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     PenaltyOption selectedPenalty,
     SportRuleKind kind,
     AppColorsExtension colors,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    required bool canScore,
+  }) {
     final titleStyle = TextStyle(
       color: colors.textPrimary,
       fontWeight: FontWeight.w800,
@@ -1254,8 +1322,9 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
-                  onPressed: () =>
-                      _submitPenalty(context, l10n, kind, selectedPenalty),
+                  onPressed: canScore
+                      ? () => _submitPenalty(context, l10n, kind, selectedPenalty)
+                      : null,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(44),
                   ),
@@ -1276,8 +1345,9 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     SportConfig config,
     SportRuleKind kind,
     AppColorsExtension colors,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    required bool canScore,
+  }) {
     final options = strategy.getOptions();
     final selectedPenalty = _selectedPenalty ?? options.first;
     const sides = [1, 2];
@@ -1290,6 +1360,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
         kind,
         colors,
         l10n,
+        canScore: canScore,
       );
     }
     return SingleChildScrollView(
@@ -1528,7 +1599,9 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => _submitPenalty(context, l10n, kind, selectedPenalty),
+            onPressed: canScore
+                ? () => _submitPenalty(context, l10n, kind, selectedPenalty)
+                : null,
             icon: const Icon(Icons.gavel_rounded),
             label: Text(l10n.matchRecordPenalty),
           ),

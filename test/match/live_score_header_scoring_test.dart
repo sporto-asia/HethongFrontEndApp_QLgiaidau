@@ -8,6 +8,7 @@ import 'package:app_quanly_giaidau/features/match/screens/live_score_screen.dart
 import 'package:app_quanly_giaidau/features/match/widgets/live_overlay_controls.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/live_video_box.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_scoreboard_overlay.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_viewer_header.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/auth_provider.dart';
 import 'package:app_quanly_giaidau/providers/match_score_access_provider.dart';
@@ -227,94 +228,108 @@ void main() {
       });
     }
 
-    testWidgets('referee: scoring icon on video, overlay toggles in the ⋮ menu', (
-      tester,
-    ) async {
-      await _pumpLiveScreen(
-        tester,
-        auth: _refereeAuth,
-        match: _match(),
-        isViewer: true,
-      );
+    testWidgets(
+      'referee: scoring icon on video, overlay toggles in the ⋮ menu',
+      (tester) async {
+        await _pumpLiveScreen(
+          tester,
+          auth: _refereeAuth,
+          match: _match(),
+          isViewer: true,
+        );
 
-      final videoBox = find.ancestor(
-        of: find.byType(LiveVideoBox),
-        matching: find.byType(Stack),
-      );
-      expect(
-        find.descendant(
-          of: videoBox.first,
-          matching: find.byIcon(Icons.scoreboard_rounded),
-        ),
-        findsOneWidget,
-      );
-      // No toggle row anywhere on the page: the toggles hide behind ⋮.
-      expect(find.byType(LiveOverlayToggleChips), findsNothing);
-      expect(find.byKey(const ValueKey('live-scorer-controls')), findsNothing);
-      expect(find.text('H2H'), findsNothing);
-
-      await tester.tap(find.byKey(const ValueKey('live-more-menu')));
-      // The page has looping animations, so pumpAndSettle would never settle.
-      await tester.pump(const Duration(milliseconds: 400));
-
-      expect(find.text('Match details'), findsOneWidget);
-      expect(find.text('Scoreboard'), findsOneWidget);
-      expect(find.text('H2H'), findsOneWidget);
-      expect(find.text('Bracket'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('H2H panel keeps the Web translucency (no extra fade) and comes back from the menu after X', (
-      tester,
-    ) async {
-      await _pumpLiveScreen(
-        tester,
-        auth: _refereeAuth,
-        match: _match(h2hOverlayVisible: true),
-        isViewer: true,
-      );
-      final h2h = find.byKey(const ValueKey('live-overlay-h2h'));
-      expect(h2h, findsOneWidget);
-      // TC-OVL-OPA-01: the Web panel is only as see-through as its own
-      // gradient; no Opacity wrapper may fade the text and border on top.
-      expect(
-        find.descendant(
-          of: h2h,
-          matching: find.byWidgetPredicate(
-            (widget) => widget is Opacity && widget.opacity < 1,
+        final videoBox = find.ancestor(
+          of: find.byType(LiveVideoBox),
+          matching: find.byType(Stack),
+        );
+        expect(
+          find.descendant(
+            of: find.byType(LiveViewerHeader),
+            matching: find.byIcon(Icons.scoreboard_rounded),
           ),
-        ),
-        findsNothing,
-      );
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: videoBox.first,
+            matching: find.byIcon(Icons.scoreboard_rounded),
+          ),
+          findsNothing,
+        );
+        // No toggle row anywhere on the page: the toggles hide behind ⋮.
+        expect(find.byType(LiveOverlayToggleChips), findsNothing);
+        expect(
+          find.byKey(const ValueKey('live-scorer-controls')),
+          findsNothing,
+        );
+        expect(find.text('H2H'), findsNothing);
 
-      // Hide it with its own X: the server flag is still on.
-      await tester.tap(find.descendant(of: h2h, matching: find.byIcon(Icons.close)));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(h2h, findsNothing);
+        await tester.tap(find.byKey(const ValueKey('live-more-menu')));
+        // The page has looping animations, so pumpAndSettle would never settle.
+        await tester.pump(const Duration(milliseconds: 400));
 
-      // The menu must not claim H2H is on while the picture hides it.
-      await tester.tap(find.byKey(const ValueKey('live-more-menu')));
-      await tester.pump(const Duration(milliseconds: 400));
-      final items = tester
-          .widgetList<CheckedPopupMenuItem<String>>(
-            find.byType(CheckedPopupMenuItem<String>),
-          )
-          .toList();
-      expect(items.firstWhere((i) => i.value == 'h2h').checked, isFalse);
-      await tester.tapAt(const Offset(5, 600)); // barrier: close the menu
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Match details'), findsOneWidget);
+        expect(find.text('Scoreboard'), findsOneWidget);
+        expect(find.text('H2H'), findsOneWidget);
+        expect(find.text('Bracket'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-      // Choosing H2H once must bring the panel back (not flip the server flag
-      // off, which would need a second tap).
-      final menu = tester.widget<PopupMenuButton<String>>(
-        find.byKey(const ValueKey('live-more-menu')),
-      );
-      menu.onSelected!('h2h');
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(h2h, findsOneWidget);
-    });
+    testWidgets(
+      'H2H panel keeps the Web translucency (no extra fade) and comes back from the menu after X',
+      (tester) async {
+        await _pumpLiveScreen(
+          tester,
+          auth: _refereeAuth,
+          match: _match(h2hOverlayVisible: true),
+          isViewer: true,
+        );
+        final h2h = find.byKey(const ValueKey('live-overlay-h2h'));
+        expect(h2h, findsOneWidget);
+        // TC-OVL-OPA-01: the Web panel is only as see-through as its own
+        // gradient; no Opacity wrapper may fade the text and border on top.
+        expect(
+          find.descendant(
+            of: h2h,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Opacity && widget.opacity < 1,
+            ),
+          ),
+          findsNothing,
+        );
+
+        // Hide it with its own X: the server flag is still on.
+        await tester.tap(
+          find.descendant(of: h2h, matching: find.byIcon(Icons.close)),
+        );
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(h2h, findsNothing);
+
+        // The menu must not claim H2H is on while the picture hides it.
+        await tester.tap(find.byKey(const ValueKey('live-more-menu')));
+        await tester.pump(const Duration(milliseconds: 400));
+        final items = tester
+            .widgetList<CheckedPopupMenuItem<String>>(
+              find.byType(CheckedPopupMenuItem<String>),
+            )
+            .toList();
+        expect(items.firstWhere((i) => i.value == 'h2h').checked, isFalse);
+        await tester.tapAt(const Offset(5, 600)); // barrier: close the menu
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+
+        // Choosing H2H once must bring the panel back (not flip the server flag
+        // off, which would need a second tap).
+        final menu = tester.widget<PopupMenuButton<String>>(
+          find.byKey(const ValueKey('live-more-menu')),
+        );
+        menu.onSelected!('h2h');
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(h2h, findsOneWidget);
+      },
+    );
 
     testWidgets('viewer has no overlay toggles', (tester) async {
       await _pumpLiveScreen(
@@ -399,7 +414,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('trận đã kết thúc không còn icon bấm điểm cho trọng tài', (
+  testWidgets('trận đã kết thúc trọng tài vẫn thấy nút xem bảng điểm', (
     tester,
   ) async {
     await _pumpLiveScreen(
@@ -409,7 +424,13 @@ void main() {
       isViewer: true,
     );
 
-    expect(_appBarScoringIcon(), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(LiveViewerHeader),
+        matching: _appBarScoringIcon(),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -456,8 +477,14 @@ void main() {
         );
       }
       // Finished sets stay on screen; the blue cell holds the open set.
-      expect(find.descendant(of: board, matching: find.text('7')), findsOneWidget);
-      expect(find.descendant(of: board, matching: find.text('4')), findsOneWidget);
+      expect(
+        find.descendant(of: board, matching: find.text('7')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: board, matching: find.text('4')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
@@ -504,7 +531,10 @@ void main() {
       expect(videoRect.contains(backButton.topLeft), isTrue);
       expect(tester.getRect(board).overlaps(backButton), isTrue);
       expect(tester.getTopLeft(board).dx, lessThan(videoRect.left + 16));
-      expect(tester.getTopLeft(board).dy - videoRect.top, lessThanOrEqualTo(12));
+      expect(
+        tester.getTopLeft(board).dy - videoRect.top,
+        lessThanOrEqualTo(12),
+      );
       expect(tester.getTopLeft(board).dy, lessThan(videoRect.center.dy));
       expect(
         tester.getBottomLeft(board).dy,
@@ -646,10 +676,7 @@ void main() {
       final panel = tester.getRect(
         find.byKey(const ValueKey('live-h2h-panel')),
       );
-      expect(
-        video.bottom - panel.bottom,
-        closeTo(liveOverlayBottomInset, 1),
-      );
+      expect(video.bottom - panel.bottom, closeTo(liveOverlayBottomInset, 1));
     });
 
     for (final width in [400.0, 360.0]) {
@@ -717,26 +744,28 @@ void main() {
       playVideo: true,
     );
 
-    bool inside(Rect picture, Rect r) => picture.inflate(0.5).contains(r.topLeft) &&
+    bool inside(Rect picture, Rect r) =>
+        picture.inflate(0.5).contains(r.topLeft) &&
         picture.inflate(0.5).contains(r.bottomRight);
 
     for (final entry in sizes.entries) {
-      testWidgets('${entry.key}: H2H panel inside the picture, about half its width', (
-        tester,
-      ) async {
-        await pumpWith(tester, entry.value, h2h: true);
-        await tester.pump(const Duration(milliseconds: 400));
+      testWidgets(
+        '${entry.key}: H2H panel inside the picture, about half its width',
+        (tester) async {
+          await pumpWith(tester, entry.value, h2h: true);
+          await tester.pump(const Duration(milliseconds: 400));
 
-        final video = picture(tester);
-        final panel = tester.getRect(
-          find.byKey(const ValueKey('live-h2h-panel')),
-        );
-        expect(video.width / video.height, closeTo(16 / 9, 0.02));
-        expect(inside(video, panel), isTrue, reason: '$panel vs $video');
-        expect(panel.width / video.width, inInclusiveRange(0.45, 0.58));
-        expect(panel.center.dx, closeTo(video.center.dx, 1));
-        expect(tester.takeException(), isNull);
-      });
+          final video = picture(tester);
+          final panel = tester.getRect(
+            find.byKey(const ValueKey('live-h2h-panel')),
+          );
+          expect(video.width / video.height, closeTo(16 / 9, 0.02));
+          expect(inside(video, panel), isTrue, reason: '$panel vs $video');
+          expect(panel.width / video.width, inInclusiveRange(0.45, 0.58));
+          expect(panel.center.dx, closeTo(video.center.dx, 1));
+          expect(tester.takeException(), isNull);
+        },
+      );
 
       testWidgets('${entry.key}: bracket frame inside the picture', (
         tester,
@@ -754,47 +783,51 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('${entry.key}: scoreboard in the top-left of the picture itself', (
-        tester,
-      ) async {
-        await pumpWith(tester, entry.value);
+      testWidgets(
+        '${entry.key}: scoreboard in the top-left of the picture itself',
+        (tester) async {
+          await pumpWith(tester, entry.value);
 
-        final video = picture(tester);
-        final board = tester.getRect(
-          find.byKey(const ValueKey('live-scoreboard-panel')),
-        );
-        expect(inside(video, board), isTrue, reason: '$board vs $video');
-        expect(board.left - video.left, lessThanOrEqualTo(12));
-        expect(board.top - video.top, lessThanOrEqualTo(12));
-        expect(tester.takeException(), isNull);
-      });
+          final video = picture(tester);
+          final board = tester.getRect(
+            find.byKey(const ValueKey('live-scoreboard-panel')),
+          );
+          expect(inside(video, board), isTrue, reason: '$board vs $video');
+          expect(board.left - video.left, lessThanOrEqualTo(12));
+          expect(board.top - video.top, lessThanOrEqualTo(12));
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
 
-    testWidgets('fullscreen has bands, and the portrait H2H is the smaller one', (
-      tester,
-    ) async {
-      await pumpWith(tester, const Size(411, 844), h2h: true);
-      await tester.pump(const Duration(milliseconds: 400));
-      final portrait = tester.getRect(
-        find.byKey(const ValueKey('live-h2h-panel')),
-      );
-      final portraitVideo = picture(tester);
+    testWidgets(
+      'fullscreen has bands, and the portrait H2H is the smaller one',
+      (tester) async {
+        await pumpWith(tester, const Size(411, 844), h2h: true);
+        await tester.pump(const Duration(milliseconds: 400));
+        final portrait = tester.getRect(
+          find.byKey(const ValueKey('live-h2h-panel')),
+        );
+        final portraitVideo = picture(tester);
 
-      await tester.pumpWidget(const SizedBox());
-      await pumpWith(tester, const Size(890, 411), h2h: true);
-      await tester.pump(const Duration(milliseconds: 400));
-      final full = tester.getRect(find.byKey(const ValueKey('live-h2h-panel')));
-      final fullVideo = picture(tester);
+        await tester.pumpWidget(const SizedBox());
+        await pumpWith(tester, const Size(890, 411), h2h: true);
+        await tester.pump(const Duration(milliseconds: 400));
+        final full = tester.getRect(
+          find.byKey(const ValueKey('live-h2h-panel')),
+        );
+        final fullVideo = picture(tester);
 
-      // 16:9 picture centred in the 890 wide box: a black band on each side.
-      expect(fullVideo.left, greaterThan(60));
-      expect(890 - fullVideo.right, closeTo(fullVideo.left, 1));
-      expect(portrait.width, lessThan(full.width));
-      expect(
-        portrait.width / portraitVideo.width,
-        closeTo(full.width / fullVideo.width, 0.04),
-      );
-    });
+        // 16:9 picture centred in the 890 wide box: a black band on each side.
+        expect(fullVideo.left, greaterThan(60));
+        expect(890 - fullVideo.right, closeTo(fullVideo.left, 1));
+        expect(portrait.width, lessThan(full.width));
+        expect(
+          portrait.width / portraitVideo.width,
+          closeTo(full.width / fullVideo.width, 0.04),
+        );
+      },
+    );
   });
 
   // Landscape fullscreen shows the whole 16:9 picture (never cropped) and pushes
@@ -802,7 +835,10 @@ void main() {
   group('TC-LIVEOVL-14 fullscreen picture sits next to the camera cutout', () {
     const screen = Size(890, 411);
 
-    Future<void> pumpCutout(WidgetTester tester, FakeViewPadding padding) async {
+    Future<void> pumpCutout(
+      WidgetTester tester,
+      FakeViewPadding padding,
+    ) async {
       await _pumpLiveScreen(
         tester,
         auth: _refereeAuth,

@@ -1,6 +1,7 @@
 import 'package:app_quanly_giaidau/core/utils/tennis_game_point_display.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
+import 'package:app_quanly_giaidau/domain/services/tennis_rules.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_set_columns.dart';
 
 /// Same sport fields as `readTennisGamePointDisplay` looks at.
@@ -69,6 +70,58 @@ List<SetColumn> tennisScoreboardSetColumns(
   if (match.isCompleted) return null;
   final display = readTennisGamePointDisplay(match, isLive: true);
   if (display == null) return (team1: '0', team2: '0');
-  String board(String point) => point == 'Ad' ? 'AD' : point;
+  String board(String point) =>
+      point == 'Ad' || point == 'A' ? 'AD' : point;
   return (team1: board(display.team1), team2: board(display.team2));
+}
+
+/// First server team (1 or 2) from `scoreDetails.liveState.tennisFirstServerTeam`,
+/// `scoreDetails.courtState.firstServerTeam`, or `1` by default.
+int readTennisFirstServerTeam(MatchModel match) {
+  final details = match.scoreDetails;
+  if (details == null) return 1;
+  final liveState = details['liveState'];
+  if (liveState is Map) {
+    final first = liveState['tennisFirstServerTeam'];
+    if (first == 1 || first == 2) return first as int;
+  }
+  final courtState = details['courtState'];
+  if (courtState is Map &&
+      courtState['kind']?.toString().toUpperCase() == 'TENNIS') {
+    final first = courtState['firstServerTeam'];
+    if (first == 1 || first == 2) return first as int;
+  }
+  return 1;
+}
+
+/// Team (1 or 2) currently serving in a tennis match, or null when finished/cancelled.
+int? resolveTennisServingTeam(MatchModel match, List<SetScoreData> sets) {
+  if (match.isCompleted || match.status.toUpperCase() == 'CANCELLED') {
+    return null;
+  }
+  final firstServer = readTennisFirstServerTeam(match);
+  final activeIdx = sets.isEmpty ? 0 : activeSetIndex(sets);
+  var gamesPlayed = 0;
+  for (var i = 0; i < sets.length && i <= activeIdx; i++) {
+    gamesPlayed += sets[i].score1 + sets[i].score2;
+  }
+  final liveState = match.scoreDetails?['liveState'];
+  final pointState = liveState is Map
+      ? liveState['tennisPointState']
+      : match.scoreDetails?['tennisPointState'];
+  var isTiebreak = false;
+  var tiebreakPoints = 0;
+  if (pointState is Map &&
+      pointState['mode']?.toString().toLowerCase() == 'tiebreak') {
+    isTiebreak = true;
+    int asInt(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+    tiebreakPoints =
+        asInt(pointState['team1Point']) + asInt(pointState['team2Point']);
+  }
+  return tennisServer(
+    gamesPlayed: gamesPlayed,
+    tiebreak: isTiebreak,
+    tiebreakPoints: tiebreakPoints,
+    firstServer: firstServer,
+  );
 }

@@ -128,7 +128,7 @@ void main() {
   });
 
   testWidgets(
-    'TC-TENNIS-OVL-APP-08 the board draws games per set and the point',
+    'TC-TENNIS-OVL-APP-08 the board draws prior sets, active set, serve dot, and point',
     (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -154,20 +154,67 @@ void main() {
                     winner: null,
                   ),
                 ],
-                point1: 'AD',
+                point1: 'A',
                 point2: '40',
+                servingTeam: 1,
               ),
             ),
           ),
         ),
       );
 
-      expect(find.text('S1'), findsOneWidget);
-      expect(find.text('S2'), findsOneWidget);
       expect(find.text('6'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
       expect(find.text('AD'), findsOneWidget);
       expect(find.text('40'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tennis-serve-dot-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tennis-serve-dot-2')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'TC-TENNIS-OVL-APP-09 finished match hides serve dot and point cell',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 400,
+              child: TennisLiveScoreboardOverlay(
+                team1: Text('AAA'),
+                team2: Text('BBB'),
+                sets: [
+                  SetColumn(
+                    setNumber: 1,
+                    team1: 6,
+                    team2: 3,
+                    state: SetColumnState.finished,
+                    winner: 1,
+                  ),
+                  SetColumn(
+                    setNumber: 2,
+                    team1: 6,
+                    team2: 4,
+                    state: SetColumnState.finished,
+                    winner: 1,
+                  ),
+                ],
+                point1: '0',
+                point2: '0',
+                servingTeam: 1,
+                isFinished: true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('tennis-serve-dot-1')), findsNothing);
+      expect(find.byKey(const ValueKey('tennis-point-cell-1')), findsNothing);
+      expect(find.text('6'), findsNWidgets(2));
+      expect(find.text('4'), findsOneWidget);
     },
   );
 }

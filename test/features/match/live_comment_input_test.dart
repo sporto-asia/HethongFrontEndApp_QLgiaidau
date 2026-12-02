@@ -82,6 +82,37 @@ void main() {
     await tester.tap(find.byType(IconButton));
     expect(sent, 0);
   });
+
+  testWidgets('TC-LIVEVIEW-17 adds bottom padding when system navbar exists', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(padding: EdgeInsets.only(bottom: 36)),
+        child: _app(
+          LiveCommentInput(
+            controller: controller,
+            hint: 'Write a comment...',
+            canPost: true,
+            sending: false,
+            onSend: () {},
+            onLogin: () {},
+            loginLabel: 'Log in',
+          ),
+        ),
+      ),
+    );
+
+    final container = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(LiveCommentInput),
+        matching: find.byType(Container),
+      ),
+    );
+    expect(container.padding, const EdgeInsets.fromLTRB(12, 8, 12, 44));
+  });
 }
 
 Widget _app(Widget child) => MaterialApp(

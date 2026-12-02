@@ -40,13 +40,21 @@ class MatchController {
     ref.invalidate(liteBracketMatchesProvider(tournamentId));
     ref.invalidate(tournamentProvider(tournamentId));
 
+    void invalidateDivision(String? divId) {
+      final params = (tournamentId: tournamentId, divisionId: divId);
+      ref.invalidate(matchesWithDivisionProvider(params));
+      ref.invalidate(managedMatchesWithDivisionProvider(params));
+      ref.invalidate(liteBracketMatchesWithDivisionProvider(params));
+      ref.invalidate(bracketMatchesWithDivisionProvider(params));
+    }
+
+    // Always invalidate the unfiltered ("All divisions") list used by
+    // RefereeDeskScreen / MatchesTab when no division filter is selected.
+    invalidateDivision(null);
     final divisionId = currentMatch?.divisionId;
-    if (divisionId == null || divisionId.isEmpty) return;
-    final params = (tournamentId: tournamentId, divisionId: divisionId);
-    ref.invalidate(matchesWithDivisionProvider(params));
-    ref.invalidate(managedMatchesWithDivisionProvider(params));
-    ref.invalidate(liteBracketMatchesWithDivisionProvider(params));
-    ref.invalidate(bracketMatchesWithDivisionProvider(params));
+    if (divisionId != null && divisionId.isNotEmpty) {
+      invalidateDivision(divisionId);
+    }
   }
 
   void _invalidateClubSessionSurface(MatchModel? currentMatch) {

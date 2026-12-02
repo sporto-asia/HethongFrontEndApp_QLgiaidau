@@ -62,8 +62,9 @@ import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_landscape_
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_match_details_sheet.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_match_sides.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_new_messages_pill.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_overlay_settings_sheet.dart';
+import 'package:app_quanly_giaidau/providers/scoreboard_overlay_prefs_provider.dart';
 import 'package:app_quanly_giaidau/shared/widgets/report_sheet.dart';
-
 
 class _HeartModel {
   final double startX;
@@ -308,8 +309,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
   /// Portrait <-> landscape fullscreen for the video. Landscape locks the
   /// orientation and hides the system bars; leaving restores both.
   Future<void> _toggleFullscreen() async {
-    final entering =
-        MediaQuery.of(context).orientation == Orientation.portrait;
+    final entering = MediaQuery.of(context).orientation == Orientation.portrait;
     _systemChromeTouched = true;
     _orientationReleaseTimer?.cancel();
     if (entering) {
@@ -784,9 +784,8 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                 .asData
                 ?.value ??
             false);
-    final canOpenScoring =
+    final hasScoringRole =
         match != null &&
-        !match.isCompleted &&
         ((isSuperLiteMatch && auth.isAuthenticated) ||
             isTokenReferee ||
             canControlTournamentLive(
@@ -797,6 +796,8 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               isTournamentStaff: isTournamentStaff,
               scoreAccess: scoreAccess,
             ));
+    final canOpenScoring = hasScoringRole && !match.isCompleted;
+    final canViewScoreboard = hasScoringRole;
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
@@ -816,62 +817,64 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       appBar: useViewerLayout
           ? null
           : AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (matchAsync.value?.isLive == true)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: FadeTransition(
-                  opacity: _livePulseAnim,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: context.colors.error,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.colors.error.withValues(alpha: 0.5),
-                          blurRadius: 6,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (matchAsync.value?.isLive == true)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: FadeTransition(
+                        opacity: _livePulseAnim,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: context.colors.error,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: context.colors.error.withValues(
+                                  alpha: 0.5,
+                                ),
+                                blurRadius: 6,
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
+                    ),
+                  Text(
+                    (!widget.isViewer && canOpenScoring)
+                        ? l10n.liveRefereeDeskTitle
+                        : (matchAsync.value?.isLive == true
+                              ? l10n.liveMatchTitle
+                              : l10n.liveMatchDetailsTitle),
+                    style: TextStyle(
+                      fontSize: isLandscape ? 16 : 18,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                ],
+              ),
+              centerTitle: true,
+              toolbarHeight: isLandscape ? 40 : 52,
+              leading: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  size: isLandscape ? 18 : 22,
                 ),
+                onPressed: () => context.pop(),
               ),
-            Text(
-              (!widget.isViewer && canOpenScoring)
-                  ? l10n.liveRefereeDeskTitle
-                  : (matchAsync.value?.isLive == true
-                        ? l10n.liveMatchTitle
-                        : l10n.liveMatchDetailsTitle),
-              style: TextStyle(
-                fontSize: isLandscape ? 16 : 18,
-                fontWeight: FontWeight.w700,
-              ),
+              actions: [
+                if (canOpenScoring)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _scoringAction(match),
+                  ),
+              ],
             ),
-          ],
-        ),
-        centerTitle: true,
-        toolbarHeight: isLandscape ? 40 : 52,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: isLandscape ? 18 : 22,
-          ),
-          onPressed: () => context.pop(),
-        ),
-        actions: [
-          if (canOpenScoring)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _scoringAction(match),
-            ),
-        ],
-      ),
       body: Stack(
         children: [
           matchAsync.when(
@@ -907,24 +910,37 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               // Scoring is an explicit action inside that page, including
               // Super Lite matches.
               if (widget.isViewer) {
-                return _buildLiveState(match, canOpenScoring: canOpenScoring);
+                return _buildLiveState(
+                  match,
+                  canOpenScoring: canOpenScoring,
+                  canViewScoreboard: canViewScoreboard,
+                );
               }
 
               // No scoring right: show the read-only page instead of the
               // referee-desk layout, which overflows on phone widths.
-              if (!canOpenScoring) {
+              if (!canViewScoreboard) {
                 return _buildViewerState(match, canControl: false);
               }
 
               if (match.isScheduled) {
                 return _buildSetupState(match);
               } else if (match.isLive) {
-                return _buildLiveState(match, canOpenScoring: canOpenScoring);
+                return _buildLiveState(
+                  match,
+                  canOpenScoring: canOpenScoring,
+                  canViewScoreboard: canViewScoreboard,
+                );
               } else {
-                return _buildLiveState(match, canOpenScoring: false);
+                return _buildLiveState(
+                  match,
+                  canOpenScoring: false,
+                  canViewScoreboard: canViewScoreboard,
+                );
               }
             },
-            loading: () => const ScrollFreeSkeleton(child: DetailPageSkeleton()),
+            loading: () =>
+                const ScrollFreeSkeleton(child: DetailPageSkeleton()),
             error: (e, _) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -1512,11 +1528,19 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
   // ═══════════════════════════════════════════════════════════
   //  LIVE STATE — Đang thi đấu / Viewer
   // ═══════════════════════════════════════════════════════════
-  Widget _buildLiveState(MatchModel match, {required bool canOpenScoring}) {
+  Widget _buildLiveState(
+    MatchModel match, {
+    required bool canOpenScoring,
+    bool canViewScoreboard = false,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final currentScore = _currentLiveScore(match);
-    if (widget.isViewer || canOpenScoring) {
-      return _buildViewerState(match, canControl: canOpenScoring);
+    if (widget.isViewer || canOpenScoring || canViewScoreboard) {
+      return _buildViewerState(
+        match,
+        canControl: canOpenScoring,
+        canViewScoreboard: canViewScoreboard,
+      );
     }
 
     return Column(
@@ -2057,8 +2081,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                                     child: Text(
                                       (tournament.isNotEmpty
                                               ? tournament
-                                              : l10n
-                                                    .liveBracketTournamentFallback)
+                                              : l10n.liveBracketTournamentFallback)
                                           .toUpperCase(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -2296,9 +2319,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
         .watch(tournamentProvider(tournamentId))
         .value
         ?.creatorId;
-    return creatorId != null &&
-        creatorId.isNotEmpty &&
-        creatorId == profile.id;
+    return creatorId != null && creatorId.isNotEmpty && creatorId == profile.id;
   }
 
   /// True once the live stream or the replay that `LiveVideoBox` shows exists.
@@ -2364,7 +2385,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
   // ═══════════════════════════════════════════════════════════
   //  VIEWER STATE — Người xem
   // ═══════════════════════════════════════════════════════════
-  Widget _buildViewerState(MatchModel match, {required bool canControl}) {
+  Widget _buildViewerState(
+    MatchModel match, {
+    required bool canControl,
+    bool canViewScoreboard = false,
+  }) {
     final currentScore = _currentLiveScore(match);
     final effectiveId = _effectiveTournamentId(match);
     // No AppBar here: the controls live on the video and the lower half is
@@ -2430,45 +2455,48 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     // Small window: nothing but the picture. The same keyed player moves here,
     // so the stream keeps playing across the switch.
     if (PipService.instance.active.value) {
-      return ColoredBox(color: Colors.black, child: Center(child: videoPlayer));
+      return ColoredBox(
+        color: Colors.black,
+        child: Center(child: videoPlayer),
+      );
     }
 
     final videoBox = Container(
-          width: double.infinity,
-          height: landscape ? double.infinity : null,
-          padding: EdgeInsets.only(
-            top: landscape ? 0 : MediaQuery.of(context).padding.top,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.zero,
-            // Fullscreen landscape is edge to edge: no border or shadow.
-            border: landscape
-                ? null
-                : Border.all(color: context.colors.border, width: 1),
-            boxShadow: landscape
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
-          child: Stack(
-            children: [
-              // Luồng phát thật từ backend. Chưa có URL thì widget tự hiện
-              // khung 'chưa có tín hiệu', không cần mockup gradient nữa.
-              videoPlayer,
+      width: double.infinity,
+      height: landscape ? double.infinity : null,
+      padding: EdgeInsets.only(
+        top: landscape ? 0 : MediaQuery.of(context).padding.top,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.zero,
+        // Fullscreen landscape is edge to edge: no border or shadow.
+        border: landscape
+            ? null
+            : Border.all(color: context.colors.border, width: 1),
+        boxShadow: landscape
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
+      child: Stack(
+        children: [
+          // Luồng phát thật từ backend. Chưa có URL thì widget tự hiện
+          // khung 'chưa có tín hiệu', không cần mockup gradient nữa.
+          videoPlayer,
 
-              // Overlays live inside the real picture, not in the black bands
-              // of a wider player box.
-              // Only this block follows the replay second, so the huge screen
-              // build is not redone every second of playback.
-              ValueListenableBuilder<int>(
-                valueListenable: _replaySeconds,
-                builder: (context, seconds, _) {
+          // Overlays live inside the real picture, not in the black bands
+          // of a wider player box.
+          // Only this block follows the replay second, so the huge screen
+          // build is not redone every second of playback.
+          ValueListenableBuilder<int>(
+            valueListenable: _replaySeconds,
+            builder: (context, seconds, _) {
               final boardMatch = replayScores == null
                   ? match
                   : _matchAtReplayScore(
@@ -2481,156 +2509,170 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                   : _replayOverlayAt(replayEvents, seconds) == _dismissedOverlay
                   ? null
                   : _replayOverlayAt(replayEvents, seconds);
+              final overlayPrefs = ref.watch(scoreboardOverlayPrefsProvider);
               return LiveOverlayVideoFrame(
                 aspectRatio: _videoAspect,
                 children: [
-              // Bảng điểm là một phần của khung hình: luôn ở góc trên trái của
-              // hình video, tạm ẩn khi overlay H2H / Sơ đồ đang hiện. Người
-              // xem chỉ nhìn, nên chạm xuyên qua để nút quay lại bên dưới vẫn bấm được.
-              Positioned(
-                top: 8,
-                left: 8,
-                // Both sides set: the board sees the video width (to scale
-                // itself) and the switcher pins it to the top-left.
-                right: 8,
-                child: IgnorePointer(
-                  child: AnimatedSwitcher(
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.topLeft,
-                    children: [...previous, ?current],
+                  // Bảng điểm trên video theo tuỳ chọn kích cỡ & góc của người dùng,
+                  // tạm ẩn khi overlay H2H / Sơ đồ đang hiện.
+                  Positioned(
+                    top: overlayPrefs.position.isTop
+                        ? (overlayPrefs.position ==
+                                  ScoreboardOverlayPosition.topRight
+                              ? 44
+                              : 8)
+                        : null,
+                    bottom: overlayPrefs.position.isTop ? null : 42,
+                    left: 8,
+                    right: 8,
+                    child: IgnorePointer(
+                      child: AnimatedSwitcher(
+                        layoutBuilder: (current, previous) => Stack(
+                          alignment: overlayPrefs.alignment,
+                          children: [...previous, ?current],
+                        ),
+                        duration: liveOverlayMotionDuration(context),
+                        reverseDuration: liveOverlayReverseDuration(context),
+                        switchInCurve: liveOverlayMotionCurve,
+                        switchOutCurve: liveOverlayMotionCurve,
+                        transitionBuilder: (child, animation) =>
+                            liveOverlayTransition(
+                              child,
+                              animation,
+                              slideFrom: overlayPrefs.position.isLeft
+                                  ? const Offset(-0.15, 0)
+                                  : const Offset(0.15, 0),
+                            ),
+                        child:
+                            match.scoreboardVisible &&
+                                videoShowing &&
+                                overlayToShow == null
+                            ? KeyedSubtree(
+                                key: const ValueKey('live-scoreboard-on'),
+                                child: Transform.scale(
+                                  scale: overlayPrefs.scale,
+                                  alignment: overlayPrefs.alignment,
+                                  child: _liveScoreOverlay(
+                                    boardMatch,
+                                    replayScores == null
+                                        ? currentScore
+                                        : _currentLiveScore(boardMatch),
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(
+                                key: ValueKey('live-scoreboard-off'),
+                              ),
+                      ),
+                    ),
                   ),
-                  duration: liveOverlayMotionDuration(context),
-                  reverseDuration: liveOverlayReverseDuration(context),
-                  switchInCurve: liveOverlayMotionCurve,
-                  switchOutCurve: liveOverlayMotionCurve,
-                  transitionBuilder: (child, animation) =>
-                      liveOverlayTransition(
-                        child,
-                        animation,
-                        slideFrom: const Offset(-0.15, 0),
-                      ),
-                  child:
-                      match.scoreboardVisible &&
-                          videoShowing &&
-                          overlayToShow == null
-                      ? KeyedSubtree(
-                          key: const ValueKey('live-scoreboard-on'),
-                          child: _liveScoreOverlay(
-                            boardMatch,
-                            replayScores == null
-                                ? currentScore
-                                : _currentLiveScore(boardMatch),
+                  // Overlay theo cờ server: một overlay một lúc, 240 ms easeOutCubic.
+                  AnimatedPositioned(
+                    duration: liveOverlayMotionDuration(context),
+                    curve: liveOverlayMotionCurve,
+                    left: 0,
+                    right: 0,
+                    bottom: overlayBottom,
+                    child: AnimatedSwitcher(
+                      duration: liveOverlayMotionDuration(context),
+                      reverseDuration: liveOverlayReverseDuration(context),
+                      switchInCurve: liveOverlayMotionCurve,
+                      switchOutCurve: liveOverlayMotionCurve,
+                      transitionBuilder: (child, animation) =>
+                          liveOverlayTransition(
+                            child,
+                            animation,
+                            slideFrom: const Offset(0, 0.25),
                           ),
-                        )
-                      : const SizedBox.shrink(
-                          key: ValueKey('live-scoreboard-off'),
-                        ),
+                      child: overlayToShow == LiveOverlayKind.h2h
+                          ? KeyedSubtree(
+                              key: const ValueKey('live-overlay-h2h'),
+                              child: _buildH2hOverlay(
+                                match,
+                                onClose: () =>
+                                    _dismissOverlay(LiveOverlayKind.h2h),
+                              ),
+                            )
+                          : const SizedBox.shrink(
+                              key: ValueKey('live-overlay-h2h-hidden'),
+                            ),
+                    ),
                   ),
-                ),
-              ),
-              // Overlay theo cờ server: một overlay một lúc, 240 ms easeOutCubic.
-              AnimatedPositioned(
-                duration: liveOverlayMotionDuration(context),
-                curve: liveOverlayMotionCurve,
-                left: 0,
-                right: 0,
-                bottom: overlayBottom,
-                child: AnimatedSwitcher(
-                  duration: liveOverlayMotionDuration(context),
-                  reverseDuration: liveOverlayReverseDuration(context),
-                  switchInCurve: liveOverlayMotionCurve,
-                  switchOutCurve: liveOverlayMotionCurve,
-                  transitionBuilder: (child, animation) =>
-                      liveOverlayTransition(
-                        child,
-                        animation,
-                        slideFrom: const Offset(0, 0.25),
-                      ),
-                  child: overlayToShow == LiveOverlayKind.h2h
-                      ? KeyedSubtree(
-                          key: const ValueKey('live-overlay-h2h'),
-                          child: _buildH2hOverlay(
-                            match,
-                            onClose: () =>
-                                _dismissOverlay(LiveOverlayKind.h2h),
+                  AnimatedPositioned(
+                    duration: liveOverlayMotionDuration(context),
+                    curve: liveOverlayMotionCurve,
+                    left: 0,
+                    right: 0,
+                    // Leave the header strip clear so its buttons never cover the
+                    // overlay's own close button.
+                    top: _viewerHeaderHeight + _headerTopInset,
+                    bottom: overlayBottom,
+                    child: AnimatedSwitcher(
+                      duration: liveOverlayMotionDuration(context),
+                      reverseDuration: liveOverlayReverseDuration(context),
+                      switchInCurve: liveOverlayMotionCurve,
+                      switchOutCurve: liveOverlayMotionCurve,
+                      transitionBuilder: (child, animation) =>
+                          liveOverlayTransition(
+                            child,
+                            animation,
+                            scaleFrom: 0.96,
                           ),
-                        )
-                      : const SizedBox.shrink(
-                          key: ValueKey('live-overlay-h2h-hidden'),
-                        ),
-                ),
-              ),
-              AnimatedPositioned(
-                duration: liveOverlayMotionDuration(context),
-                curve: liveOverlayMotionCurve,
-                left: 0,
-                right: 0,
-                // Leave the header strip clear so its buttons never cover the
-                // overlay's own close button.
-                top: _viewerHeaderHeight + _headerTopInset,
-                bottom: overlayBottom,
-                child: AnimatedSwitcher(
-                  duration: liveOverlayMotionDuration(context),
-                  reverseDuration: liveOverlayReverseDuration(context),
-                  switchInCurve: liveOverlayMotionCurve,
-                  switchOutCurve: liveOverlayMotionCurve,
-                  transitionBuilder: (child, animation) =>
-                      liveOverlayTransition(
-                        child,
-                        animation,
-                        scaleFrom: 0.96,
-                      ),
-                  child: overlayToShow == LiveOverlayKind.bracket
-                      ? KeyedSubtree(
-                          key: const ValueKey('live-overlay-bracket'),
-                          child: _buildBracketOverlay(
-                            match,
-                            onClose: () =>
-                                _dismissOverlay(LiveOverlayKind.bracket),
-                          ),
-                        )
-                      : const SizedBox.shrink(
-                          key: ValueKey('live-overlay-bracket-hidden'),
-                        ),
-                ),
-              ),
+                      child: overlayToShow == LiveOverlayKind.bracket
+                          ? KeyedSubtree(
+                              key: const ValueKey('live-overlay-bracket'),
+                              child: _buildBracketOverlay(
+                                match,
+                                onClose: () =>
+                                    _dismissOverlay(LiveOverlayKind.bracket),
+                              ),
+                            )
+                          : const SizedBox.shrink(
+                              key: ValueKey('live-overlay-bracket-hidden'),
+                            ),
+                    ),
+                  ),
                 ],
               );
-                },
-              ),
+            },
+          ),
 
-              // Top layer: a translucent header over the whole picture, the
-              // scoreboard and every overlay included. The scoreboard keeps
-              // its top-left spot; the back button floats right over it.
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withValues(alpha: 0.7),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
+          // Top layer: a translucent header over the whole picture, the
+          // scoreboard and every overlay included. The scoreboard keeps
+          // its top-left spot; the back button floats right over it.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.7),
+                            Colors.transparent,
+                          ],
                         ),
                       ),
                     ),
-                    _buildViewerTopBar(match, canControl: canControl),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+                _buildViewerTopBar(
+                  match,
+                  canControl: canControl,
+                  canViewScoreboard: canViewScoreboard,
+                ),
+              ],
+            ),
           ),
-        );
+        ],
+      ),
+    );
 
     if (landscape) return _buildViewerLandscape(match, videoBox);
 
@@ -2649,7 +2691,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                     child: StaleLiveBadge(),
                   ),
           ),
-        ..._buildViewerBottom(match, effectiveId),
+        ..._buildViewerBottom(
+          match,
+          effectiveId,
+          canShowScoring: canControl || canViewScoreboard,
+        ),
       ],
     );
   }
@@ -2665,19 +2711,45 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     );
   }
 
-  /// Start (scheduled) or open-scoreboard (live) button for a scorer.
+  Future<void> _openScoringAction(MatchModel match) async {
+    final tournamentId = _effectiveTournamentId(match);
+    var activeMatch = match;
+    if (match.isScheduled) {
+      final started = await _startMatchSafely(tournamentId: tournamentId);
+      if (!started || !mounted) return;
+      activeMatch = match.copyWith(
+        status: 'ONGOING',
+        startedAt: match.startedAt ?? DateTime.now(),
+      );
+    }
+    final canEdit = !activeMatch.isCompleted;
+    showOfficialScoreModal(
+      context,
+      tournamentId: tournamentId,
+      matchId: widget.matchId,
+      match: activeMatch,
+      onRecordPenalty: canEdit
+          ? () => _showFoulSelectionDialog(activeMatch)
+          : null,
+      onSubmitPenalty: canEdit
+          ? (teamSide, option, reason) =>
+                _submitPenalty(activeMatch, teamSide, option, reason)
+          : null,
+      onForceWin: canEdit ? () => _showForceWinDialog(activeMatch) : null,
+      canScore: canEdit,
+    );
+  }
+
+  /// Start (scheduled) or open-scoreboard (live/completed) button for a scorer.
   Widget _scoringAction(MatchModel match, {ButtonStyle? style}) {
     final l10n = AppLocalizations.of(context)!;
-    final tournamentId = _effectiveTournamentId(match);
     if (match.isScheduled) {
       return IconButton(
         tooltip: l10n.liveStartMatch,
         icon: const Icon(Icons.play_circle_fill_rounded),
         color: const Color(0xFF16A34A),
         style: style,
-        onPressed: () async {
-          await _startMatchSafely(tournamentId: tournamentId);
-        },
+        onPressed: () => _openScoringAction(match),
       );
     }
     return IconButton(
@@ -2685,19 +2757,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       icon: const Icon(Icons.scoreboard_rounded),
       color: AppTheme.primary,
       style: style,
-      onPressed: () {
-        showOfficialScoreModal(
-          context,
-          tournamentId: tournamentId,
-          matchId: widget.matchId,
-          match: match,
-          onRecordPenalty: () => _showFoulSelectionDialog(match),
-          onSubmitPenalty: (teamSide, option, reason) =>
-              _submitPenalty(match, teamSide, option, reason),
-          onForceWin: () => _showForceWinDialog(match),
-          canScore: true,
-        );
-      },
+      onPressed: () => _openScoringAction(match),
     );
   }
 
@@ -2714,7 +2774,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
 
   /// Back / share / more, drawn over the top of the video. LIVE is no longer
   /// a pill here: it is a dot beside the sound button (see LiveVideoPlayer).
-  Widget _buildViewerTopBar(MatchModel match, {required bool canControl}) {
+  Widget _buildViewerTopBar(
+    MatchModel match, {
+    required bool canControl,
+    bool canViewScoreboard = false,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     Widget round(IconData icon, VoidCallback onTap, String tooltip) {
       return IconButton(
@@ -2735,7 +2799,9 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
             l10n.liveBack,
           ),
           const Spacer(),
-          if (canControl) _scoringAction(match),
+          if ((canControl || canViewScoreboard) &&
+              MediaQuery.of(context).orientation == Orientation.landscape)
+            _scoringAction(match),
           if (MediaQuery.of(context).orientation == Orientation.landscape) ...[
             round(
               _landscapeChatOpen
@@ -2758,11 +2824,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           if (canControl)
             _scorerMoreMenu(match)
           else
-            round(
-              Icons.more_vert_rounded,
-              () => _showDetailsSheet(match),
-              l10n.liveViewerMore,
-            ),
+            _viewerMoreMenu(match),
         ],
       ),
     );
@@ -2783,6 +2845,8 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
         switch (value) {
           case 'details':
             _showDetailsSheet(match);
+          case 'layout':
+            ScoreboardOverlaySettingsSheet.show(context);
           case 'board':
             _toggleScoreboardVisibility(match);
           case 'h2h':
@@ -2795,6 +2859,10 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
         PopupMenuItem<String>(
           value: 'details',
           child: Text(l10n.liveDetailsSheetTitle),
+        ),
+        PopupMenuItem<String>(
+          value: 'layout',
+          child: Text(l10n.liveScoreboardLayoutSettings),
         ),
         const PopupMenuDivider(),
         CheckedPopupMenuItem<String>(
@@ -2813,6 +2881,34 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           checked: _overlayShowing(match, LiveOverlayKind.bracket),
           enabled: !locked && tournamentId.isNotEmpty,
           child: Text(l10n.liveOverlayChipBracket),
+        ),
+      ],
+    );
+  }
+
+  Widget _viewerMoreMenu(MatchModel match) {
+    final l10n = AppLocalizations.of(context)!;
+    return PopupMenuButton<String>(
+      key: const ValueKey('live-viewer-more-menu'),
+      tooltip: l10n.liveViewerMore,
+      padding: EdgeInsets.zero,
+      icon: const Icon(Icons.more_vert_rounded, size: 22, color: Colors.white),
+      onSelected: (value) {
+        switch (value) {
+          case 'details':
+            _showDetailsSheet(match);
+          case 'layout':
+            ScoreboardOverlaySettingsSheet.show(context);
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem<String>(
+          value: 'details',
+          child: Text(l10n.liveDetailsSheetTitle),
+        ),
+        PopupMenuItem<String>(
+          value: 'layout',
+          child: Text(l10n.liveScoreboardLayoutSettings),
         ),
       ],
     );
@@ -3081,7 +3177,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     );
   }
 
-  List<Widget> _buildViewerBottom(MatchModel match, String tournamentId) {
+  List<Widget> _buildViewerBottom(
+    MatchModel match,
+    String tournamentId, {
+    bool canShowScoring = false,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     final tournamentName = (match.tournamentName ?? '').trim();
     final round = MatchRoundLabel.formatRound(
@@ -3108,6 +3208,19 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
             onOpenTournament: tournamentId.isEmpty
                 ? null
                 : () => context.push('/tournament/$tournamentId'),
+            scoringLabel: canShowScoring
+                ? (match.isScheduled
+                      ? l10n.liveStartMatch
+                      : l10n.liveOpenScoreboardShort)
+                : null,
+            scoringIcon: canShowScoring
+                ? (match.isScheduled
+                      ? Icons.play_circle_fill_rounded
+                      : Icons.scoreboard_rounded)
+                : null,
+            onOpenScoring: canShowScoring
+                ? () => _openScoringAction(match)
+                : null,
           );
         },
       ),
@@ -3155,9 +3268,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected
-                  ? AppTheme.primary
-                  : context.colors.textSecondary,
+              color: selected ? AppTheme.primary : context.colors.textSecondary,
             ),
           ),
         ),
@@ -3165,14 +3276,17 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     );
   }
 
-
   /// Bảng điểm hai hàng chồng ở góc trên trái, giống web
   /// (`LiveScoreboardOverlay.tsx`): mỗi hàng là [tên viết tắt IN HOA | ô điểm
   /// vát]. Chỉ chữ, không avatar, như web.
   Widget _liveScoreOverlay(MatchModel match, dynamic score) {
     final undetermined = AppLocalizations.of(context)!.matchNotDetermined;
     Widget sideName(int side) => Text(
-      matchSideShortLabel(match, side, undetermined: undetermined).toUpperCase(),
+      matchSideShortLabel(
+        match,
+        side,
+        undetermined: undetermined,
+      ).toUpperCase(),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
@@ -3220,15 +3334,19 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           points != null && (points.team1 != '0' || points.team2 != '0'),
       matchFinished: match.isCompleted,
     );
-    String games(int side) => columns
-        .map((c) => side == 1 ? c.team1 : c.team2)
-        .join(' ');
+    String games(int side) =>
+        columns.map((c) => side == 1 ? c.team1 : c.team2).join(' ');
+    final servingTeam = resolveTennisServingTeam(match, sets);
+    Widget tennisSideName(int side) =>
+        Tooltip(message: matchSideLabel(match, side), child: sideName(side));
     return TennisLiveScoreboardOverlay(
-      team1: sideName(1),
-      team2: sideName(2),
+      team1: tennisSideName(1),
+      team2: tennisSideName(2),
       sets: columns,
       point1: points?.team1,
       point2: points?.team2,
+      servingTeam: servingTeam,
+      isFinished: match.isCompleted,
       semanticsLabel:
           '${matchSideLabel(match, 1)} ${games(1)} ${points?.team1 ?? ''}, '
           '${matchSideLabel(match, 2)} ${games(2)} ${points?.team2 ?? ''}',
@@ -3476,150 +3594,155 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                   )
                 : Stack(
                     children: [
-                  ListView.builder(
-                    controller: _chatScroll,
-                    reverse: true,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    itemCount: shownList.length,
-                    itemBuilder: (context, index) {
-                      final item = shownList[index];
-                      final isSystem = item['isSystem'] as bool? ?? false;
-                      final timeStr = item['createdAt'] != null
-                          ? (item['createdAt'] as DateTime)
-                                .toLocal()
-                                .toString()
-                                .substring(11, 16)
-                          : '';
+                      ListView.builder(
+                        controller: _chatScroll,
+                        reverse: true,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        itemCount: shownList.length,
+                        itemBuilder: (context, index) {
+                          final item = shownList[index];
+                          final isSystem = item['isSystem'] as bool? ?? false;
+                          final timeStr = item['createdAt'] != null
+                              ? (item['createdAt'] as DateTime)
+                                    .toLocal()
+                                    .toString()
+                                    .substring(11, 16)
+                              : '';
 
-                      if (isSystem) {
-                        final eventType = item['eventType'] as MatchEventType;
-                        final text = item['commentText']?.toString() ?? '';
+                          if (isSystem) {
+                            final eventType =
+                                item['eventType'] as MatchEventType;
+                            final text = item['commentText']?.toString() ?? '';
 
-                        IconData eventIcon = Icons.notifications_rounded;
-                        Color badgeColor = Colors.blue;
-                        if (eventType == MatchEventType.score) {
-                          eventIcon = Icons.sports_tennis_rounded;
-                          badgeColor = Colors.green;
-                        } else if (eventType == MatchEventType.foul ||
-                            eventType == MatchEventType.yellowCard) {
-                          eventIcon = Icons.warning_amber_rounded;
-                          badgeColor = Colors.amber;
-                        } else if (eventType == MatchEventType.redCard) {
-                          eventIcon = Icons.gavel_rounded;
-                          badgeColor = Colors.red;
-                        }
+                            IconData eventIcon = Icons.notifications_rounded;
+                            Color badgeColor = Colors.blue;
+                            if (eventType == MatchEventType.score) {
+                              eventIcon = Icons.sports_tennis_rounded;
+                              badgeColor = Colors.green;
+                            } else if (eventType == MatchEventType.foul ||
+                                eventType == MatchEventType.yellowCard) {
+                              eventIcon = Icons.warning_amber_rounded;
+                              badgeColor = Colors.amber;
+                            } else if (eventType == MatchEventType.redCard) {
+                              eventIcon = Icons.gavel_rounded;
+                              badgeColor = Colors.red;
+                            }
 
-                        return Container(
-                          margin: const EdgeInsets.symmetric(
-                            vertical: 6,
-                            horizontal: 8,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: badgeColor.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(
-                              AppTheme.radiusLarge,
-                            ),
-                            border: Border.all(
-                              color: badgeColor.withValues(alpha: 0.2),
-                              width: 0.5,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 12,
-                                backgroundColor: badgeColor.withValues(
-                                  alpha: 0.15,
+                            return Container(
+                              margin: const EdgeInsets.symmetric(
+                                vertical: 6,
+                                horizontal: 8,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: badgeColor.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusLarge,
                                 ),
-                                child: Icon(
-                                  eventIcon,
-                                  size: 12,
-                                  color: badgeColor,
+                                border: Border.all(
+                                  color: badgeColor.withValues(alpha: 0.2),
+                                  width: 0.5,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  text,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: colors.textPrimary,
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 12,
+                                    backgroundColor: badgeColor.withValues(
+                                      alpha: 0.15,
+                                    ),
+                                    child: Icon(
+                                      eventIcon,
+                                      size: 12,
+                                      color: badgeColor,
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      text,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: colors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    timeStr,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: colors.textMuted,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                timeStr,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: colors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
+                            );
+                          }
 
-                      final user = item['user'] as Map?;
-                      final avatarUrl = user?['avatarUrl']?.toString() ?? '';
-                      final userName =
-                          user?['fullName']?.toString() ??
-                          l10n.liveViewerPlaceholder;
-                      // The discussion feed is a raw REST/socket map, so the
-                      // author id arrives under either spelling.
-                      final commentUserId =
-                          (user?['id'] ?? user?['userId'])?.toString().trim() ??
-                          '';
-                      final commentText = item['commentText']?.toString() ?? '';
-                      // The next index is the older row (list is reversed).
-                      final older = index + 1 < shownList.length
-                          ? shownList[index + 1]
-                          : null;
-                      final olderIsComment =
-                          older != null && older['isSystem'] != true;
-                      final olderUser = olderIsComment
-                          ? (older['user'] as Map?)
-                          : null;
-                      return MatchDiscussionMessage(
-                        userId: commentUserId,
-                        name: userName,
-                        text: commentText,
-                        timeLabel: timeStr,
-                        avatarUrl: avatarUrl,
-                        compact: isChatContinuation(
-                          userId: commentUserId,
-                          at: item['createdAt'] as DateTime,
-                          olderUserId:
-                              (olderUser?['id'] ?? olderUser?['userId'])
+                          final user = item['user'] as Map?;
+                          final avatarUrl =
+                              user?['avatarUrl']?.toString() ?? '';
+                          final userName =
+                              user?['fullName']?.toString() ??
+                              l10n.liveViewerPlaceholder;
+                          // The discussion feed is a raw REST/socket map, so the
+                          // author id arrives under either spelling.
+                          final commentUserId =
+                              (user?['id'] ?? user?['userId'])
                                   ?.toString()
-                                  .trim(),
-                          olderAt: olderIsComment
-                              ? older['createdAt'] as DateTime
-                              : null,
-                        ),
-                      );
-                    },
-                  ),
-                  if (hiddenNewest > 0)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 8,
-                      child: Center(
-                        child: LiveNewMessagesPill(
-                          count: hiddenNewest,
-                          onTap: _jumpToLatestChat,
-                        ),
+                                  .trim() ??
+                              '';
+                          final commentText =
+                              item['commentText']?.toString() ?? '';
+                          // The next index is the older row (list is reversed).
+                          final older = index + 1 < shownList.length
+                              ? shownList[index + 1]
+                              : null;
+                          final olderIsComment =
+                              older != null && older['isSystem'] != true;
+                          final olderUser = olderIsComment
+                              ? (older['user'] as Map?)
+                              : null;
+                          return MatchDiscussionMessage(
+                            userId: commentUserId,
+                            name: userName,
+                            text: commentText,
+                            timeLabel: timeStr,
+                            avatarUrl: avatarUrl,
+                            compact: isChatContinuation(
+                              userId: commentUserId,
+                              at: item['createdAt'] as DateTime,
+                              olderUserId:
+                                  (olderUser?['id'] ?? olderUser?['userId'])
+                                      ?.toString()
+                                      .trim(),
+                              olderAt: olderIsComment
+                                  ? older['createdAt'] as DateTime
+                                  : null,
+                            ),
+                          );
+                        },
                       ),
-                    ),
+                      if (hiddenNewest > 0)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 8,
+                          child: Center(
+                            child: LiveNewMessagesPill(
+                              count: hiddenNewest,
+                              onTap: _jumpToLatestChat,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
           ),

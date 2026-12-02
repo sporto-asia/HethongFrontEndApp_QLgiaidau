@@ -26,8 +26,9 @@ class LiveCommentInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: EdgeInsets.fromLTRB(12, 8, 12, 8 + bottomInset),
       decoration: BoxDecoration(
         color: colors.bgCard,
         border: Border(top: BorderSide(color: colors.border)),

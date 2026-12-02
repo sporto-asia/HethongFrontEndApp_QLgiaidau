@@ -16,6 +16,9 @@ class LiveViewerHeader extends StatelessWidget {
     this.roundLabel,
     this.tournamentLabel,
     this.onOpenTournament,
+    this.scoringLabel,
+    this.scoringIcon,
+    this.onOpenScoring,
   });
 
   final String title;
@@ -27,6 +30,9 @@ class LiveViewerHeader extends StatelessWidget {
   final String? roundLabel;
   final String? tournamentLabel;
   final VoidCallback? onOpenTournament;
+  final String? scoringLabel;
+  final IconData? scoringIcon;
+  final VoidCallback? onOpenScoring;
 
   @override
   Widget build(BuildContext context) {
@@ -78,16 +84,25 @@ class LiveViewerHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
+              if (onOpenScoring != null &&
+                  scoringLabel != null &&
+                  scoringLabel!.trim().isNotEmpty)
+                _Pill(
+                  icon: scoringIcon ?? Icons.scoreboard_rounded,
+                  label: scoringLabel!,
+                  highlighted: true,
+                  onTap: onOpenScoring!,
+                ),
               _Pill(
                 icon: Icons.favorite_border,
                 label: l10n.liveCheerLabel,
-                trailing: cheerCount > 0 ? '$cheerCount' : null,
                 highlighted: true,
                 onTap: onCheer,
               ),
-              const SizedBox(width: 8),
               _Pill(
                 icon: Icons.share_outlined,
                 label: l10n.liveShareAction,
@@ -130,13 +145,11 @@ class _Pill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.trailing,
     this.highlighted = false,
   });
 
   final IconData icon;
   final String label;
-  final String? trailing;
   final bool highlighted;
   final VoidCallback onTap;
 
@@ -169,17 +182,6 @@ class _Pill extends StatelessWidget {
                   color: fg,
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 5),
-                Text(
-                  trailing!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

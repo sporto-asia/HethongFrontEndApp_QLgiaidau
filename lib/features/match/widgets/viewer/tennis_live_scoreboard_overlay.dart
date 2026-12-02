@@ -5,23 +5,35 @@ import 'package:flutter/material.dart';
 import '../live_overlay_controls.dart';
 import 'scoreboard_set_columns.dart';
 
-// Same look as `LiveScoreboardOverlay` (pickleball and the other sports).
-const _accent = Color(0xFF1E90FF);
-const _panel = Color(0xFF020617);
-const _rowHeight = 20.0;
+// Broadcast Tennis scoreboard palette (matching Web `TennisScoreboardOverlay`).
+const _panel = Color(0xFF020617); // slate-950
+const _priorSetBg = Color(0xFF0F172A); // slate-900
+const _activeSetBlue = Color(0xFF2563EB); // blue-600
+const _finishedSetBlue = Color(0xFF1D4ED8); // blue-700
+const _tennisGreen = Color(0xFF586D41);
+const _serveCyan = Color(0xFF22D3EE); // cyan-400
+
+const _rowHeight = 24.0;
+const _priorSetWidth = 24.0;
+const _activeSetWidth = 28.0;
 const _pointWidth = 32.0;
-const _gameCellWidth = 22.0;
-const _headerHeight = 12.0;
-const _panelAlpha = 0.55;
-const _pointAlpha = 0.85;
 const _minFontSize = 8.0;
 
 double _font(double size, double scale) => math.max(_minFontSize, size * scale);
 
-/// Tennis scoreboard over the video, by the rules of tennis: one games cell
-/// per set that has started ("S1 S2 S3", the set in play bright) and a slanted
-/// cell with the point of the game (0/15/30/40/AD). A finished match drops the
-/// point cell.
+/// Formats a tennis game point for the broadcast overlay (`'A'` / `'Ad'` -> `'AD'`).
+String formatTennisOverlayPoint(Object? value) {
+  final text = value?.toString() ?? '0';
+  return (text == 'A' || text == 'Ad') ? 'AD' : text;
+}
+
+/// Broadcast-style Tennis scoreboard overlay (matching Web `TennisScoreboardOverlay`):
+/// - Dark frosted glass container (`slate-950/60`, `white/15` border)
+/// - 2 rows separated by a segmented 1px divider
+/// - Cyan glowing serve dot (hidden when finished) + uppercase team short label
+/// - Completed prior sets (`slate-900/70`, winner bold white, loser 55% white)
+/// - Current/final set games column (`blue-600`, or `blue-700/90` when finished)
+/// - Current game points column (`#586D41`, hidden when [isFinished] or points are null)
 class TennisLiveScoreboardOverlay extends StatelessWidget {
   const TennisLiveScoreboardOverlay({
     super.key,
@@ -30,6 +42,9 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     required this.sets,
     this.point1,
     this.point2,
+    this.servingTeam,
+    this.isFinished = false,
+    this.disableScale = false,
     this.semanticsLabel,
   });
 
@@ -43,13 +58,23 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
   final String? point1;
   final String? point2;
 
+  /// Team currently serving (1 or 2), or null if unknown / finished.
+  final int? servingTeam;
+
+  /// Whether the match is finished (hides serve dot and point column, dims blue).
+  final bool isFinished;
+
+  /// Disables responsive scaling (e.g., 1:1 preview inside referee modals).
+  final bool disableScale;
+
   final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
     final board = LayoutBuilder(
-      builder: (context, constraints) =>
-          _board(liveOverlayScale(constraints.maxWidth, share: 0.7)),
+      builder: (context, constraints) => _board(
+        disableScale ? 1.0 : liveOverlayScale(constraints.maxWidth, share: 0.7),
+      ),
     );
     final label = semanticsLabel;
     if (label == null) return board;
@@ -62,18 +87,55 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
   }
 
   Widget _board(double scale) {
-    final showPoint = point1 != null && point2 != null;
+    final finishedSets = [
+      for (final c in sets)
+        if (c.state == SetColumnState.finished) c,
+    ];
+    final currentCol = sets
+        .where((c) => c.state == SetColumnState.current)
+        .firstOrNull;
+
+    final List<SetColumn> priorSets;
+    final ({int team1, int team2}) highlightedSet;
+    if (isFinished && finishedSets.isNotEmpty && currentCol == null) {
+      priorSets = finishedSets.sublist(0, finishedSets.length - 1);
+      final last = finishedSets.last;
+      highlightedSet = (team1: last.team1, team2: last.team2);
+    } else {
+      priorSets = finishedSets;
+      highlightedSet = (
+        team1: currentCol?.team1 ?? 0,
+        team2: currentCol?.team2 ?? 0,
+      );
+    }
+
+    final showPoint = !isFinished && point1 != null && point2 != null;
+    final formattedP1 = showPoint ? formatTennisOverlayPoint(point1) : null;
+    final formattedP2 = showPoint ? formatTennisOverlayPoint(point2) : null;
+
     return ConstrainedBox(
       constraints: BoxConstraints(
-        minWidth: 120 * scale,
-        maxWidth: (170 + sets.length * _gameCellWidth) * scale,
+        minWidth: 148 * scale,
+        maxWidth:
+            (180 +
+                priorSets.length * _priorSetWidth +
+                _activeSetWidth +
+                (showPoint ? _pointWidth : 0)) *
+            scale,
       ),
       child: DecoratedBox(
         key: const ValueKey('tennis-scoreboard-panel'),
         decoration: BoxDecoration(
-          color: _panel.withValues(alpha: _panelAlpha),
+          color: _panel.withValues(alpha: 0.60),
           borderRadius: BorderRadius.circular(6 * scale),
           border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.6),
+              blurRadius: 20 * scale,
+              offset: Offset(0, 6 * scale),
+            ),
+          ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(5 * scale),
@@ -83,10 +145,27 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _header(scale, showPoint),
-                  _row(team1, 1, point1, scale),
-                  SizedBox(height: 2 * scale),
-                  _row(team2, 2, point2, scale),
+                  _row(
+                    name: team1,
+                    side: 1,
+                    priorSets: priorSets,
+                    activeGames: highlightedSet.team1,
+                    point: formattedP1,
+                    scale: scale,
+                  ),
+                  _segmentedDivider(
+                    priorSets: priorSets,
+                    showPoint: showPoint,
+                    scale: scale,
+                  ),
+                  _row(
+                    name: team2,
+                    side: 2,
+                    priorSets: priorSets,
+                    activeGames: highlightedSet.team2,
+                    point: formattedP2,
+                    scale: scale,
+                  ),
                 ],
               ),
             ),
@@ -96,81 +175,155 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     );
   }
 
-  Widget _header(double scale, bool showPoint) {
-    Widget label(String text, double width) => SizedBox(
-      width: width,
-      child: Center(
-        child: Text(
-          text,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.6),
-            fontSize: _font(8, scale),
-            fontWeight: FontWeight.w800,
-            height: 1,
-          ),
-        ),
-      ),
-    );
+  Widget _segmentedDivider({
+    required List<SetColumn> priorSets,
+    required bool showPoint,
+    required double scale,
+  }) {
+    final activeBg = isFinished
+        ? _finishedSetBlue.withValues(alpha: 0.90)
+        : _activeSetBlue;
     return SizedBox(
-      height: _headerHeight * scale,
+      height: 1,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: 4 * scale),
-          const Expanded(child: SizedBox.shrink()),
-          for (final set in sets)
-            label('S${set.setNumber}', _gameCellWidth * scale),
-          if (showPoint) SizedBox(width: _pointWidth * scale),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+              child: ColoredBox(color: Colors.white.withValues(alpha: 0.25)),
+            ),
+          ),
+          for (final _ in priorSets)
+            Container(
+              width: _priorSetWidth * scale,
+              color: _priorSetBg.withValues(alpha: 0.70),
+              padding: EdgeInsets.symmetric(horizontal: 4 * scale),
+              child: ColoredBox(color: Colors.white.withValues(alpha: 0.15)),
+            ),
+          Container(width: _activeSetWidth * scale, color: activeBg),
+          if (showPoint)
+            Container(
+              width: _pointWidth * scale,
+              color: _tennisGreen,
+              padding: EdgeInsets.symmetric(horizontal: 5 * scale),
+              child: ColoredBox(color: Colors.white.withValues(alpha: 0.25)),
+            ),
         ],
       ),
     );
   }
 
-  Widget _row(Widget name, int side, String? point, double scale) {
+  Widget _row({
+    required Widget name,
+    required int side,
+    required List<SetColumn> priorSets,
+    required int activeGames,
+    required String? point,
+    required double scale,
+  }) {
+    final isServing = !isFinished && servingTeam == side;
+    final activeBg = isFinished
+        ? _finishedSetBlue.withValues(alpha: 0.90)
+        : _activeSetBlue;
+
     return SizedBox(
       height: _rowHeight * scale,
       child: Builder(
         builder: (context) => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 4 * scale,
-              child: const ColoredBox(color: _accent),
-            ),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5 * scale),
-                child: MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(
-                      math.max(scale, _minFontSize / 10),
+                padding: EdgeInsets.only(
+                  left: 8 * scale,
+                  right: 10 * scale,
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 8 * scale,
+                      height: 8 * scale,
+                      child: isServing
+                          ? Center(
+                              child: Container(
+                                key: ValueKey('tennis-serve-dot-$side'),
+                                width: 6 * scale,
+                                height: 6 * scale,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: _serveCyan,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: _serveCyan,
+                                      blurRadius: 8 * scale,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : null,
                     ),
-                  ),
-                  child: Align(alignment: Alignment.centerLeft, child: name),
+                    SizedBox(width: 6 * scale),
+                    Expanded(
+                      child: MediaQuery(
+                        data: MediaQuery.of(context).copyWith(
+                          textScaler: TextScaler.linear(
+                            math.max(scale, _minFontSize / 10),
+                          ),
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: name,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            for (final set in sets) _gameCell(set, side, scale),
+            for (final set in priorSets) _priorSetCell(set, side, scale),
+            Container(
+              key: ValueKey('tennis-active-games-$side'),
+              width: _activeSetWidth * scale,
+              color: activeBg,
+              alignment: Alignment.center,
+              child: Text(
+                '$activeGames',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: _font(12, scale),
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
             if (point != null)
-              _PointCell(point: point, scale: scale),
+              _PointCell(point: point, side: side, scale: scale),
           ],
         ),
       ),
     );
   }
 
-  Widget _gameCell(SetColumn set, int side, double scale) {
-    final current = set.state == SetColumnState.current;
-    final strong = current || set.winner == side;
-    return SizedBox(
-      width: _gameCellWidth * scale,
-      child: Center(
-        child: Text(
-          '${side == 1 ? set.team1 : set.team2}',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: strong ? 1 : 0.55),
-            fontSize: _font(12, scale),
-            fontWeight: strong ? FontWeight.w900 : FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+  Widget _priorSetCell(SetColumn set, int side, double scale) {
+    final won = set.winner == side;
+    return Container(
+      width: _priorSetWidth * scale,
+      decoration: BoxDecoration(
+        color: _priorSetBg.withValues(alpha: 0.70),
+        border: Border(
+          left: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        '${side == 1 ? set.team1 : set.team2}',
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: won ? 1.0 : 0.55),
+          fontSize: _font(11, scale),
+          fontWeight: won ? FontWeight.w900 : FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
@@ -178,61 +331,39 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
 }
 
 class _PointCell extends StatelessWidget {
-  const _PointCell({required this.point, required this.scale});
+  const _PointCell({
+    required this.point,
+    required this.side,
+    required this.scale,
+  });
 
   final String point;
+  final int side;
   final double scale;
 
   @override
   Widget build(BuildContext context) {
-    final colors = const [Color(0xFF2563EB), Color(0xFF0EA5E9)]
-        .map((c) => c.withValues(alpha: _pointAlpha))
-        .toList();
-    return SizedBox(
+    return Container(
+      key: ValueKey('tennis-point-cell-$side'),
       width: _pointWidth * scale,
-      child: ClipPath(
-        clipper: const _SlantClipper(),
-        child: DecoratedBox(
-          decoration: BoxDecoration(gradient: LinearGradient(colors: colors)),
-          child: Center(
-            child: Padding(
-              padding: EdgeInsets.only(left: 5 * scale),
-              child: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                child: Text(
-                  point,
-                  key: ValueKey(point),
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: _font(point.length > 2 ? 11 : 13, scale),
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ),
+      color: _tennisGreen,
+      alignment: Alignment.center,
+      child: AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        child: Text(
+          point,
+          key: ValueKey(point),
+          maxLines: 1,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: _font(point.length > 2 ? 10.5 : 12, scale),
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ),
     );
   }
-}
-
-/// Parallelogram of the Web score cell: left edge slanted from 22% at the top.
-class _SlantClipper extends CustomClipper<Path> {
-  const _SlantClipper();
-
-  @override
-  Path getClip(Size size) => Path()
-    ..moveTo(size.width * 0.22, 0)
-    ..lineTo(size.width, 0)
-    ..lineTo(size.width, size.height)
-    ..lineTo(0, size.height)
-    ..close();
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

@@ -137,7 +137,7 @@ void main() {
       expect(find.text('● SERVE · right court'), findsOneWidget);
       expect(
         tester.getCenter(_serve).dy,
-        lessThan(tester.getCenter(find.text('Đội B')).dy),
+        lessThan(tester.getCenter(find.text('Team B').last).dy),
       );
     });
 
@@ -148,7 +148,7 @@ void main() {
       expect(find.text('● SERVE · left court'), findsOneWidget);
       expect(
         tester.getCenter(_serve).dy,
-        greaterThan(tester.getCenter(find.text('Đội B')).dy),
+        greaterThan(tester.getCenter(find.text('Team B').last).dy),
       );
     });
 
@@ -178,7 +178,7 @@ void main() {
       expect(find.text('● SERVE'), findsOneWidget);
       expect(
         tester.getCenter(_serve).dy,
-        greaterThan(tester.getCenter(find.text('Đội B')).dy),
+        greaterThan(tester.getCenter(find.text('Team B').last).dy),
       );
     });
 
@@ -227,12 +227,12 @@ void main() {
       await _pump(tester, _state());
       await tester.tap(find.byIcon(Icons.add_rounded).last);
       await tester.pump();
-      expect(find.text('1'), findsOneWidget);
-      expect(find.text('0'), findsOneWidget);
+      expect(find.text('1'), findsWidgets);
+      expect(find.text('0'), findsWidgets);
       expect(find.text('● SERVE · left court'), findsOneWidget);
       expect(
         tester.getCenter(_serve).dy,
-        greaterThan(tester.getCenter(find.text('Đội B')).dy),
+        greaterThan(tester.getCenter(find.text('Team B').last).dy),
       );
       // Let the debounced live sync fire before the test ends.
       await tester.pump(const Duration(milliseconds: 400));

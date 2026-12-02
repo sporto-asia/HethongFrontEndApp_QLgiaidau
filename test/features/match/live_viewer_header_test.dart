@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('TC-LIVEVIEW-01 shows title, info parts and cheer count', (
+  testWidgets('TC-LIVEVIEW-01 shows title and info parts without cheer count', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -27,7 +27,7 @@ void main() {
     expect(find.text('Alpha vs Beta'), findsOneWidget);
     expect(find.text('12 watching'), findsOneWidget);
     expect(find.text('Round 1'), findsOneWidget);
-    expect(find.text('1234'), findsOneWidget);
+    expect(find.text('1234'), findsNothing);
   });
 
   testWidgets('TC-LIVEVIEW-02 buttons, tournament link and details fire', (
