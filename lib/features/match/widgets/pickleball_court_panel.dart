@@ -63,6 +63,7 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
 
   /// Scoring steps the referee can take back, oldest first (session only).
   List<ScoreUndoStep> _undoSteps = const [];
+  bool _pickWinnerOpen = false;
 
   /// True while the first point is starting a scheduled match; a second tap in
   /// that moment must not start it twice.
@@ -355,13 +356,20 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
   /// Chọn đội thắng rồi lưu kết quả; lưu xong thì đóng màn chấm điểm, lỗi thì
   /// giữ màn để cảnh báo hiện ở tab.
   Future<void> _pickWinner() async {
-    if (ref.read(scorePanelNotifierProvider(widget.params)).isSubmitting) {
+    if (ref.read(scorePanelNotifierProvider(widget.params)).isSubmitting ||
+        _pickWinnerOpen) {
       return;
     }
-    final winner = await showDialog<int>(
-      context: context,
-      builder: (_) => PickWinnerDialog(params: widget.params),
-    );
+    _pickWinnerOpen = true;
+    final int? winner;
+    try {
+      winner = await showDialog<int>(
+        context: context,
+        builder: (_) => PickWinnerDialog(params: widget.params),
+      );
+    } finally {
+      _pickWinnerOpen = false;
+    }
     if (winner == null || !mounted) return;
     final score = ref.read(scorePanelNotifierProvider(widget.params).notifier);
     await score.completeMatch(winner);
@@ -453,6 +461,25 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
   Widget build(BuildContext context) {
     ref.listen(pickleballCourtContextProvider(widget.params), (previous, next) {
       if (next != null) unawaited(_sync());
+    });
+    ref.listen<ScorePanelState>(scorePanelNotifierProvider(widget.params), (
+      prev,
+      next,
+    ) {
+      if (prev == null || !widget.canScore) return;
+      final match = ref.read(singleMatchProvider(widget.params)).value;
+      if (match?.isScheduled == true) return;
+      final prevFinished = prev.finishedSets.where((s) => s.isFinished).length;
+      final nextFinished = next.finishedSets.where((s) => s.isFinished).length;
+      if (nextFinished > prevFinished &&
+          !next.isMatchComplete &&
+          !next.isSubmitting &&
+          !next.isServerTerminal &&
+          !_pickWinnerOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_pickWinner());
+        });
+      }
     });
 
     final courtContext = ref.watch(

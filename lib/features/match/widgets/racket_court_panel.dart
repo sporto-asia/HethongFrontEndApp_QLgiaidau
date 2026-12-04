@@ -46,6 +46,7 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
 
   /// Mặc định hiển thị bảng điểm 3 cột; trọng tài có thể chuyển sang sơ đồ sân trong menu ⋯.
   bool _showCourtView = false;
+  bool _pickWinnerOpen = false;
 
   ScorePanelNotifier get _notifier =>
       ref.read(scorePanelNotifierProvider(widget.params).notifier);
@@ -192,13 +193,20 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
   /// Picks the winner and saves; closes the screen on success, keeps it open
   /// on an error so the warning stays visible.
   Future<void> _pickWinner() async {
-    if (ref.read(scorePanelNotifierProvider(widget.params)).isSubmitting) {
+    if (ref.read(scorePanelNotifierProvider(widget.params)).isSubmitting ||
+        _pickWinnerOpen) {
       return;
     }
-    final winner = await showDialog<int>(
-      context: context,
-      builder: (_) => PickWinnerDialog(params: widget.params),
-    );
+    _pickWinnerOpen = true;
+    final int? winner;
+    try {
+      winner = await showDialog<int>(
+        context: context,
+        builder: (_) => PickWinnerDialog(params: widget.params),
+      );
+    } finally {
+      _pickWinnerOpen = false;
+    }
     if (winner == null || !mounted) return;
     await _notifier.completeMatch(winner);
     if (!mounted) return;
@@ -304,6 +312,26 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<ScorePanelState>(scorePanelNotifierProvider(widget.params), (
+      prev,
+      next,
+    ) {
+      if (prev == null || widget.isReadOnly) return;
+      final match = ref.read(singleMatchProvider(widget.params)).value;
+      if (match?.isScheduled == true) return;
+      final prevFinished = prev.finishedSets.where((s) => s.isFinished).length;
+      final nextFinished = next.finishedSets.where((s) => s.isFinished).length;
+      if (nextFinished > prevFinished &&
+          !next.isMatchComplete &&
+          !next.isSubmitting &&
+          !next.isServerTerminal &&
+          !_pickWinnerOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_pickWinner());
+        });
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(scorePanelNotifierProvider(widget.params));
     final match = ref.watch(singleMatchProvider(widget.params)).value;
@@ -441,6 +469,9 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
           onPickWinner:
               canChangeScore && !state.isSubmitting ? _pickWinner : null,
           moreButton: moreMenu,
+          refereeTier: state.refereeTier,
+          canChangeTier: canChangeScore && state.hasNoPoints,
+          onSelectTier: _notifier.setRefereeScoringTier,
         );
       }
 

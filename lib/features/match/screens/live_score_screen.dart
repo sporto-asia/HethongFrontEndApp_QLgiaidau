@@ -9,6 +9,7 @@ import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/services/pip_service.dart';
 import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
 import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
+import 'package:app_quanly_giaidau/core/utils/status_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/tournament_location_formatter.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 
@@ -796,7 +797,13 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               isTournamentStaff: isTournamentStaff,
               scoreAccess: scoreAccess,
             ));
-    final canOpenScoring = hasScoringRole && !match.isCompleted;
+    final tournamentStatus = tournamentAsync?.value?.status;
+    final isTournamentEnded =
+        tournamentStatus != null &&
+        (StatusHelper.isTournamentCompleted(tournamentStatus) ||
+            StatusHelper.isTournamentCancelled(tournamentStatus));
+    final canOpenScoring =
+        hasScoringRole && !match.isCompleted && !isTournamentEnded;
     final canViewScoreboard = hasScoringRole;
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
@@ -1177,7 +1184,9 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               ...match.sportRules!,
           }
         : match.sportRules;
-    final config = resolveSportConfig(effectiveSportRules, kind);
+    final config = applyTemporaryTennisRefereeRules(
+      resolveSportConfig(effectiveSportRules, kind),
+    );
     _ensureSetupControlsSeeded(match, config);
     final isLiteMatch = isLiteScoringMode(
       tournamentConfig: match.tournamentConfig,
@@ -3055,7 +3064,16 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               ...match.sportRules!,
           }
         : match.sportRules;
-    final config = resolveSportConfig(rules, kind);
+    final tier = ref.read(
+      scorePanelNotifierProvider((
+        tournamentId: tournamentId,
+        matchId: widget.matchId,
+      )).select((s) => s.refereeTier),
+    );
+    final config = applyRefereeScoringTier(
+      resolveSportConfig(rules, kind),
+      tier,
+    );
     final isLite = isLiteScoringMode(
       tournamentConfig: match.tournamentConfig,
       sportRules: rules,
@@ -3196,6 +3214,16 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           final viewers = ref.watch(viewerCountProvider(widget.matchId)).value;
           return LiveViewerHeader(
             title: _viewerTitle(match),
+            leftSide: buildLiveViewerSide(
+              match,
+              1,
+              undetermined: l10n.matchNotDetermined,
+            ),
+            rightSide: buildLiveViewerSide(
+              match,
+              2,
+              undetermined: l10n.matchNotDetermined,
+            ),
             viewersLabel: match.isLive && !match.isStaleLive && viewers != null
                 ? l10n.liveViewerCount(viewers)
                 : null,

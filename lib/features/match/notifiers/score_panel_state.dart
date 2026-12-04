@@ -315,6 +315,9 @@ class ScorePanelState {
   /// Tennis doubles referee choices, restored from `scoreDetails.courtState`.
   final TennisCourtState tennisCourt;
 
+  /// Chế độ bấm điểm trên app trọng tài (Nghiệp dư vs Chuyên nghiệp).
+  final RefereeScoringTier refereeTier;
+
   const ScorePanelState({
     required this.config,
     this.finishedSets = const [],
@@ -332,6 +335,7 @@ class ScorePanelState {
     this.racketUndo = const [],
     this.tennisDoubles = false,
     this.tennisCourt = const TennisCourtState(),
+    this.refereeTier = RefereeScoringTier.amateur,
   });
 
   /// Số set thắng.
@@ -374,6 +378,8 @@ class ScorePanelState {
   bool get hasNoPoints =>
       (rally?.currentP1 ?? 0) == 0 &&
       (rally?.currentP2 ?? 0) == 0 &&
+      (tennis?.team1GamePoints ?? 0) == 0 &&
+      (tennis?.team2GamePoints ?? 0) == 0 &&
       finishedSets.every((set) => set.score1 == 0 && set.score2 == 0);
 
   /// Football uses its own phase/goal state instead of finished sets.
@@ -416,6 +422,7 @@ class ScorePanelState {
     List<RacketUndoStep>? racketUndo,
     bool? tennisDoubles,
     TennisCourtState? tennisCourt,
+    RefereeScoringTier? refereeTier,
   }) => ScorePanelState(
     config: config ?? this.config,
     finishedSets: finishedSets ?? this.finishedSets,
@@ -433,5 +440,6 @@ class ScorePanelState {
     racketUndo: racketUndo ?? this.racketUndo,
     tennisDoubles: tennisDoubles ?? this.tennisDoubles,
     tennisCourt: tennisCourt ?? this.tennisCourt,
+    refereeTier: refereeTier ?? this.refereeTier,
   );
 }

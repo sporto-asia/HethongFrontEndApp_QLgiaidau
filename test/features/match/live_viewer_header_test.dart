@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_side_avatars.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_viewer_header.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -76,6 +77,69 @@ void main() {
     expect(find.byIcon(Icons.emoji_events_outlined), findsNothing);
     expect(find.text('Cheer'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
+  });
+
+  testWidgets('TC-LIVEVIEW-04 renders 2-row doubles matchup with avatars and VS', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        LiveViewerHeader(
+          title: 'Viet Nguyen / BUI QUOC PHAM vs Toàn Thắng / Nguyen Thien An',
+          leftSide: const LiveViewerSideData(
+            players: [
+              LiveAvatarData(name: 'Viet Nguyen'),
+              LiveAvatarData(name: 'BUI QUOC PHAM'),
+            ],
+          ),
+          rightSide: const LiveViewerSideData(
+            players: [
+              LiveAvatarData(name: 'Toàn Thắng'),
+              LiveAvatarData(name: 'Nguyen Thien An'),
+            ],
+          ),
+          cheerCount: 0,
+          onCheer: () {},
+          onShare: () {},
+          onMore: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('Viet Nguyen'), findsOneWidget);
+    expect(find.text('BUI QUOC PHAM'), findsOneWidget);
+    expect(find.text('Toàn Thắng'), findsOneWidget);
+    expect(find.text('Nguyen Thien An'), findsOneWidget);
+    expect(find.text('VS'), findsOneWidget);
+    expect(find.byType(LiveSideAvatars), findsNWidgets(4));
+  });
+
+  testWidgets('TC-LIVEVIEW-05 abbreviates long names on narrow widths', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          width: 320,
+          child: LiveViewerHeader(
+            title: 'Nguyễn Thị Minh Khai vs Trần Văn Hoàng',
+            leftSide: const LiveViewerSideData(
+              players: [LiveAvatarData(name: 'Nguyễn Thị Minh Khai')],
+            ),
+            rightSide: const LiveViewerSideData(
+              players: [LiveAvatarData(name: 'Trần Văn Hoàng')],
+            ),
+            cheerCount: 0,
+            onCheer: () {},
+            onShare: () {},
+            onMore: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('N. T. M. Khai'), findsOneWidget);
+    expect(find.text('T. V. Hoàng'), findsOneWidget);
   });
 }
 

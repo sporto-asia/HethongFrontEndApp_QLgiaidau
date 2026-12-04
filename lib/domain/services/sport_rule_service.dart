@@ -107,6 +107,38 @@ class SportConfig {
     this.tiebreakAtGames,
   });
 
+  SportConfig copyWith({
+    SportRuleKind? kind,
+    SportScoringModel? scoringModel,
+    bool? isOpenScoring,
+    int? bestOf,
+    int? setsToWin,
+    int? pointsPerSet,
+    bool? mustWinByTwo,
+    int? maxPoints,
+    int? tiebreakAt,
+    int? tiebreakPoints,
+    bool? noAd,
+    TennisFinalSetMode? finalSetMode,
+    TennisTiebreakMode? tiebreakMode,
+    int? tiebreakAtGames,
+  }) => SportConfig(
+    kind: kind ?? this.kind,
+    scoringModel: scoringModel ?? this.scoringModel,
+    isOpenScoring: isOpenScoring ?? this.isOpenScoring,
+    bestOf: bestOf ?? this.bestOf,
+    setsToWin: setsToWin ?? this.setsToWin,
+    pointsPerSet: pointsPerSet ?? this.pointsPerSet,
+    mustWinByTwo: mustWinByTwo ?? this.mustWinByTwo,
+    maxPoints: maxPoints ?? this.maxPoints,
+    tiebreakAt: tiebreakAt ?? this.tiebreakAt,
+    tiebreakPoints: tiebreakPoints ?? this.tiebreakPoints,
+    noAd: noAd ?? this.noAd,
+    finalSetMode: finalSetMode ?? this.finalSetMode,
+    tiebreakMode: tiebreakMode ?? this.tiebreakMode,
+    tiebreakAtGames: tiebreakAtGames ?? this.tiebreakAtGames,
+  );
+
   @override
   String toString() =>
       'SportConfig(kind=$kind, model=$scoringModel, '
@@ -339,6 +371,35 @@ SportConfig resolveSportConfig(
         : null,
   );
 }
+
+/// Chế độ chấm điểm trên app trọng tài (chỉ chọn trước khi trận có điểm).
+enum RefereeScoringTier {
+  /// Giải Nghiệp dư: Tennis áp dụng 1 set + No-Ad (40-40 -> thắng ngay).
+  amateur,
+
+  /// Giải Chuyên nghiệp: dùng đúng cấu hình chuẩn của giải/hạng mục.
+  professional,
+}
+
+/// Tạm thời áp dụng cho riêng app trọng tài: mọi trận Tennis chỉ chơi 1 set
+/// (`setsToWin = 1`, `bestOf = 1`) và dùng luật No-Ad (`noAd = true`: khi 40-40,
+/// điểm tiếp theo thắng luôn game thay vì 40 -> AD -> thắng).
+SportConfig applyTemporaryTennisRefereeRules(SportConfig config) {
+  if (config.kind != SportRuleKind.tennis &&
+      config.scoringModel != SportScoringModel.tennisSet) {
+    return config;
+  }
+  return config.copyWith(bestOf: 1, setsToWin: 1, noAd: true);
+}
+
+/// Áp dụng [tier] lên [config] gốc của giải/trận đấu.
+SportConfig applyRefereeScoringTier(
+  SportConfig config,
+  RefereeScoringTier tier,
+) => switch (tier) {
+  RefereeScoringTier.amateur => applyTemporaryTennisRefereeRules(config),
+  RefereeScoringTier.professional => config,
+};
 
 /// Reads a tennis rule from `format`, then `scoring`, then the top level, the
 /// same order the Web uses. Backend stores these under `format`.

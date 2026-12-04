@@ -209,6 +209,23 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
 
   bool _scoringChangeInFlight = false;
 
+  /// Đổi chế độ chấm điểm trên app trọng tài (Nghiệp dư vs Chuyên nghiệp)
+  /// trước khi trận phát sinh điểm đầu tiên.
+  void setRefereeScoringTier(RefereeScoringTier tier) {
+    if (!state.hasNoPoints || state.refereeTier == tier) return;
+    final match = ref.read(singleMatchProvider(arg)).value;
+    final baseConfig = match != null
+        ? resolveSportConfig(
+            _effectiveSportRules(match, ref, arg),
+            SportRuleKind.fromString(match.sportKey),
+          )
+        : resolveSportConfig(null, state.config.kind);
+    state = state.copyWith(
+      refereeTier: tier,
+      config: applyRefereeScoringTier(baseConfig, tier),
+    );
+  }
+
   /// Lite pickleball: saves this match's scoring rule (Side-out or Rally).
   /// Only while the match has no point (the server checks it too). Returns the
   /// error when the save fails (the rule stays as it was), null on success or
@@ -363,9 +380,12 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   ScorePanelState _hydrateState(ScorePanelState current, MatchModel match) {
     final details = match.scoreDetails;
     final effectiveSportRules = _effectiveSportRules(match, ref, arg);
-    final config = resolveSportConfig(
-      effectiveSportRules,
-      SportRuleKind.fromString(match.sportKey),
+    final config = applyRefereeScoringTier(
+      resolveSportConfig(
+        effectiveSportRules,
+        SportRuleKind.fromString(match.sportKey),
+      ),
+      current.refereeTier,
     );
     final tennisDoubles =
         config.kind == SportRuleKind.tennis &&
@@ -503,9 +523,12 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
 
   static SportConfig _initConfig(Ref ref, MatchControlParams arg) {
     final match = ref.read(singleMatchProvider(arg)).value;
-    return resolveSportConfig(
-      _effectiveSportRules(match, ref, arg),
-      SportRuleKind.fromString(match?.sportKey),
+    return applyRefereeScoringTier(
+      resolveSportConfig(
+        _effectiveSportRules(match, ref, arg),
+        SportRuleKind.fromString(match?.sportKey),
+      ),
+      RefereeScoringTier.amateur,
     );
   }
 

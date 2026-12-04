@@ -56,8 +56,10 @@ class LiveScoreboardOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final board = LayoutBuilder(
-      builder: (context, constraints) =>
-          _board(liveOverlayScale(constraints.maxWidth, share: 0.7)),
+      builder: (context, constraints) => _board(
+        liveOverlayScale(constraints.maxWidth, share: 0.7),
+        constraints.maxWidth,
+      ),
     );
     final label = semanticsLabel;
     if (label == null) return board;
@@ -69,15 +71,19 @@ class LiveScoreboardOverlay extends StatelessWidget {
     );
   }
 
-  Widget _board(double scale) {
+  Widget _board(double scale, double availableWidth) {
     final finishedSets = [
       for (final column in setColumns)
         if (column.state == SetColumnState.finished) column,
     ];
+    final desiredMax = (210 + finishedSets.length * _setCellWidth) * scale;
+    final maxWidth = availableWidth.isFinite
+        ? math.min(desiredMax, availableWidth * 0.75)
+        : desiredMax;
     return ConstrainedBox(
       constraints: BoxConstraints(
         minWidth: 120 * scale,
-        maxWidth: (170 + finishedSets.length * _setCellWidth) * scale,
+        maxWidth: math.max(120 * scale, maxWidth),
       ),
       child: DecoratedBox(
         key: const ValueKey('live-scoreboard-panel'),

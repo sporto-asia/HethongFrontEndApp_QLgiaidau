@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,15 +120,29 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     });
   }
 
+  bool _orientationApplied = false;
+  bool _forcedLandscape = false;
+
   @override
-  void initState() {
-    super.initState();
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_orientationApplied) return;
+    _orientationApplied = true;
+    final isPhone = MediaQuery.sizeOf(context).shortestSide < 600;
+    if (isPhone) {
+      _forcedLandscape = true;
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    } else {
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
   }
 
   @override
@@ -136,12 +151,21 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     if (_barsHidden) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    if (_forcedLandscape) {
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+      ]);
+      Timer(const Duration(milliseconds: 600), () {
+        SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+      });
+    } else {
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
     super.dispose();
   }
 
@@ -171,7 +195,9 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
               ...widget.match.sportRules!,
           }
         : widget.match.sportRules;
-    final config = resolveSportConfig(effectiveSportRules, kind);
+    final config = applyTemporaryTennisRefereeRules(
+      resolveSportConfig(effectiveSportRules, kind),
+    );
     final isLite =
         isLiteScoringMode(
           tournamentConfig: widget.match.tournamentConfig,
@@ -374,96 +400,33 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
 
                 // 2. CENTER SCORE ARENA (BẢNG TÍNH ĐIỂM CHÍNH - GIÃN FULL CHIỀU CAO NGHỆ THUẬT)
                 Expanded(
-                  child: DefaultTabController(
-                    length: 2,
-                    child: Builder(
-                      builder: (context) {
-                        final isCenterOverlay =
-                            courtMode && orientation == Orientation.landscape;
-                        final pillTabBar = Container(
-                          height: 32,
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: colors.bgSurface,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: colors.border.withValues(alpha: 0.7),
-                            ),
-                          ),
-                          child: TabBar(
-                            dividerColor: Colors.transparent,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            indicator: BoxDecoration(
-                              color: colors.bgCard,
-                              borderRadius: BorderRadius.circular(999),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
-                            ),
-                            labelPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                            ),
-                            labelStyle: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                            unselectedLabelStyle: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            labelColor: AppTheme.primary,
-                            unselectedLabelColor: colors.textMuted,
-                            tabs: [
-                              Tab(text: l10n.officialScoreScoringTab),
-                              Tab(text: l10n.officialScorePenaltyTab),
-                            ],
-                          ),
-                        );
+                  child: Builder(
+                    builder: (context) {
+                      final panelKind = ref.watch(
+                        scorePanelNotifierProvider(
+                          params,
+                        ).select((s) => s.config.kind),
+                      );
+                      final hideModeTabs =
+                          kind == SportRuleKind.tennis ||
+                          panelKind == SportRuleKind.tennis;
+                      final isCenterOverlay =
+                          courtMode && orientation == Orientation.landscape;
+                      final scoreTab = _buildScoreTab(
+                        context,
+                        params,
+                        kind,
+                        isLite,
+                        resolvedCanScore,
+                      );
 
-                        final foulTab = _buildFoulTab(
-                          context,
-                          strategy,
-                          config,
-                          kind,
-                          colors,
-                          l10n,
-                          canScore: resolvedCanScore,
-                        );
-
-                        final tabView = TabBarView(
-                          // The court is all drag targets: a sideways
-                          // swipe there must not slide the tab page.
-                          // The tab labels still switch pages.
-                          physics: courtMode || racketCourt
-                              ? const NeverScrollableScrollPhysics()
-                              : null,
-                          children: [
-                            _buildScoreTab(
-                              context,
-                              params,
-                              kind,
-                              isLite,
-                              resolvedCanScore,
-                            ),
-                            isCenterOverlay
-                                ? Padding(
-                                    padding: const EdgeInsets.only(top: 44),
-                                    child: foulTab,
-                                  )
-                                : foulTab,
-                          ],
-                        );
-
+                      if (hideModeTabs) {
                         if (isCenterOverlay) {
                           return RefereeCenterHeaderScope(
-                            topInset: 42,
+                            topInset: 40,
                             child: Stack(
                               children: [
-                                Positioned.fill(child: tabView),
+                                Positioned.fill(child: scoreTab),
                                 Positioned(
                                   top: 6,
                                   left: 6,
@@ -471,25 +434,23 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                                   child: Row(
                                     children: [
                                       const Expanded(
-                                        flex: 28,
+                                        flex: 26,
                                         child: IgnorePointer(
                                           child: SizedBox.shrink(),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
-                                        flex: 44,
+                                        flex: 48,
                                         child: Row(
-                                          children: [
-                                            Expanded(child: pillTabBar),
-                                            const SizedBox(width: 4),
-                                            ...infoAndClose,
-                                          ],
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
+                                          children: infoAndClose,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       const Expanded(
-                                        flex: 28,
+                                        flex: 26,
                                         child: IgnorePointer(
                                           child: SizedBox.shrink(),
                                         ),
@@ -505,31 +466,174 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                         return Column(
                           children: [
                             SizedBox(
-                              height: 40,
-                              child: courtMode
-                                  ? Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(child: pillTabBar),
-                                          const SizedBox(width: 6),
-                                          ...infoAndClose,
-                                        ],
-                                      ),
-                                    )
-                                  : Row(
-                                      children: [
-                                        Expanded(flex: 2, child: tabBar),
-                                      ],
-                                    ),
+                              height: 36,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: infoAndClose,
+                                ),
+                              ),
                             ),
-                            Expanded(child: tabView),
+                            Expanded(child: scoreTab),
                           ],
                         );
-                      },
-                    ),
+                      }
+
+                      return DefaultTabController(
+                        length: 2,
+                        child: Builder(
+                          builder: (context) {
+                            final pillTabBar = Container(
+                              height: 32,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: colors.bgSurface,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: colors.border.withValues(alpha: 0.7),
+                                ),
+                              ),
+                              child: TabBar(
+                                dividerColor: Colors.transparent,
+                                indicatorSize: TabBarIndicatorSize.tab,
+                                indicator: BoxDecoration(
+                                  color: colors.bgCard,
+                                  borderRadius: BorderRadius.circular(999),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                                labelPadding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                labelStyle: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                unselectedLabelStyle: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                labelColor: AppTheme.primary,
+                                unselectedLabelColor: colors.textMuted,
+                                tabs: [
+                                  Tab(text: l10n.officialScoreScoringTab),
+                                  Tab(text: l10n.officialScorePenaltyTab),
+                                ],
+                              ),
+                            );
+
+                            final foulTab = _buildFoulTab(
+                              context,
+                              strategy,
+                              config,
+                              kind,
+                              colors,
+                              l10n,
+                              canScore: resolvedCanScore,
+                            );
+
+                            final tabView = TabBarView(
+                              // The court is all drag targets: a sideways
+                              // swipe there must not slide the tab page.
+                              // The tab labels still switch pages.
+                              physics: courtMode || racketCourt
+                                  ? const NeverScrollableScrollPhysics()
+                                  : null,
+                              children: [
+                                scoreTab,
+                                isCenterOverlay
+                                    ? Padding(
+                                        padding: const EdgeInsets.only(top: 46),
+                                        child: foulTab,
+                                      )
+                                    : foulTab,
+                              ],
+                            );
+
+                            if (isCenterOverlay) {
+                              return RefereeCenterHeaderScope(
+                                topInset: 46,
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(child: tabView),
+                                    Positioned(
+                                      top: 6,
+                                      left: 6,
+                                      right: 6,
+                                      child: Row(
+                                        children: [
+                                          const Expanded(
+                                            flex: 26,
+                                            child: IgnorePointer(
+                                              child: SizedBox.shrink(),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            flex: 48,
+                                            child: Row(
+                                              children: [
+                                                Expanded(child: pillTabBar),
+                                                const SizedBox(width: 4),
+                                                ...infoAndClose,
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          const Expanded(
+                                            flex: 26,
+                                            child: IgnorePointer(
+                                              child: SizedBox.shrink(),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            return Column(
+                              children: [
+                                SizedBox(
+                                  height: 40,
+                                  child: courtMode
+                                      ? Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(child: pillTabBar),
+                                              const SizedBox(width: 6),
+                                              ...infoAndClose,
+                                            ],
+                                          ),
+                                        )
+                                      : Row(
+                                          children: [
+                                            Expanded(flex: 2, child: tabBar),
+                                          ],
+                                        ),
+                                ),
+                                Expanded(child: tabView),
+                              ],
+                            );
+                          },
+                        ),
+                      );
+                    },
                   ),
                 ),
                 // 4. BOTTOM REFEREE CONTROL BAR (HÌNH PHẠT, NGOẠI LỆ VÀ NÚT XỬ LÝ TRỌNG TÀI)

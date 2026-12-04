@@ -1,9 +1,22 @@
+import 'dart:math' as math;
+
+import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_side_avatars.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
-/// Block under the video on the viewer live screen: bold title, one muted
-/// info line (viewers · tournament link · round · "Details" link) and two pill
-/// actions (cheer, share). Report lives in the details sheet.
+/// One side (left or right) of the head-to-head title block in [LiveViewerHeader].
+class LiveViewerSideData {
+  const LiveViewerSideData({required this.players});
+
+  /// Up to 2 players (doubles) shown as stacked rows, or 1 row for singles /
+  /// named team / undetermined.
+  final List<LiveAvatarData> players;
+}
+
+/// Block under the video on the viewer live screen: player-vs-player header
+/// with avatars, one muted info line (viewers · tournament link · round ·
+/// "Details" link) and pill actions (scoring, cheer, share).
 class LiveViewerHeader extends StatelessWidget {
   const LiveViewerHeader({
     super.key,
@@ -12,6 +25,8 @@ class LiveViewerHeader extends StatelessWidget {
     required this.onCheer,
     required this.onShare,
     required this.onMore,
+    this.leftSide,
+    this.rightSide,
     this.viewersLabel,
     this.roundLabel,
     this.tournamentLabel,
@@ -22,6 +37,8 @@ class LiveViewerHeader extends StatelessWidget {
   });
 
   final String title;
+  final LiveViewerSideData? leftSide;
+  final LiveViewerSideData? rightSide;
   final int cheerCount;
   final VoidCallback onCheer;
   final VoidCallback onShare;
@@ -39,9 +56,9 @@ class LiveViewerHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final muted = scheme.onSurface.withValues(alpha: 0.6);
-    final infoStyle = TextStyle(fontSize: 12, color: muted);
+    final infoStyle = TextStyle(fontSize: 13, color: muted);
     final linkStyle = TextStyle(
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: FontWeight.w700,
       color: scheme.primary,
     );
@@ -62,18 +79,30 @@ class LiveViewerHeader extends StatelessWidget {
       _InfoLink(label: l10n.liveViewerMore, style: linkStyle, onTap: onMore),
     ];
 
+    final hasSides =
+        leftSide != null &&
+        rightSide != null &&
+        (leftSide!.players.isNotEmpty || rightSide!.players.isNotEmpty);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 2),
+          if (hasSides)
+            _MatchupHeader(
+              left: leftSide!,
+              right: rightSide!,
+              vsLabel: l10n.matchVsLabel,
+            )
+          else
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+          const SizedBox(height: 8),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -187,5 +216,142 @@ class _Pill extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _MatchupHeader extends StatelessWidget {
+  const _MatchupHeader({
+    required this.left,
+    required this.right,
+    required this.vsLabel,
+  });
+
+  final LiveViewerSideData left;
+  final LiveViewerSideData right;
+  final String vsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = scheme.onSurface.withValues(alpha: 0.55);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: _SideColumn(side: left, alignRight: false),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            vsLabel.toUpperCase(),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              color: muted,
+            ),
+          ),
+        ),
+        Expanded(
+          child: _SideColumn(side: right, alignRight: true),
+        ),
+      ],
+    );
+  }
+}
+
+class _SideColumn extends StatelessWidget {
+  const _SideColumn({required this.side, required this.alignRight});
+
+  final LiveViewerSideData side;
+  final bool alignRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = side.players.take(LiveSideAvatars.maxShown).toList();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: alignRight
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const SizedBox(height: 6),
+          _PlayerRow(player: rows[i], alignRight: alignRight),
+        ],
+      ],
+    );
+  }
+}
+
+class _PlayerRow extends StatelessWidget {
+  const _PlayerRow({required this.player, required this.alignRight});
+
+  final LiveAvatarData player;
+  final bool alignRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const avatarDiameter = 30.0;
+    const gap = 8.0;
+    final style = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      color: scheme.onSurface,
+    );
+    final avatar = LiveSideAvatars(
+      avatars: [player],
+      diameter: avatarDiameter,
+      rankRing: true,
+      borderWidth: 1.5,
+      borderColor: scheme.outline.withValues(alpha: 0.35),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableTextWidth =
+            (constraints.maxWidth - avatarDiameter - gap).clamp(0.0, 1000.0);
+        final displayName = _fitOrAbbreviate(
+          context,
+          player.name,
+          style,
+          availableTextWidth,
+        );
+        final name = Expanded(
+          child: Text(
+            displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: alignRight ? TextAlign.right : TextAlign.left,
+            style: style,
+          ),
+        );
+        return Row(
+          children: alignRight
+              ? [name, const SizedBox(width: gap), avatar]
+              : [avatar, const SizedBox(width: gap), name],
+        );
+      },
+    );
+  }
+
+  String _fitOrAbbreviate(
+    BuildContext context,
+    String fullName,
+    TextStyle style,
+    double maxWidth,
+  ) {
+    final safeWidth = math.max(0.0, maxWidth - 2.0);
+    if (safeWidth <= 0) return abbreviateName(fullName);
+    final effectiveStyle = DefaultTextStyle.of(context).style.merge(style);
+    final painter = TextPainter(
+      text: TextSpan(text: fullName, style: effectiveStyle),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: safeWidth);
+    if (!painter.didExceedMaxLines) return fullName;
+    final shortened = abbreviateName(fullName);
+    return shortened.isEmpty ? fullName : shortened;
   }
 }

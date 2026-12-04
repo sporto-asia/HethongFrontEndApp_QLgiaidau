@@ -74,6 +74,7 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     final board = LayoutBuilder(
       builder: (context, constraints) => _board(
         disableScale ? 1.0 : liveOverlayScale(constraints.maxWidth, share: 0.7),
+        constraints.maxWidth,
       ),
     );
     final label = semanticsLabel;
@@ -86,7 +87,7 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     );
   }
 
-  Widget _board(double scale) {
+  Widget _board(double scale, double availableWidth) {
     final finishedSets = [
       for (final c in sets)
         if (c.state == SetColumnState.finished) c,
@@ -113,15 +114,19 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     final formattedP1 = showPoint ? formatTennisOverlayPoint(point1) : null;
     final formattedP2 = showPoint ? formatTennisOverlayPoint(point2) : null;
 
+    final desiredMax =
+        (210 +
+            priorSets.length * _priorSetWidth +
+            _activeSetWidth +
+            (showPoint ? _pointWidth : 0)) *
+        scale;
+    final maxWidth = availableWidth.isFinite
+        ? math.min(desiredMax, availableWidth * 0.80)
+        : desiredMax;
     return ConstrainedBox(
       constraints: BoxConstraints(
         minWidth: 148 * scale,
-        maxWidth:
-            (180 +
-                priorSets.length * _priorSetWidth +
-                _activeSetWidth +
-                (showPoint ? _pointWidth : 0)) *
-            scale,
+        maxWidth: math.max(148 * scale, maxWidth),
       ),
       child: DecoratedBox(
         key: const ValueKey('tennis-scoreboard-panel'),

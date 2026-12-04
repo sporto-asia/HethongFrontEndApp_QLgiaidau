@@ -3,6 +3,7 @@ import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_match_details_sheet.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_side_avatars.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_viewer_header.dart';
 
 /// Doubles when either side has two athletes (roster or players list).
 bool isDoublesMatch(MatchModel match) =>
@@ -83,5 +84,49 @@ LiveAvatarData _athleteAvatar(
     userId: userId,
     elo: info?.eloPoints,
     tierName: info?.tierName,
+  );
+}
+
+/// Builds up to 2 player rows (or 1 named-team/undetermined row) for one side
+/// of [LiveViewerHeader].
+LiveViewerSideData buildLiveViewerSide(
+  MatchModel match,
+  int side, {
+  required String undetermined,
+}) {
+  final players = matchSidePlayers(match, side);
+  final display = resolveParticipantDisplay(
+    teamName: matchSideTeamName(match, side),
+    players: players,
+    teamOnly: isFootballMatch(match),
+  );
+  if (display.isTeam) {
+    final label = matchSideLabel(match, side);
+    final teamAvatars = matchSideAvatars(match, side);
+    final firstAvatar = teamAvatars.isNotEmpty ? teamAvatars.first : null;
+    return LiveViewerSideData(
+      players: [
+        LiveAvatarData(
+          name: label.isEmpty ? undetermined : label,
+          url: firstAvatar?.url,
+          userId: firstAvatar?.userId,
+          elo: firstAvatar?.elo,
+          tierName: firstAvatar?.tierName,
+        ),
+      ],
+    );
+  }
+  if (players.isNotEmpty) {
+    final infos = side == 1 ? match.team1MemberInfos : match.team2MemberInfos;
+    return LiveViewerSideData(
+      players: [
+        for (final p in players.take(LiveSideAvatars.maxShown))
+          _athleteAvatar(p, infos),
+      ],
+    );
+  }
+  final label = matchSideLabel(match, side);
+  return LiveViewerSideData(
+    players: [LiveAvatarData(name: label.isEmpty ? undetermined : label)],
   );
 }
