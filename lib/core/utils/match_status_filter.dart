@@ -1,3 +1,4 @@
+import 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart';
 import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 
@@ -32,19 +33,25 @@ enum MatchStatusFilter {
     all => true,
   };
 
-  /// Lọc bổ sung theo trạng thái livestream/camera/recording khi dữ liệu
-  /// `GET /livestream/tournaments/{id}/matches` khả dụng. Nếu [livestreams] là
-  /// `null` (API lỗi hoặc không có quyền cho guest), fallback về [accepts].
+  /// Lọc bổ sung cho feed trang chủ:
+  /// - `scheduled` ("Sắp diễn ra"): chỉ nhận trận đang chờ bắt đầu và đã được
+  ///   thêm vào sân ([hasAssignedCourt]), khớp với tab Sắp diễn ra của bảng
+  ///   trọng tài; sau đó feed sắp xếp ưu tiên `PRIMARY` → `PREPARED` → sân khác.
+  /// - `completed` ("Đã kết thúc"): yêu cầu `hasRecording == true` khi dữ liệu
+  ///   livestream khả dụng; nếu [livestreams] là `null`, fallback về [accepts].
   bool acceptsWithLivestream(
     MatchModel match,
     Map<String, MatchLivestreamSummary>? livestreams,
   ) {
     if (!accepts(match)) return false;
+    if (this == MatchStatusFilter.scheduled) {
+      return hasAssignedCourt(match);
+    }
     if (livestreams == null) return true;
     final summary = livestreams[match.id];
     return switch (this) {
       live => true,
-      scheduled => summary?.hasCamera == true,
+      scheduled => hasAssignedCourt(match),
       completed => summary?.hasRecording == true,
       all => true,
     };

@@ -20,7 +20,6 @@ import 'package:app_quanly_giaidau/core/widgets/status_segment.dart';
 import 'package:app_quanly_giaidau/core/widgets/floating_bottom_nav.dart';
 import 'package:app_quanly_giaidau/core/widgets/sport_choice_tile.dart';
 import 'package:app_quanly_giaidau/core/widgets/app_menu_sheet.dart';
-import 'package:app_quanly_giaidau/features/rankings/screens/leaderboard_screen.dart';
 import 'package:app_quanly_giaidau/features/social/screens/social_list_view.dart';
 
 import 'package:app_quanly_giaidau/data/models/home_projection.dart';
@@ -30,7 +29,9 @@ import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/features/home/widgets/global_search_screen.dart';
 import 'package:app_quanly_giaidau/features/home/widgets/tournament_section_list.dart';
 import 'package:app_quanly_giaidau/core/utils/match_status_filter.dart';
+import 'package:app_quanly_giaidau/core/utils/tournament_location_formatter.dart';
 import 'package:app_quanly_giaidau/providers/home_match_feed_provider.dart';
+import 'package:app_quanly_giaidau/providers/my_tournament_workspace_provider.dart';
 import 'package:app_quanly_giaidau/core/widgets/skeleton/home_skeletons.dart';
 
 // ═══════════════════════════════════════════════════════
@@ -108,19 +109,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return switch (_currentIndex) {
       0 => _exploreSport,
       1 => _tournamentSport,
-      4 => _rankingsSport == 'all' ? 'pickleball' : _rankingsSport,
+      4 => _rankingsSport,
       _ => 'all',
     };
   }
 
   void _setActiveSportFilter(String key) {
     setState(() {
+      if (_currentIndex == 4) {
+        _rankingsSport = key;
+        return;
+      }
       _hasAutoSwitchedLiveTab = false;
       _userManuallySelectedLiveTab = false;
       _exploreStatus = 'scheduled';
       _exploreSport = key;
       _tournamentSport = key;
-      _rankingsSport = key == 'all' ? 'pickleball' : key;
       if (_currentIndex != 1) {
         ++_tournamentRequestVersion;
         _serverTournamentsList.clear();
@@ -314,14 +318,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (_currentIndex == index) return;
     HapticFeedback.selectionClick();
     setState(() {
-      if (index == 4) {
-        final currentSport = _activeSportFilter;
-        if (currentSport != 'all') {
-          _rankingsSport = currentSport;
-        } else if (_rankingsSport == 'all') {
-          _rankingsSport = 'pickleball';
-        }
-      }
       _currentIndex = index;
     });
     if (index == 1 && _serverTournamentsList.isEmpty) {
@@ -445,11 +441,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                             color: context.colors.bgSurface,
                                             elevation: 8,
                                             itemBuilder: (context) => [
-                                              if (_currentIndex != 4)
-                                                _buildPopupMenuItem(
-                                                  l10n.filterAll,
-                                                  'all',
-                                                ),
+                                              _buildPopupMenuItem(
+                                                l10n.filterAll,
+                                                'all',
+                                              ),
                                               ..._activeSportFilterItems(l10n)
                                                   .where(
                                                     (item) => item.$1 != 'all',
@@ -531,7 +526,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                                   : _currentIndex == 3
                                                   ? 'Khám phá'
                                                   : _currentIndex == 4
-                                                  ? l10n.homeRankingsTab
+                                                  ? l10n.navControl
                                                   : l10n.sporto,
                                               style: TextStyle(
                                                 color: Colors.white,
@@ -656,13 +651,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       case 4:
       default:
         return KeyedSubtree(
-          key: const ValueKey('ranking'),
-          child: LeaderboardScreen(
-            selectedSport: _rankingsSport,
-            searchQuery: _searchQueries[4] ?? '',
-            provinceCode: null,
-            isFilterExpanded: false,
-          ),
+          key: const ValueKey('control'),
+          child: _buildControlTab(),
         );
     }
   }
@@ -685,6 +675,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             color: AppTheme.primary,
             child: tournamentsAsync.when(
               data: (tournamentsList) {
+                final isAuthenticated = ref.watch(authProvider).isAuthenticated;
+
                 final allTournaments = tournamentsList.where((t) {
                   final s = t.status.toUpperCase();
                   if ([
@@ -734,7 +726,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     SliverToBoxAdapter(
                       child: SizedBox(height: _pinnedHeaderHeight),
                     ),
-                    if (!ref.watch(authProvider).isAuthenticated)
+                    if (!isAuthenticated)
                       SliverToBoxAdapter(
                         child: _buildGuestLoginNoticeBanner(l10n),
                       ),
@@ -1125,19 +1117,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 _carouselCurrentPage = index;
               });
             },
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: FeaturedTournamentBannerCard(
-                  tournament: HomeFeaturedTournament.fromTournament(
-                    items[i],
-                    registrationStatus: registrationStatusById[items[i].id],
+            itemBuilder: (context, i) {
+              final tournament = items[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: FeaturedTournamentBannerCard(
+                    tournament: HomeFeaturedTournament.fromTournament(
+                      tournament,
+                      registrationStatus:
+                          registrationStatusById[tournament.id],
+                    ),
+                    onTap: () => context.push("/intro/${tournament.id}"),
                   ),
-                  onTap: () => context.push("/intro/${items[i].id}"),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ],
@@ -1170,6 +1166,91 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       viewportWidth: size.width,
     );
     return cardHeight < bannerHeight ? cardHeight : bannerHeight;
+  }
+
+  String _formatWorkspaceDates(Tournament t) {
+    final start = t.startDate ?? t.createdAt;
+    final end = t.endDate;
+    String fmtFull(DateTime d) =>
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    String fmtDayMonth(DateTime d) =>
+        '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+
+    if (end == null ||
+        (start.year == end.year &&
+            start.month == end.month &&
+            start.day == end.day)) {
+      return fmtFull(start);
+    }
+    if (start.year == end.year) {
+      return '${fmtDayMonth(start)} - ${fmtFull(end)}';
+    }
+    return '${fmtFull(start)} - ${fmtFull(end)}';
+  }
+
+  Widget _buildWorkspaceCardFooter(
+    Tournament t,
+    AppColorsExtension colors,
+  ) {
+    final dateText = _formatWorkspaceDates(t);
+    final locationText = TournamentLocationFormatter.tournamentFullLocation(t);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.calendar_today_rounded,
+                size: 13,
+                color: colors.textSecondary,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  dateText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (locationText.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: colors.textMuted,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    locationText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: colors.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _buildEmpty() {
@@ -1213,6 +1294,371 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   // ═══════════════════════════════════════════════════════
   //  TAB 1: GIẢI ĐẤU (Tournaments) — Server-Side Cursor Stream (Load More)
   // ═══════════════════════════════════════════════════════
+  Widget _buildControlTab() {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
+    final isAuthenticated = ref.watch(authProvider).isAuthenticated;
+
+    if (!isAuthenticated) {
+      return CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(child: SizedBox(height: _pinnedHeaderHeight)),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.dashboard_customize_outlined,
+                    size: 52,
+                    color: colors.textMuted,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.homeLoginForStats,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: () => context.push('/login'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(l10n.profileLoginButton),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final workspaceAsync = ref.watch(myTournamentWorkspaceProvider);
+    final fallbackTournaments =
+        ref.watch(tournamentsProvider).asData?.value ?? const <Tournament>[];
+    final query = (_searchQueries[4] ?? '').trim().toLowerCase();
+    final selSport = _rankingsSport
+        .toLowerCase()
+        .replaceAll('_', '')
+        .replaceAll(' ', '');
+
+    return RefreshIndicator(
+      color: AppTheme.primary,
+      onRefresh: () =>
+          ref.read(myTournamentWorkspaceProvider.notifier).refresh(),
+      child: workspaceAsync.when(
+        data: (workspace) {
+          final items = collectManagedTournamentCards(
+            workspace,
+            fallbackTournaments: fallbackTournaments,
+          ).where((item) {
+            final t = item.tournament;
+            final tSport = t.sport
+                .toLowerCase()
+                .replaceAll('_', '')
+                .replaceAll(' ', '');
+            final sportMatch =
+                selSport == 'all' ||
+                tSport == selSport ||
+                tSport.contains(selSport) ||
+                selSport.contains(tSport);
+            final queryMatch =
+                query.isEmpty || t.name.toLowerCase().contains(query);
+            return sportMatch && queryMatch;
+          }).toList();
+
+          return CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
+              SliverToBoxAdapter(child: SizedBox(height: _pinnedHeaderHeight)),
+              if (items.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 28,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.bgCard,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                            color: colors.border.withValues(alpha: 0.8),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 18,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 76,
+                              height: 76,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    AppTheme.primary.withValues(alpha: 0.18),
+                                    AppTheme.primary.withValues(alpha: 0.06),
+                                  ],
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.emoji_events_rounded,
+                                size: 38,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              l10n.homeNoTournaments,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Các giải đấu bạn tổ chức hoặc được mời làm trọng tài sẽ hiển thị tại đây.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.45,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              alignment: WrapAlignment.center,
+                              children: [
+                                if (_rankingsSport != 'all')
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _setActiveSportFilter('all'),
+                                    icon: const Icon(
+                                      Icons.apps_rounded,
+                                      size: 18,
+                                    ),
+                                    label: Text(l10n.filterAll),
+                                  ),
+                                ElevatedButton.icon(
+                                  onPressed: () =>
+                                      context.push('/tournaments/create'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.primary,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.add_rounded, size: 20),
+                                  label: const Text(
+                                    'Tạo giải nhanh',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ),
+                                if (workspace.pendingInviteCount > 0)
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        context.push('/referee/invites'),
+                                    icon: const Icon(
+                                      Icons.sports_outlined,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      '${l10n.menuRefereeDesk} (${workspace.pendingInviteCount})',
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else ...[
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppTheme.primary.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primary.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.tune_rounded,
+                              size: 18,
+                              color: AppTheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Điều khiển giải đấu',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Nơi Ban tổ chức và Trọng tài quản lý giải, xếp lịch và chấm điểm trực tiếp.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.4,
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(0, 6, 0, 100),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate((context, i) {
+                      final item = items[i];
+                      final t = item.tournament;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: FeaturedTournamentBannerCard(
+                          tournament: HomeFeaturedTournament.fromTournament(t),
+                          height: _bannerSlotHeight(context),
+                          footer: _buildWorkspaceCardFooter(t, colors),
+                          onTap: () {
+                            if (item.isOrganizer) {
+                              context.push(
+                                '/organizer/tournaments/${t.id}/manage',
+                              );
+                            } else if (item.isReferee) {
+                              context.push('/tournaments/${t.id}/referee-desk');
+                            } else {
+                              context.push('/intro/${t.id}');
+                            }
+                          },
+                          onRefereeDeskTap: item.isReferee
+                              ? () => context.push(
+                                  '/tournaments/${t.id}/referee-desk',
+                                )
+                              : null,
+                        ),
+                      );
+                    }, childCount: items.length),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+        loading: () => CustomScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(child: SizedBox(height: _pinnedHeaderHeight)),
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    const TournamentBannerCardSkeleton(),
+                ],
+              ),
+            ),
+          ],
+        ),
+        error: (e, _) => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            SliverToBoxAdapter(child: SizedBox(height: _pinnedHeaderHeight)),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.error_outline_rounded,
+                      size: 44,
+                      color: colors.error,
+                    ),
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: () =>
+                          ref.invalidate(myTournamentWorkspaceProvider),
+                      child: Text(l10n.infoRetry),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildTournamentsTab() {
     final l10n = AppLocalizations.of(context)!;
     final currentList = _serverTournamentsList;

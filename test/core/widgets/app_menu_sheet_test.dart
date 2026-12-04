@@ -1,9 +1,11 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/widgets/app_menu_sheet.dart';
 import 'package:app_quanly_giaidau/core/widgets/floating_bottom_nav.dart';
+import 'package:app_quanly_giaidau/domain/entities/tournament_workspace.dart';
 import 'package:app_quanly_giaidau/domain/entities/user.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/auth_provider.dart';
+import 'package:app_quanly_giaidau/providers/my_tournament_workspace_provider.dart';
 import 'package:app_quanly_giaidau/providers/user_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +19,15 @@ class _TestAuthNotifier extends AuthNotifier {
 
   @override
   AuthState build() => initialState;
+}
+
+class _TestWorkspaceNotifier extends MyTournamentWorkspaceNotifier {
+  _TestWorkspaceNotifier(this.initialWorkspace);
+
+  final TournamentWorkspace initialWorkspace;
+
+  @override
+  Future<TournamentWorkspace> build() async => initialWorkspace;
 }
 
 GoRouter _testRouter() => GoRouter(
@@ -41,6 +52,22 @@ GoRouter _testRouter() => GoRouter(
       path: '/profile',
       builder: (_, _) => const Scaffold(body: Text('profile destination')),
     ),
+    GoRoute(
+      path: '/tournaments/:id/referee-desk',
+      builder: (_, state) => Scaffold(
+        body: Text('referee-desk:${state.pathParameters['id']}'),
+      ),
+    ),
+    GoRoute(
+      path: '/organizer/tournaments/:id/ops',
+      builder: (_, state) => Scaffold(
+        body: Text('organizer-ops:${state.pathParameters['id']}'),
+      ),
+    ),
+    GoRoute(
+      path: '/rankings',
+      builder: (_, _) => const Scaffold(body: Text('rankings destination')),
+    ),
   ],
 );
 
@@ -52,6 +79,7 @@ Widget _testApp({
   UserProfile? profile,
   bool profileFails = false,
   bool darkTheme = false,
+  TournamentWorkspace? workspace,
 }) {
   return ProviderScope(
     overrides: [
@@ -60,6 +88,10 @@ Widget _testApp({
         if (profileFails) throw StateError('profile unavailable');
         return profile ?? const UserProfile(id: 'user-1', fullName: 'Alex');
       }),
+      if (workspace != null)
+        myTournamentWorkspaceProvider.overrideWith(
+          () => _TestWorkspaceNotifier(workspace),
+        ),
     ],
     child: MaterialApp.router(
       routerConfig: router,
@@ -140,6 +172,10 @@ void main() {
     expect(find.text(l10n.menuMessages), findsOneWidget);
     expect(find.bySemanticsLabel(l10n.menuMessages), findsOneWidget);
     expect(find.text(l10n.settingsNotifications), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-menu-/series')), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-menu-/club-invites')), findsOneWidget);
+    expect(find.text(l10n.menuSeries), findsOneWidget);
+    expect(find.text(l10n.menuClubInvites), findsOneWidget);
 
     await tester.tap(find.text(l10n.menuMessages));
     await tester.pumpAndSettle();
@@ -384,7 +420,86 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
     expect(find.text('Tourneys'), findsOneWidget);
-    expect(find.text('Rankings'), findsOneWidget);
+    expect(find.text('Control'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
+
+  testWidgets('member menu renders 2-column action grid', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final router = _testRouter();
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      _testApp(
+        router: router,
+        authState: const AuthState(
+          status: AuthStatus.authenticated,
+          role: UserRole.viewer,
+        ),
+        reduceMotion: true,
+        workspace: TournamentWorkspace.empty,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final context = tester.element(find.text('home page'));
+    final l10n = AppLocalizations.of(context)!;
+    await tester.tap(find.text(l10n.navProfile).first);
+    await tester.pumpAndSettle();
+
+    final socialRect = tester.getRect(
+      find.byKey(const ValueKey('app-menu-/home?tab=3')),
+    );
+    final chatRect = tester.getRect(find.byKey(const ValueKey('app-menu-/chat')));
+    final notifRect = tester.getRect(
+      find.byKey(const ValueKey('app-menu-/notifications')),
+    );
+
+    expect(socialRect.top, closeTo(chatRect.top, 1));
+    expect(chatRect.left, greaterThan(socialRect.right));
+    expect(notifRect.top, greaterThan(socialRect.bottom));
+  });
+
+  testWidgets(
+    'AppMenuSheet hides dashboard/managed sections and navigates to rankings',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = _testRouter();
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _testApp(
+          router: router,
+          authState: const AuthState(
+            status: AuthStatus.authenticated,
+            role: UserRole.viewer,
+          ),
+          reduceMotion: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final context = tester.element(find.text('home page'));
+      final l10n = AppLocalizations.of(context)!;
+      await tester.tap(find.text(l10n.navProfile).first);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('app-menu-/dashboard')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('app-menu-managed-tournaments')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('app-menu-/rankings')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('app-menu-/rankings')));
+      await tester.pumpAndSettle();
+      expect(find.text('rankings destination'), findsOneWidget);
+    },
+  );
 }

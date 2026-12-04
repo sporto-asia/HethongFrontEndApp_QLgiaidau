@@ -16,6 +16,7 @@ class MatchSocketService {
   final _tournamentRooms = SocketRoomRefCounter();
   final _clubSessionRooms = SocketRoomRefCounter();
   final _clubCommunityRooms = SocketRoomRefCounter();
+  final _publicTopicRooms = SocketRoomRefCounter();
   final TokenManager? _tokenManager;
   Future<void>? _connectionInFlight;
   int _connectionGeneration = 0;
@@ -42,6 +43,8 @@ class MatchSocketService {
       StreamController<Map<String, dynamic>>.broadcast();
   final _overlayVisibilityController =
       StreamController<Map<String, dynamic>>.broadcast();
+  final _matchesLiveChangedController =
+      StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<Map<String, dynamic>> get onScoreUpdate =>
       _scoreUpdateController.stream;
@@ -62,6 +65,9 @@ class MatchSocketService {
 
   Stream<Map<String, dynamic>> get onOverlayVisibility =>
       _overlayVisibilityController.stream;
+
+  Stream<Map<String, dynamic>> get onMatchesLiveChanged =>
+      _matchesLiveChangedController.stream;
 
   /// An toàn parse socket payload: accept Map hoặc JSON string.
   /// Log warning nếu format lạ, không throw.
@@ -243,6 +249,13 @@ class MatchSocketService {
           _overlayVisibilityController.add(parsed);
         }
       });
+      _socket!.on('matches:live-changed', (data) {
+        _log.info('Socket matches:live-changed received');
+        final parsed = _parsePayload(data);
+        if (parsed != null) {
+          _matchesLiveChangedController.add(parsed);
+        }
+      });
 
       _socket!.onDisconnect((_) => _log.info('Match Socket disconnected'));
       _socket!.onError(
@@ -323,6 +336,24 @@ class MatchSocketService {
     _releaseIdleConnection();
   }
 
+  void joinPublicTopic(String topic) {
+    final normalized = topic.trim();
+    if (normalized.isEmpty) return;
+    _publicTopicRooms.retain(normalized);
+    if (_socket?.connected == true) {
+      _socket!.emit('joinPublicTopic', {'topic': normalized});
+    }
+  }
+
+  void leavePublicTopic(String topic) {
+    final normalized = topic.trim();
+    if (normalized.isEmpty) return;
+    if (_publicTopicRooms.release(normalized) && _socket?.connected == true) {
+      _socket!.emit('leavePublicTopic', {'topic': normalized});
+    }
+    _releaseIdleConnection();
+  }
+
   void disconnect() {
     _connectionGeneration++;
     _connectionInFlight = null;
@@ -335,6 +366,7 @@ class MatchSocketService {
     _tournamentRooms.clear();
     _clubSessionRooms.clear();
     _clubCommunityRooms.clear();
+    _publicTopicRooms.clear();
   }
 
   /// Ngắt socket khi không còn phòng nào được giữ.
@@ -348,7 +380,8 @@ class MatchSocketService {
     if (!_matchRooms.isEmpty ||
         !_tournamentRooms.isEmpty ||
         !_clubSessionRooms.isEmpty ||
-        !_clubCommunityRooms.isEmpty) {
+        !_clubCommunityRooms.isEmpty ||
+        !_publicTopicRooms.isEmpty) {
       return;
     }
     disconnect();
@@ -368,6 +401,9 @@ class MatchSocketService {
     }
     for (final communityId in _clubCommunityRooms.ids) {
       socket!.emit('joinClubCommunity', communityId);
+    }
+    for (final topic in _publicTopicRooms.ids) {
+      socket!.emit('joinPublicTopic', {'topic': topic});
     }
   }
 }

@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
+import 'package:app_quanly_giaidau/core/di/socket_providers.dart';
+import 'package:app_quanly_giaidau/core/services/match_socket_service.dart';
 import 'package:app_quanly_giaidau/providers/match_recording_catalog_provider.dart';
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/core/utils/cursor_pagination.dart';
 import 'package:app_quanly_giaidau/core/utils/match_status_filter.dart';
 import 'package:app_quanly_giaidau/core/utils/match_visibility.dart';
+import 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart';
 import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -122,6 +125,7 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
   static const _idleTicksBeforeRefresh = 4;
   static const _refreshGate = Duration(milliseconds: 1500);
   static const _keepAfterLastListener = Duration(seconds: 60);
+  static const _publicMatchesLiveTopic = 'matches-live';
 
   final HomeMatchFeedQuery query;
 
@@ -132,23 +136,29 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
   var _started = false;
   var _idleTicks = 0;
   var _gated = false;
+  var _joinedPublicTopic = false;
+  MatchSocketService? _socket;
   Timer? _startTimer;
   Timer? _tickTimer;
   Timer? _gateTimer;
   Timer? _dropTimer;
+  StreamSubscription<Map<String, dynamic>>? _liveChangedSub;
 
   @override
   HomeMatchFeedState build() {
     final link = ref.keepAlive();
+    _socket = ref.read(matchSocketServiceProvider);
     ref.onCancel(() {
       _startTimer?.cancel();
       _startTimer = null;
       _tickTimer?.cancel();
+      _unsubscribePublicLiveTopic();
       _dropTimer = Timer(_keepAfterLastListener, link.close);
     });
     ref.onResume(() {
       _dropTimer?.cancel();
       _startTicking();
+      if (query.tournamentIds.isNotEmpty) _subscribePublicLiveTopic();
       if (!_started) _scheduleStart();
     });
     ref.onDispose(() {
@@ -156,15 +166,64 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
       _tickTimer?.cancel();
       _gateTimer?.cancel();
       _dropTimer?.cancel();
+      _unsubscribePublicLiveTopic();
     });
 
     final hasTournaments = query.tournamentIds.isNotEmpty;
     _startTicking();
-    if (hasTournaments) _scheduleStart();
+    if (hasTournaments) {
+      _subscribePublicLiveTopic();
+      _scheduleStart();
+    }
     return HomeMatchFeedState(
       total: query.tournamentIds.length,
       isScanning: hasTournaments,
     );
+  }
+
+  void _subscribePublicLiveTopic() {
+    final socket = _socket;
+    if (socket == null) return;
+    if (!_joinedPublicTopic) {
+      _joinedPublicTopic = true;
+      socket.joinPublicTopic(_publicMatchesLiveTopic);
+      unawaited(socket.connect(null, joinMatch: false));
+    }
+    _liveChangedSub ??= socket.onMatchesLiveChanged.listen(
+      _onMatchesLiveChanged,
+    );
+  }
+
+  void _unsubscribePublicLiveTopic() {
+    _liveChangedSub?.cancel();
+    _liveChangedSub = null;
+    if (_joinedPublicTopic) {
+      _joinedPublicTopic = false;
+      _socket?.leavePublicTopic(_publicMatchesLiveTopic);
+    }
+  }
+
+  void _onMatchesLiveChanged(Map<String, dynamic> payload) {
+    if (!ref.mounted) return;
+    final tournamentId = payload['tournamentId']?.toString().trim() ?? '';
+    if (tournamentId.isEmpty || !query.tournamentIds.contains(tournamentId)) {
+      return;
+    }
+    if (!state.opened.contains(tournamentId)) {
+      final action = payload['action']?.toString().trim().toUpperCase();
+      final shouldOpen =
+          (query.status == MatchStatusFilter.live && action == 'STARTED') ||
+          (query.status == MatchStatusFilter.completed && action == 'FINISHED');
+      if (!shouldOpen) return;
+      state = state.copyWith(
+        opened: [...state.opened, tournamentId],
+        pages: {
+          ...state.pages,
+          tournamentId: const FeedPage(FeedPageStatus.loading),
+        },
+      );
+    }
+    unawaited(_load(tournamentId));
   }
 
   void _startTicking() {
@@ -214,7 +273,8 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
     }
     if (!ref.mounted) return;
 
-    if (!state.hasVisible && state.hasMore) {
+    if ((query.status == MatchStatusFilter.scheduled || !state.hasVisible) &&
+        state.hasMore) {
       await loadMore();
       return;
     }
@@ -299,6 +359,7 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
     final livestreams = await _tryLoadLivestreams(id);
     final page = await fetchCursorPageWhere<MatchModel>(
       startCursor: null,
+      maxExtraPages: filter == MatchStatusFilter.scheduled ? 10 : 5,
       accept: (match) =>
           isRenderablePublicMatch(match) &&
           filter.acceptsWithLivestream(match, livestreams),
@@ -307,17 +368,22 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
           tournamentId: id,
           status: filter.toServerParam(),
           cursor: cursor,
-          limit: _firstPageSize,
+          // Khi sắp diễn ra chỉ lấy trận đã thêm vào sân, lấy lô lớn hơn để
+          // tránh bị trang đầu toàn trận chưa gán sân che mất.
+          limit: filter == MatchStatusFilter.scheduled ? 50 : _firstPageSize,
           trigger: 'home_feed',
         );
         return (items: result.matches, nextCursor: result.nextCursor);
       },
     );
-    return page.items.isEmpty
+    final items = filter == MatchStatusFilter.scheduled
+        ? ([...page.items]..sort(compareUpcomingRefereeMatches))
+        : page.items;
+    return items.isEmpty
         ? const FeedPage(FeedPageStatus.empty)
         : FeedPage(
             FeedPageStatus.ready,
-            items: page.items,
+            items: items,
             nextCursor: page.nextCursor,
             livestreams: livestreams,
           );

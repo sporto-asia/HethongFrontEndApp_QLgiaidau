@@ -19,12 +19,14 @@ const double _logoSize = 42;
 class TournamentCardWithBanner extends ConsumerStatefulWidget {
   final Tournament tournament;
   final VoidCallback onTap;
+  final VoidCallback? onRefereeDeskTap;
   final EdgeInsetsGeometry? margin;
 
   const TournamentCardWithBanner({
     super.key,
     required this.tournament,
     required this.onTap,
+    this.onRefereeDeskTap,
     this.margin,
   });
 
@@ -337,6 +339,56 @@ class _TournamentCardWithBannerState
                             statusKey: widget.tournament.status,
                           ),
                         ),
+                        if (widget.onRefereeDeskTap != null)
+                          Positioned(
+                            right: 12,
+                            bottom: 12,
+                            child: Semantics(
+                              button: true,
+                              label: l10n.menuRefereeDesk,
+                              child: Material(
+                                key: ValueKey(
+                                  'tournament-card-referee-desk-${widget.tournament.id}',
+                                ),
+                                color: Colors.transparent,
+                                elevation: 6,
+                                shadowColor: Colors.black.withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(16),
+                                clipBehavior: Clip.antiAlias,
+                                child: Ink(
+                                  width: 54,
+                                  height: 54,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFF10B981),
+                                        Color(0xFF059669),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: InkWell(
+                                    onTap: widget.onRefereeDeskTap,
+                                    child: const Center(
+                                      child: Icon(
+                                        Icons.sports,
+                                        color: Colors.white,
+                                        size: 30,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),

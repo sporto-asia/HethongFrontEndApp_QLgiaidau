@@ -494,22 +494,48 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
                           )
-                        : RankAvatar(
-                            imageUrl: profile.avatarUrl,
-                            name:
-                                (profile.fullName != null &&
-                                    profile.fullName!.isNotEmpty)
-                                ? profile.fullName!
-                                : 'SportO',
-                            elo: bestRanking?.eloPoints ?? 0,
-                            tierName: bestRanking?.tierName,
-                            matchesPlayed: bestRanking?.matchesPlayed ?? 0,
-                            size: 96,
-                            ringWidth: 3,
+                        : Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              RankAvatar(
+                                imageUrl: profile.avatarUrl,
+                                name:
+                                    (profile.fullName != null &&
+                                        profile.fullName!.isNotEmpty)
+                                    ? profile.fullName!
+                                    : 'SportO',
+                                elo: bestRanking?.eloPoints ?? 0,
+                                tierName: bestRanking?.tierName,
+                                matchesPlayed: bestRanking?.matchesPlayed ?? 0,
+                                size: 96,
+                                ringWidth: 3,
+                              ),
+                              Positioned(
+                                right: -2,
+                                bottom: -2,
+                                child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: LavishColors.accent,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: c.surface,
+                                      width: 2.5,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 15,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
@@ -518,10 +544,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       Flexible(
                         child: Text(
                           profile.fullName ?? l10n.profLvUser,
-                          maxLines: 1,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 20,
+                            fontSize: 22,
                             fontWeight: FontWeight.w800,
                             color: c.text,
                           ),
@@ -532,23 +559,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                         const SizedBox(width: 6),
                         const Icon(
                           Icons.verified_rounded,
-                          size: 18,
+                          size: 20,
                           color: LavishColors.accent,
                         ),
                       ],
                     ],
                   ),
                 ),
-                // Phone-only accounts have no email handle to show.
-                if ((profile.email ?? '').contains('@'))
-                  Text(
-                    '@${profile.email!.split('@').first}',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: c.muted,
-                    ),
-                  ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -570,30 +587,89 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                 ),
                 if (metaParts.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       metaParts.join(' · '),
-                      maxLines: 1,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: c.muted),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: c.text.withValues(alpha: 0.78),
+                      ),
                     ),
                   ),
                 if (profile.bio != null && profile.bio!.trim().isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                     child: Text(
                       profile.bio!.trim(),
                       textAlign: TextAlign.center,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.4,
-                        color: c.muted,
+                        fontSize: 14,
+                        height: 1.45,
+                        color: c.text.withValues(alpha: 0.8),
                       ),
                     ),
                   ),
-                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/profile/edit'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            foregroundColor: c.text,
+                            side: BorderSide(color: c.line),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.edit_outlined, size: 19),
+                          label: Text(
+                            l10n.settingsEditProfile,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/profile/settings'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            foregroundColor: c.text,
+                            side: BorderSide(color: c.line),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.settings_outlined, size: 19),
+                          label: Text(
+                            l10n.profLvSettings,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 _retryOnTap(
                   enabled: statsFailed,
                   onTap: () {
@@ -644,7 +720,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
               labelPadding: const EdgeInsets.symmetric(horizontal: 2),
               dividerColor: c.line,
               labelStyle: const TextStyle(
-                fontSize: 11.5,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w800,
               ),
               tabs: [
@@ -680,9 +756,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   }) => enabled ? InkWell(onTap: onTap, child: child) : child;
 
   Tab _tab(IconData icon, String label) => Tab(
-    height: 56,
-    icon: Icon(icon, size: 20),
-    iconMargin: const EdgeInsets.only(bottom: 2),
+    height: 62,
+    icon: Icon(icon, size: 22),
+    iconMargin: const EdgeInsets.only(bottom: 3),
     // Co chữ vừa tab (320dp, chữ lớn) thay vì cắt bằng ellipsis.
     child: FittedBox(
       fit: BoxFit.scaleDown,
@@ -694,9 +770,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
     onPressed: onTap,
     style: TextButton.styleFrom(
       minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       foregroundColor: LavishColors.accent,
-      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
     ),
     child: Text(label),
   );
@@ -963,7 +1039,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
       trailing: [
         LavishButton(
           label: l10n.profLvAccept,
-          dense: true,
           busy: busy,
           onPressed: () => _runFriendAction(
             item.friendshipId,
@@ -972,7 +1047,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         ),
         LavishButton(
           label: l10n.profLvReject,
-          dense: true,
           kind: LavishButtonKind.outline,
           onPressed: busy
               ? null
@@ -994,7 +1068,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
       trailing: [
         LavishButton(
           label: l10n.profLvCancel,
-          dense: true,
           kind: LavishButtonKind.outline,
           busy: _busyFriendships.contains(item.friendshipId),
           onPressed: () => _runFriendAction(

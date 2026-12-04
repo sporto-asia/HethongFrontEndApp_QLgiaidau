@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
+import 'package:app_quanly_giaidau/core/utils/status_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/tournament_location_formatter.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
@@ -14,6 +15,7 @@ import 'package:app_quanly_giaidau/core/widgets/tournament_avatar.dart';
 import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/cursor_pagination.dart';
 import 'package:app_quanly_giaidau/core/utils/match_status_filter.dart';
+import 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart';
 import 'package:app_quanly_giaidau/core/widgets/skeleton/home_skeletons.dart';
 import 'package:app_quanly_giaidau/providers/auth_provider.dart';
 import 'package:app_quanly_giaidau/providers/home_match_feed_provider.dart';
@@ -102,6 +104,7 @@ class _LiveTournamentWithMatchesCardState
       final filter = widget.filter;
       final page = await fetchCursorPageWhere<MatchModel>(
         startCursor: _pageCursors[pageIndex],
+        maxExtraPages: filter == MatchStatusFilter.scheduled ? 10 : 5,
         accept: (match) =>
             isRenderablePublicMatch(match) &&
             filter.acceptsWithLivestream(match, widget.initialPage.livestreams),
@@ -110,7 +113,7 @@ class _LiveTournamentWithMatchesCardState
             tournamentId: widget.tournament.id,
             status: filter.toServerParam(),
             cursor: cursor,
-            limit: 4,
+            limit: filter == MatchStatusFilter.scheduled ? 50 : 4,
             trigger: 'home_tournament_card',
           );
           return (items: result.matches, nextCursor: result.nextCursor);
@@ -124,7 +127,9 @@ class _LiveTournamentWithMatchesCardState
           _pageCursors.remove(pageIndex);
           return;
         }
-        _pageMatches[pageIndex] = page.items;
+        _pageMatches[pageIndex] = filter == MatchStatusFilter.scheduled
+            ? ([...page.items]..sort(compareUpcomingRefereeMatches))
+            : page.items;
         _currentPageIndex = pageIndex;
         final nextCursor = page.nextCursor;
         if (nextCursor != null) {
@@ -177,7 +182,7 @@ class _LiveTournamentWithMatchesCardState
                     imageUrl: widget.tournament.logoUrl,
                     tournamentName: widget.tournament.name,
                     sport: widget.tournament.sport,
-                    size: 38,
+                    size: 48,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -187,21 +192,22 @@ class _LiveTournamentWithMatchesCardState
                         Text(
                           widget.tournament.name.toUpperCase(),
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: colors.textPrimary,
                             letterSpacing: 0.2,
+                            height: 1.25,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 1.5),
+                        const SizedBox(height: 2),
                         Text(
                           widget.tournament.isRanked
                               ? (l10n.exploreRankedTournament)
                               : (l10n.exploreFriendlyTournament),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12.5,
                             color: colors.textMuted,
                             fontWeight: FontWeight.w500,
                           ),
@@ -640,7 +646,14 @@ class _LiveTournamentWithMatchesCardState
                     ),
                   ),
                 ),
-                if (isReferee) ...[
+                if (isReferee &&
+                    !match.isCompleted &&
+                    !StatusHelper.isTournamentCompleted(
+                      widget.tournament.status,
+                    ) &&
+                    !StatusHelper.isTournamentCancelled(
+                      widget.tournament.status,
+                    )) ...[
                   const SizedBox(width: 8),
                   _buildRefereeWhistleButton(context, match),
                 ],

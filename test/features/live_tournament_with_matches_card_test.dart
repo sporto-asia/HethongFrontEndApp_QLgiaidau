@@ -510,6 +510,9 @@ MatchModel _match({
     team1Name: 'Team Alpha',
     team2Name: team2Name,
     status: 'scheduled',
+    courtId: 'court-1',
+    courtName: 'Sân 1',
+    operationsSlot: 'PREPARED',
     bracketPosition: const BracketPosition(round: 1, position: 1),
     updatedAt: DateTime.utc(2026, 9, 27),
   );

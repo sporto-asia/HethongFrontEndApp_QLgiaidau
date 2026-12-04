@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
+import 'package:app_quanly_giaidau/core/di/socket_providers.dart';
+import 'package:app_quanly_giaidau/core/services/match_socket_service.dart';
 import 'package:app_quanly_giaidau/core/utils/match_status_filter.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
@@ -84,6 +86,9 @@ MatchModel _match(String tournamentId, String status) => MatchModel(
   team1Name: 'Team Alpha',
   team2Name: 'Team Beta',
   status: status,
+  courtId: status.toLowerCase() == 'scheduled' ? 'court-1' : null,
+  courtName: status.toLowerCase() == 'scheduled' ? 'Sân 1' : null,
+  operationsSlot: status.toLowerCase() == 'scheduled' ? 'PREPARED' : null,
   bracketPosition: const BracketPosition(round: 1, position: 1),
   updatedAt: DateTime.utc(2026, 11, 1),
 );
@@ -109,9 +114,35 @@ HomeMatchFeedQuery _query(
   MatchStatusFilter status = MatchStatusFilter.scheduled,
 ]) => HomeMatchFeedQuery(status: status, tournamentIds: _ids(n));
 
-ProviderContainer _container(_FeedRepository repo) {
+class _FakePublicLiveSocket extends Fake implements MatchSocketService {
+  final joinedTopics = <String>[];
+  final leftTopics = <String>[];
+  final controller = StreamController<Map<String, dynamic>>.broadcast();
+
+  @override
+  Stream<Map<String, dynamic>> get onMatchesLiveChanged => controller.stream;
+
+  @override
+  void joinPublicTopic(String topic) => joinedTopics.add(topic);
+
+  @override
+  void leavePublicTopic(String topic) => leftTopics.add(topic);
+
+  @override
+  Future<void> connect(String? matchId, {bool joinMatch = true}) async {}
+}
+
+ProviderContainer _container(
+  _FeedRepository repo, {
+  MatchSocketService? socket,
+}) {
   final container = ProviderContainer(
-    overrides: [matchRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      matchRepositoryProvider.overrideWithValue(repo),
+      matchSocketServiceProvider.overrideWithValue(
+        socket ?? _FakePublicLiveSocket(),
+      ),
+    ],
   );
   addTearDown(container.dispose);
   return container;
@@ -130,10 +161,11 @@ void _run(
 
 void main() {
   test('opening 20 tournaments asks for the first 6 only, at most 3 at once', () {
-    final repo = _FeedRepository(withMatch: _ids(20).toSet());
+    final repo = _FeedRepository(withMatch: _ids(20).toSet())
+      ..matchStatus = 'live';
     _run((async) {
       final container = _container(repo);
-      final query = _query(20);
+      final query = _query(20, MatchStatusFilter.live);
       container.listen(homeMatchFeedProvider(query), (_, _) {});
       async.elapse(const Duration(seconds: 2));
 
@@ -215,10 +247,11 @@ void main() {
   });
 
   test('two concurrent loadMore calls do not request a tournament twice', () {
-    final repo = _FeedRepository(withMatch: _ids(20).toSet());
+    final repo = _FeedRepository(withMatch: _ids(20).toSet())
+      ..matchStatus = 'live';
     _run((async) {
       final container = _container(repo);
-      final query = _query(20);
+      final query = _query(20, MatchStatusFilter.live);
       container.listen(homeMatchFeedProvider(query), (_, _) {});
       async.elapse(const Duration(seconds: 2));
 
@@ -376,9 +409,78 @@ void main() {
       async.elapse(const Duration(seconds: 2));
 
       final state = container.read(homeMatchFeedProvider(query));
-      expect(repo.calls.length, 6, reason: 'first page + 5 extra pages');
+      expect(repo.calls.length, 11, reason: 'first page + 10 extra pages');
       expect(state.pages['t0']?.status, FeedPageStatus.empty);
       expect(state.visibleIds, isEmpty);
+    });
+  });
+
+  test('matches:live-changed refreshes opened and unopened live tournaments immediately', () {
+    final repo = _FeedRepository(withMatch: {})..matchStatus = 'ongoing';
+    final socket = _FakePublicLiveSocket();
+    _run((async) {
+      final container = _container(repo, socket: socket);
+      // 10 tournaments: batch 1 opens t0..t5, t8 is unopened initially.
+      final query = _query(10, MatchStatusFilter.live);
+      final sub = container.listen(homeMatchFeedProvider(query), (_, _) {});
+      async.elapse(const Duration(seconds: 2));
+
+      expect(socket.joinedTopics, ['matches-live']);
+      expect(container.read(homeMatchFeedProvider(query)).visibleIds, isEmpty);
+
+      // Ignore tournament outside query.
+      socket.controller.add({
+        'matchId': 'm_other',
+        'tournamentId': 'other_t',
+        'action': 'STARTED',
+      });
+      async.elapse(const Duration(milliseconds: 50));
+      expect(repo.calls.contains('other_t'), isFalse);
+
+      // Started match in opened tournament t1 -> reloads immediately.
+      repo.withMatch = {'t1'};
+      socket.controller.add({
+        'matchId': 'm1',
+        'tournamentId': 't1',
+        'action': 'STARTED',
+      });
+      async.elapse(const Duration(milliseconds: 100));
+      expect(
+        container.read(homeMatchFeedProvider(query)).visibleIds,
+        contains('t1'),
+      );
+
+      // Started match in unopened tournament t8 -> opens & loads immediately.
+      repo.withMatch = {'t1', 't8'};
+      socket.controller.add({
+        'matchId': 'm8',
+        'tournamentId': 't8',
+        'action': 'STARTED',
+      });
+      async.elapse(const Duration(milliseconds: 100));
+      expect(
+        container.read(homeMatchFeedProvider(query)).visibleIds,
+        containsAll(['t1', 't8']),
+      );
+
+      sub.close();
+      expect(socket.leftTopics, ['matches-live']);
+    });
+  });
+
+  test('scheduled filter scans all tournaments for court-assigned upcoming matches', () {
+    final repo = _FeedRepository(withMatch: {'t0', 't18'});
+    _run((async) {
+      final container = _container(repo);
+      final query = _query(20, MatchStatusFilter.scheduled);
+      container.listen(homeMatchFeedProvider(query), (_, _) {});
+      async.elapse(const Duration(seconds: 5));
+
+      final state = container.read(homeMatchFeedProvider(query));
+      expect(repo.calls.toSet(), _ids(20).toSet());
+      expect(state.visibleIds, ['t0', 't18']);
+      expect(state.isScanning, isFalse);
+      expect(state.hasMore, isFalse);
     });
   });
 }

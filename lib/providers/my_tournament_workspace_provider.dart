@@ -1,4 +1,6 @@
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
+import 'package:app_quanly_giaidau/core/utils/status_helpers.dart';
+import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament_workspace.dart';
 import 'package:app_quanly_giaidau/providers/auth_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,3 +139,176 @@ final myRefereeInvitesProvider = Provider<AsyncValue<List<TournamentRefereeInvit
   final workspaceAsync = ref.watch(myTournamentWorkspaceProvider);
   return workspaceAsync.whenData((workspace) => workspace.refereeInvites);
 });
+
+class ManagedTournamentEntry {
+  const ManagedTournamentEntry({
+    required this.id,
+    required this.name,
+    required this.status,
+    required this.isReferee,
+    required this.route,
+  });
+
+  final String id;
+  final String name;
+  final String status;
+  final bool isReferee;
+  final String route;
+}
+
+bool _isActiveManagedTournamentStatus(String status) {
+  return !StatusHelper.isTournamentCompleted(status) &&
+      !StatusHelper.isTournamentCancelled(status);
+}
+
+/// Gom các giải đang hoạt động mà người dùng giữ vai trò BTC hoặc Trọng tài.
+List<ManagedTournamentEntry> collectManagedTournaments(
+  TournamentWorkspace? workspace,
+) {
+  if (workspace == null) return const [];
+  final entries = <ManagedTournamentEntry>[];
+  final seenOrganizerIds = <String>{};
+  for (final tournament in [
+    ...workspace.organizedTournaments,
+    ...workspace.coOrganizerTournaments,
+  ]) {
+    if (tournament.id.isEmpty ||
+        !seenOrganizerIds.add(tournament.id) ||
+        !_isActiveManagedTournamentStatus(tournament.status)) {
+      continue;
+    }
+    entries.add(
+      ManagedTournamentEntry(
+        id: tournament.id,
+        name: tournament.name,
+        status: tournament.status,
+        isReferee: false,
+        route: '/organizer/tournaments/${tournament.id}/ops',
+      ),
+    );
+  }
+
+  final seenRefereeIds = <String>{};
+  for (final invite in workspace.refereeTournaments) {
+    if (invite.tournamentId.isEmpty ||
+        !seenRefereeIds.add(invite.tournamentId) ||
+        !_isActiveManagedTournamentStatus(invite.tournamentStatus)) {
+      continue;
+    }
+    entries.add(
+      ManagedTournamentEntry(
+        id: invite.tournamentId,
+        name: invite.tournamentName,
+        status: invite.tournamentStatus,
+        isReferee: true,
+        route: '/tournaments/${invite.tournamentId}/referee-desk',
+      ),
+    );
+  }
+  return entries;
+}
+
+class ManagedTournamentCardItem {
+  const ManagedTournamentCardItem({
+    required this.tournament,
+    required this.isOrganizer,
+    required this.isReferee,
+  });
+
+  final Tournament tournament;
+  final bool isOrganizer;
+  final bool isReferee;
+}
+
+/// Gom các giải đang hoạt động thành danh sách card đầy đủ cho Tab Điều khiển,
+/// gộp vai trò BTC và Trọng tài theo từng giải.
+List<ManagedTournamentCardItem> collectManagedTournamentCards(
+  TournamentWorkspace? workspace, {
+  List<Tournament> fallbackTournaments = const [],
+}) {
+  if (workspace == null) return const [];
+  final fallbackById = <String, Tournament>{
+    for (final t in fallbackTournaments)
+      if (t.id.isNotEmpty) t.id: t,
+  };
+  final byId = <String, _MutableManagedCard>{};
+
+  void addOrganizer(Tournament t) {
+    if (t.id.isEmpty || !_isActiveManagedTournamentStatus(t.status)) return;
+    final existing = byId[t.id];
+    if (existing != null) {
+      existing.isOrganizer = true;
+    } else {
+      byId[t.id] = _MutableManagedCard(
+        tournament: t,
+        isOrganizer: true,
+        isReferee: false,
+      );
+    }
+  }
+
+  for (final t in workspace.organizedTournaments) {
+    addOrganizer(t);
+  }
+  for (final t in workspace.coOrganizerTournaments) {
+    addOrganizer(t);
+  }
+
+  final now = DateTime.now();
+  for (final invite in workspace.refereeTournaments) {
+    final id = invite.tournamentId;
+    if (id.isEmpty ||
+        !_isActiveManagedTournamentStatus(invite.tournamentStatus)) {
+      continue;
+    }
+    final existing = byId[id];
+    if (existing != null) {
+      existing.isReferee = true;
+      continue;
+    }
+    final tournament =
+        fallbackById[id] ??
+        Tournament(
+          id: id,
+          name: invite.tournamentName,
+          status: StatusHelper.normalizeTournamentStatus(
+            invite.tournamentStatus,
+          ),
+          sport: 'pickleball',
+          format: 'single',
+          bracketType: 'elimination',
+          creatorId: '',
+          adminToken: '',
+          refereeToken: '',
+          viewerToken: '',
+          createdAt: invite.assignedAt ?? now,
+          updatedAt: invite.assignedAt ?? now,
+        );
+    byId[id] = _MutableManagedCard(
+      tournament: tournament,
+      isOrganizer: false,
+      isReferee: true,
+    );
+  }
+
+  return [
+    for (final item in byId.values)
+      ManagedTournamentCardItem(
+        tournament: item.tournament,
+        isOrganizer: item.isOrganizer,
+        isReferee: item.isReferee,
+      ),
+  ];
+}
+
+class _MutableManagedCard {
+  _MutableManagedCard({
+    required this.tournament,
+    required this.isOrganizer,
+    required this.isReferee,
+  });
+
+  final Tournament tournament;
+  bool isOrganizer;
+  bool isReferee;
+}

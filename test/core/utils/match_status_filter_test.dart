@@ -6,6 +6,9 @@ MatchModel _match(
   String status, {
   DateTime? completedAt,
   bool isStaleLive = false,
+  String? operationsSlot,
+  String? courtId,
+  String? courtName,
 }) => MatchModel(
   id: 'm',
   round: 1,
@@ -13,6 +16,9 @@ MatchModel _match(
   status: status,
   completedAt: completedAt,
   isStaleLive: isStaleLive,
+  operationsSlot: operationsSlot,
+  courtId: courtId,
+  courtName: courtName,
   bracketPosition: const BracketPosition(bracket: 'winners', round: 1, position: 0),
   updatedAt: DateTime(2026, 11, 1),
 );
@@ -82,6 +88,53 @@ void main() {
     test('all accepts any match', () {
       for (final s in ['live', 'scheduled', 'completed', 'walkover']) {
         expect(MatchStatusFilter.all.accepts(_match(s)), isTrue, reason: s);
+      }
+    });
+  });
+
+  group('MatchStatusFilter.acceptsWithLivestream', () {
+    test('scheduled accepts only court-assigned scheduled matches', () {
+      for (final slot in [null, 'PRIMARY', 'PREPARED']) {
+        expect(
+          MatchStatusFilter.scheduled.acceptsWithLivestream(
+            _match('SCHEDULED', operationsSlot: slot),
+            null,
+          ),
+          isFalse,
+        );
+        expect(
+          MatchStatusFilter.scheduled.acceptsWithLivestream(
+            _match('SCHEDULED', operationsSlot: slot, courtId: 'court-1'),
+            null,
+          ),
+          isTrue,
+        );
+        expect(
+          MatchStatusFilter.scheduled.acceptsWithLivestream(
+            _match('SCHEDULED', operationsSlot: slot, courtName: 'Sân 1'),
+            const {},
+          ),
+          isTrue,
+        );
+      }
+      expect(
+        MatchStatusFilter.scheduled.acceptsWithLivestream(
+          _match('ONGOING', operationsSlot: 'PRIMARY', courtId: 'court-1'),
+          null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('live accepts ONGOING regardless of operationsSlot', () {
+      for (final slot in [null, 'PRIMARY', 'PREPARED']) {
+        expect(
+          MatchStatusFilter.live.acceptsWithLivestream(
+            _match('ONGOING', operationsSlot: slot),
+            const {},
+          ),
+          isTrue,
+        );
       }
     });
   });

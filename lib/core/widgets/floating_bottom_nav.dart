@@ -83,9 +83,9 @@ class FloatingBottomNav extends ConsumerWidget {
       ),
       _NavTabData(
         internalIndex: 4,
-        icon: Icons.leaderboard_outlined,
-        activeIcon: Icons.leaderboard_rounded,
-        label: l10n.navRankings,
+        icon: Icons.dashboard_customize_outlined,
+        activeIcon: Icons.dashboard_customize_rounded,
+        label: l10n.navControl,
       ),
       _NavTabData(
         internalIndex: _menuIndex,
