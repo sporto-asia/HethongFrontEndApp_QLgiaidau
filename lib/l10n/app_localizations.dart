@@ -608,6 +608,12 @@ abstract class AppLocalizations {
   /// **'Xếp hạng'**
   String get navRankings;
 
+  /// No description provided for @navControl.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điều khiển'**
+  String get navControl;
+
   /// No description provided for @navSettings.
   ///
   /// In vi, this message translates to:
@@ -661,6 +667,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tin nhắn'**
   String get menuMessages;
+
+  /// No description provided for @menuSeries.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuỗi giải đấu'**
+  String get menuSeries;
+
+  /// No description provided for @menuClubInvites.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời mời CLB'**
+  String get menuClubInvites;
 
   /// No description provided for @loginTitle.
   ///
@@ -875,7 +893,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsEditProfile.
   ///
   /// In vi, this message translates to:
-  /// **'Chỉnh sửa hồ sơ'**
+  /// **'Cập nhật hồ sơ'**
   String get settingsEditProfile;
 
   /// No description provided for @settingsPaymentHistory.
@@ -32233,6 +32251,18 @@ abstract class AppLocalizations {
   /// **'Bị từ chối'**
   String get participantFilterRejected;
 
+  /// No description provided for @participantFilterCheckedIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã check-in'**
+  String get participantFilterCheckedIn;
+
+  /// No description provided for @participantFilterNotCheckedIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa check-in'**
+  String get participantFilterNotCheckedIn;
+
   /// No description provided for @participantFilterEmpty.
   ///
   /// In vi, this message translates to:
@@ -37536,6 +37566,198 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chờ xếp sân'**
   String get refereeDeskCourtWaiting;
+
+  /// No description provided for @courtOpsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vận hành'**
+  String get courtOpsTitle;
+
+  /// No description provided for @courtOpsSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm sân, mã trận, VĐV...'**
+  String get courtOpsSearchHint;
+
+  /// No description provided for @courtOpsFilterAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả sân'**
+  String get courtOpsFilterAll;
+
+  /// No description provided for @courtOpsFilterFree.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trống'**
+  String get courtOpsFilterFree;
+
+  /// No description provided for @courtOpsFilterReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ bắt đầu'**
+  String get courtOpsFilterReady;
+
+  /// No description provided for @courtOpsFilterLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thi đấu'**
+  String get courtOpsFilterLive;
+
+  /// No description provided for @courtOpsAddCourt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm Sân'**
+  String get courtOpsAddCourt;
+
+  /// No description provided for @courtOpsEmptySlot.
+  ///
+  /// In vi, this message translates to:
+  /// **'trống'**
+  String get courtOpsEmptySlot;
+
+  /// No description provided for @courtOpsCallMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gọi lên đấu'**
+  String get courtOpsCallMatch;
+
+  /// No description provided for @courtOpsStartMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu'**
+  String get courtOpsStartMatch;
+
+  /// No description provided for @courtOpsEnterScore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập điểm'**
+  String get courtOpsEnterScore;
+
+  /// No description provided for @courtOpsPreparedSlotPlaceholder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đội chuẩn bị'**
+  String get courtOpsPreparedSlotPlaceholder;
+
+  /// No description provided for @courtOpsPreparedBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuẩn bị'**
+  String get courtOpsPreparedBadge;
+
+  /// No description provided for @courtOpsUpcomingTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp tới'**
+  String get courtOpsUpcomingTitle;
+
+  /// No description provided for @courtOpsUpcomingSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm mã trận, VĐV...'**
+  String get courtOpsUpcomingSearchHint;
+
+  /// No description provided for @courtOpsUpcomingEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có trận chờ'**
+  String get courtOpsUpcomingEmpty;
+
+  /// No description provided for @courtOpsPagePrev.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang trước'**
+  String get courtOpsPagePrev;
+
+  /// No description provided for @courtOpsPageNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang sau'**
+  String get courtOpsPageNext;
+
+  /// No description provided for @courtOpsCallModalTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gọi trận lên đấu'**
+  String get courtOpsCallModalTitle;
+
+  /// No description provided for @courtOpsCallModalSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm mã trận, sân dự kiến, VĐV...'**
+  String get courtOpsCallModalSearchHint;
+
+  /// No description provided for @courtOpsCallModalConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào sân'**
+  String get courtOpsCallModalConfirm;
+
+  /// No description provided for @courtOpsCourtOccupied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sân đã có trận ở vị trí chính'**
+  String get courtOpsCourtOccupied;
+
+  /// No description provided for @courtOpsCourtPrepareFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sân này đã có trận Chuẩn bị'**
+  String get courtOpsCourtPrepareFull;
+
+  /// No description provided for @courtOpsMatchNoLongerWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trận đấu không còn trong hàng đợi'**
+  String get courtOpsMatchNoLongerWaiting;
+
+  /// No description provided for @courtOpsMoveOverlapTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trùng lượt VĐV'**
+  String get courtOpsMoveOverlapTitle;
+
+  /// No description provided for @courtOpsMoveOverlapMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một hoặc nhiều VĐV đang trùng lượt thi đấu ở sân khác. Bạn vẫn muốn chuyển trận?'**
+  String get courtOpsMoveOverlapMessage;
+
+  /// No description provided for @courtOpsMoveOverlapConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn chuyển'**
+  String get courtOpsMoveOverlapConfirm;
+
+  /// No description provided for @courtOpsMoveConflict.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dữ liệu trận đã thay đổi. Đã tải lại danh sách mới nhất.'**
+  String get courtOpsMoveConflict;
+
+  /// No description provided for @courtOpsReturnToQueue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả về hàng đợi'**
+  String get courtOpsReturnToQueue;
+
+  /// No description provided for @courtOpsNoCourtsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có sân thi đấu'**
+  String get courtOpsNoCourtsTitle;
+
+  /// No description provided for @courtOpsNoCourtsSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết lập sân để bắt đầu điều phối và gọi trận lên sân.'**
+  String get courtOpsNoCourtsSubtitle;
+
+  /// No description provided for @courtOpsConfigureCourts.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cấu hình sân'**
+  String get courtOpsConfigureCourts;
 }
 
 class _AppLocalizationsDelegate

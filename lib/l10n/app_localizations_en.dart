@@ -282,6 +282,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navRankings => 'Rankings';
 
   @override
+  String get navControl => 'Control';
+
+  @override
   String get navSettings => 'Settings';
 
   @override
@@ -307,6 +310,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuMessages => 'Messages';
+
+  @override
+  String get menuSeries => 'Tournament Series';
+
+  @override
+  String get menuClubInvites => 'Club Invites';
 
   @override
   String get loginTitle => 'Account Login';
@@ -17968,6 +17977,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get participantFilterRejected => 'Rejected';
 
   @override
+  String get participantFilterCheckedIn => 'Checked in';
+
+  @override
+  String get participantFilterNotCheckedIn => 'Not checked in';
+
+  @override
   String get participantFilterEmpty => 'No profiles with this status.';
 
   @override
@@ -20993,4 +21008,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refereeDeskCourtWaiting => 'Waiting for court';
+
+  @override
+  String get courtOpsTitle => 'Operations';
+
+  @override
+  String get courtOpsSearchHint => 'Search court, match code, player...';
+
+  @override
+  String get courtOpsFilterAll => 'All courts';
+
+  @override
+  String get courtOpsFilterFree => 'Free';
+
+  @override
+  String get courtOpsFilterReady => 'Ready';
+
+  @override
+  String get courtOpsFilterLive => 'Live';
+
+  @override
+  String get courtOpsAddCourt => 'Add Court';
+
+  @override
+  String get courtOpsEmptySlot => 'empty';
+
+  @override
+  String get courtOpsCallMatch => 'Call match';
+
+  @override
+  String get courtOpsStartMatch => 'Start';
+
+  @override
+  String get courtOpsEnterScore => 'Enter score';
+
+  @override
+  String get courtOpsPreparedSlotPlaceholder => 'Prepared team';
+
+  @override
+  String get courtOpsPreparedBadge => 'Prepared';
+
+  @override
+  String get courtOpsUpcomingTitle => 'Upcoming';
+
+  @override
+  String get courtOpsUpcomingSearchHint => 'Search match code, player...';
+
+  @override
+  String get courtOpsUpcomingEmpty => 'No upcoming matches';
+
+  @override
+  String get courtOpsPagePrev => 'Previous';
+
+  @override
+  String get courtOpsPageNext => 'Next';
+
+  @override
+  String get courtOpsCallModalTitle => 'Call match to court';
+
+  @override
+  String get courtOpsCallModalSearchHint =>
+      'Search match code, court, player...';
+
+  @override
+  String get courtOpsCallModalConfirm => 'Add to court';
+
+  @override
+  String get courtOpsCourtOccupied => 'Court already has a primary match';
+
+  @override
+  String get courtOpsCourtPrepareFull => 'Court already has a prepared match';
+
+  @override
+  String get courtOpsMatchNoLongerWaiting => 'Match is no longer in the queue';
+
+  @override
+  String get courtOpsMoveOverlapTitle => 'Player overlap';
+
+  @override
+  String get courtOpsMoveOverlapMessage =>
+      'One or more players overlap with another court match. Move anyway?';
+
+  @override
+  String get courtOpsMoveOverlapConfirm => 'Move anyway';
+
+  @override
+  String get courtOpsMoveConflict =>
+      'Match data changed. Reloaded latest list.';
+
+  @override
+  String get courtOpsReturnToQueue => 'Return to queue';
+
+  @override
+  String get courtOpsNoCourtsTitle => 'No courts configured';
+
+  @override
+  String get courtOpsNoCourtsSubtitle =>
+      'Set up courts to start dispatching and calling matches.';
+
+  @override
+  String get courtOpsConfigureCourts => 'Configure courts';
 }

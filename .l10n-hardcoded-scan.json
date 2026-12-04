@@ -6218,7 +6218,7 @@
     {
       "file": "lib/l10n/app_localizations_vi.dart",
       "line": 123,
-      "text": "String get settingsEditProfile => 'Chỉnh sửa hồ sơ';"
+      "text": "String get settingsEditProfile => 'Cập nhật hồ sơ';"
     },
     {
       "file": "lib/l10n/app_localizations_vi.dart",

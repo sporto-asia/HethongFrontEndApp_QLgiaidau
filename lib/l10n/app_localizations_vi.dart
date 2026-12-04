@@ -277,6 +277,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get navRankings => 'Xếp hạng';
 
   @override
+  String get navControl => 'Điều khiển';
+
+  @override
   String get navSettings => 'Cài đặt';
 
   @override
@@ -302,6 +305,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get menuMessages => 'Tin nhắn';
+
+  @override
+  String get menuSeries => 'Chuỗi giải đấu';
+
+  @override
+  String get menuClubInvites => 'Lời mời CLB';
 
   @override
   String get loginTitle => 'Đăng nhập tài khoản';
@@ -413,7 +422,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsDashboard => 'Dashboard';
 
   @override
-  String get settingsEditProfile => 'Chỉnh sửa hồ sơ';
+  String get settingsEditProfile => 'Cập nhật hồ sơ';
 
   @override
   String get settingsPaymentHistory => 'Lịch sử thanh toán';
@@ -17899,6 +17908,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get participantFilterRejected => 'Bị từ chối';
 
   @override
+  String get participantFilterCheckedIn => 'Đã check-in';
+
+  @override
+  String get participantFilterNotCheckedIn => 'Chưa check-in';
+
+  @override
   String get participantFilterEmpty => 'Không có hồ sơ nào ở trạng thái này.';
 
   @override
@@ -20904,4 +20919,104 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get refereeDeskCourtWaiting => 'Chờ xếp sân';
+
+  @override
+  String get courtOpsTitle => 'Vận hành';
+
+  @override
+  String get courtOpsSearchHint => 'Tìm sân, mã trận, VĐV...';
+
+  @override
+  String get courtOpsFilterAll => 'Tất cả sân';
+
+  @override
+  String get courtOpsFilterFree => 'Trống';
+
+  @override
+  String get courtOpsFilterReady => 'Chờ bắt đầu';
+
+  @override
+  String get courtOpsFilterLive => 'Đang thi đấu';
+
+  @override
+  String get courtOpsAddCourt => 'Thêm Sân';
+
+  @override
+  String get courtOpsEmptySlot => 'trống';
+
+  @override
+  String get courtOpsCallMatch => 'Gọi lên đấu';
+
+  @override
+  String get courtOpsStartMatch => 'Bắt đầu';
+
+  @override
+  String get courtOpsEnterScore => 'Nhập điểm';
+
+  @override
+  String get courtOpsPreparedSlotPlaceholder => 'Đội chuẩn bị';
+
+  @override
+  String get courtOpsPreparedBadge => 'Chuẩn bị';
+
+  @override
+  String get courtOpsUpcomingTitle => 'Sắp tới';
+
+  @override
+  String get courtOpsUpcomingSearchHint => 'Tìm mã trận, VĐV...';
+
+  @override
+  String get courtOpsUpcomingEmpty => 'Không có trận chờ';
+
+  @override
+  String get courtOpsPagePrev => 'Trang trước';
+
+  @override
+  String get courtOpsPageNext => 'Trang sau';
+
+  @override
+  String get courtOpsCallModalTitle => 'Gọi trận lên đấu';
+
+  @override
+  String get courtOpsCallModalSearchHint => 'Tìm mã trận, sân dự kiến, VĐV...';
+
+  @override
+  String get courtOpsCallModalConfirm => 'Thêm vào sân';
+
+  @override
+  String get courtOpsCourtOccupied => 'Sân đã có trận ở vị trí chính';
+
+  @override
+  String get courtOpsCourtPrepareFull => 'Sân này đã có trận Chuẩn bị';
+
+  @override
+  String get courtOpsMatchNoLongerWaiting =>
+      'Trận đấu không còn trong hàng đợi';
+
+  @override
+  String get courtOpsMoveOverlapTitle => 'Trùng lượt VĐV';
+
+  @override
+  String get courtOpsMoveOverlapMessage =>
+      'Một hoặc nhiều VĐV đang trùng lượt thi đấu ở sân khác. Bạn vẫn muốn chuyển trận?';
+
+  @override
+  String get courtOpsMoveOverlapConfirm => 'Vẫn chuyển';
+
+  @override
+  String get courtOpsMoveConflict =>
+      'Dữ liệu trận đã thay đổi. Đã tải lại danh sách mới nhất.';
+
+  @override
+  String get courtOpsReturnToQueue => 'Trả về hàng đợi';
+
+  @override
+  String get courtOpsNoCourtsTitle => 'Chưa có sân thi đấu';
+
+  @override
+  String get courtOpsNoCourtsSubtitle =>
+      'Thiết lập sân để bắt đầu điều phối và gọi trận lên sân.';
+
+  @override
+  String get courtOpsConfigureCourts => 'Cấu hình sân';
 }
