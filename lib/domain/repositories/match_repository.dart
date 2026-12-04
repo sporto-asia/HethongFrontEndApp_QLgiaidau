@@ -62,6 +62,7 @@ abstract class IMatchRepository {
 
     /// Thời lượng riêng của trận (ghi vào cấu hình trận).
     int? durationMinutes,
+    Map<String, dynamic>? matchConfig,
     Set<MatchScheduleField> clear = const {},
   });
 
@@ -111,7 +112,31 @@ abstract class IMatchRepository {
     int? maxScore,
     int? timeLimitMinutes,
     String? refereeName,
+    int? expectedRevision,
     bool useLiteParticipantAccess = false,
+  });
+
+  /// Lấy danh sách trận quản lý hiện tại (activeStageOnly=true) từ server.
+  Future<List<MatchModel>> getManagedMatches(
+    String tournamentId, {
+    String? divisionId,
+  });
+
+  /// Chuyển hoặc hoán đổi trận giữa các sân (`PATCH /matches/:id/court-move`).
+  /// Ném [CourtMoveOverlapException] khi backend báo `COURT_MOVE_PLAYER_OVERLAP`
+  /// và [CourtMoveConflictException] khi HTTP 409.
+  Future<void> moveCourtMatch(
+    String matchId, {
+    required String sourceCourtId,
+    required String sourceSlot,
+    required int sourceRevision,
+    String? sourceLiveMatchId,
+    required String targetCourtId,
+    required String targetSlot,
+    String? targetLiveMatchId,
+    String? targetMatchId,
+    int? targetRevision,
+    bool confirmOverlap = false,
   });
 
   Future<void> completeMatch(

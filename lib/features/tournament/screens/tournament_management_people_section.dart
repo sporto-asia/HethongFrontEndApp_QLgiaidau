@@ -28,6 +28,8 @@ enum ParticipantStatusFilter {
   approved,
   unpaid,
   rejected,
+  notCheckedIn,
+  checkedIn,
 }
 
 class TournamentManagementPeopleSection extends StatelessWidget {
@@ -114,6 +116,9 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
   final Set<String> _presenceBusy = {};
   final Map<String, OrganizerOpsParticipant> _participantOverrides = {};
   final Set<String> _memberPresenceBusy = {};
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  final GlobalKey _searchBarKey = GlobalKey();
 
   /// Check-in only makes sense once registration is closed: hidden while the
   /// tournament is a draft, upcoming or still open for registration. The
@@ -127,9 +132,34 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
   @override
   void initState() {
     super.initState();
+    _searchFocusNode.addListener(_onSearchFocusChanged);
     _participantsFuture = ref
         .read(tournamentRepositoryProvider)
         .getOrganizerParticipants(widget.tournament.id);
+  }
+
+  @override
+  void dispose() {
+    _searchFocusNode.removeListener(_onSearchFocusChanged);
+    _searchFocusNode.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchFocusChanged() {
+    if (!_searchFocusNode.hasFocus) return;
+    Future<void>.delayed(const Duration(milliseconds: 280), () {
+      if (!mounted || !_searchFocusNode.hasFocus) return;
+      final target = _searchBarKey.currentContext;
+      if (target != null && target.mounted) {
+        Scrollable.ensureVisible(
+          target,
+          alignment: 0.08,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   void _reload() {
@@ -141,6 +171,11 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
           .read(tournamentRepositoryProvider)
           .getOrganizerParticipants(widget.tournament.id);
     });
+  }
+
+  bool _effectivePresence(OrganizerOpsParticipant participant) {
+    final effective = _participantOverrides[participant.id] ?? participant;
+    return _presence[effective.id] ?? effective.isPresent;
   }
 
   /// Đếm theo trạng thái của danh sách hiện tại (Web `participantSummary`).
@@ -163,6 +198,20 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
     ParticipantStatusFilter.rejected: participants
         .where((item) => item.teamStatus.toUpperCase() == 'REJECTED')
         .length,
+    ParticipantStatusFilter.notCheckedIn: participants
+        .where(
+          (item) =>
+              item.teamStatus.toUpperCase() == 'COMPLETE' &&
+              !_effectivePresence(item),
+        )
+        .length,
+    ParticipantStatusFilter.checkedIn: participants
+        .where(
+          (item) =>
+              item.teamStatus.toUpperCase() == 'COMPLETE' &&
+              _effectivePresence(item),
+        )
+        .length,
   };
 
   bool _matchesFilter(
@@ -178,6 +227,12 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
     ParticipantStatusFilter.unpaid => !participant.isPaid,
     ParticipantStatusFilter.rejected =>
       participant.teamStatus.toUpperCase() == 'REJECTED',
+    ParticipantStatusFilter.notCheckedIn =>
+      participant.teamStatus.toUpperCase() == 'COMPLETE' &&
+      !_effectivePresence(participant),
+    ParticipantStatusFilter.checkedIn =>
+      participant.teamStatus.toUpperCase() == 'COMPLETE' &&
+      _effectivePresence(participant),
   };
 
   /// Client-side search over the team name and every player/member name.
@@ -424,13 +479,15 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
     return FutureBuilder<List<OrganizerOpsParticipant>>(
       future: _participantsFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting)
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const BoneListLoading();
-        if (snapshot.hasError)
+        }
+        if (snapshot.hasError) {
           return TournamentManagementError(
             error: snapshot.error,
             onRetry: _reload,
           );
+        }
         final all = snapshot.data ?? const <OrganizerOpsParticipant>[];
         final divisionId = widget.divisionId;
         final participants = divisionId == null
@@ -469,8 +526,9 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
             )
           else ...[
             if (!widget.embedded) const SizedBox(height: 12),
-            // Design 2: one filter chip (opens the list with counts) + search.
+            // Filter menu + search bar (equal 42dp height).
             Padding(
+              key: _searchBarKey,
               padding: EdgeInsets.only(top: widget.embedded ? 4 : 0, bottom: 8),
               child: Row(
                 children: [
@@ -577,6 +635,8 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
     Map<ParticipantStatusFilter, int> counts,
     bool showPendingPartner,
   ) {
+    final colors = LavishColors.of(context);
+    final textColors = context.colors;
     return PopupMenuButton<ParticipantStatusFilter>(
       key: const ValueKey('participant-filter-menu'),
       tooltip: l10n.athletesFilterTooltip,
@@ -585,20 +645,47 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
       onSelected: (option) => setState(() => _filter = option),
       itemBuilder: (_) => [
         for (final option in ParticipantStatusFilter.values)
-          if (option != ParticipantStatusFilter.pendingPartner ||
-              showPendingPartner)
+          if ((option != ParticipantStatusFilter.pendingPartner ||
+                  showPendingPartner) &&
+              ((option != ParticipantStatusFilter.checkedIn &&
+                      option != ParticipantStatusFilter.notCheckedIn) ||
+                  _showPresence ||
+                  _filter == option))
             PopupMenuItem(
               key: ValueKey('participant-filter-${option.name}'),
               value: option,
               child: Text('${_filterLabel(l10n, option)} (${counts[option]})'),
             ),
       ],
-      // The menu owns the tap; the chip is only its face.
+      // The menu owns the tap; the box matches the search field's 42dp height.
       child: IgnorePointer(
-        child: LavishChipButton(
-          label: '${_filterLabel(l10n, _filter)} (${counts[_filter]})',
-          chevron: true,
-          onPressed: () {},
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: textColors.bgSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.chipLine, width: 1.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${_filterLabel(l10n, _filter)} (${counts[_filter]})',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: textColors.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 18,
+                color: textColors.textSecondary,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -610,21 +697,43 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: colors.chipLine, width: 1.5),
     );
-    return TextField(
-      key: const ValueKey('participant-search'),
-      onChanged: (value) => setState(() => _query = value),
-      style: const TextStyle(fontSize: 13),
-      decoration: InputDecoration(
-        hintText: l10n.athletesSearchHint,
-        hintStyle: TextStyle(fontSize: 13, color: colors.muted),
-        prefixIcon: Icon(Icons.search_rounded, size: 18, color: colors.muted),
-        prefixIconConstraints: const BoxConstraints(minWidth: 36),
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
-        border: border,
-        enabledBorder: border,
-        focusedBorder: border.copyWith(
-          borderSide: const BorderSide(color: LavishColors.accent, width: 1.5),
+    return SizedBox(
+      height: 42,
+      child: TextField(
+        key: const ValueKey('participant-search'),
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        scrollPadding: const EdgeInsets.only(bottom: 180),
+        onChanged: (value) => setState(() => _query = value),
+        style: const TextStyle(fontSize: 13.5),
+        decoration: InputDecoration(
+          hintText: l10n.athletesSearchHint,
+          hintStyle: TextStyle(fontSize: 13.5, color: colors.muted),
+          prefixIcon: Icon(Icons.search_rounded, size: 18, color: colors.muted),
+          prefixIconConstraints: const BoxConstraints(minWidth: 36),
+          suffixIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  key: const ValueKey('participant-search-clear'),
+                  tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  icon: Icon(Icons.close_rounded, size: 18, color: colors.muted),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _query = '');
+                  },
+                ),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: 12,
+          ),
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border.copyWith(
+            borderSide: const BorderSide(color: LavishColors.accent, width: 1.5),
+          ),
         ),
       ),
     );
@@ -639,6 +748,9 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
         ParticipantStatusFilter.approved => l10n.participantFilterApproved,
         ParticipantStatusFilter.unpaid => l10n.participantFilterUnpaid,
         ParticipantStatusFilter.rejected => l10n.participantFilterRejected,
+        ParticipantStatusFilter.notCheckedIn =>
+          l10n.participantFilterNotCheckedIn,
+        ParticipantStatusFilter.checkedIn => l10n.participantFilterCheckedIn,
       };
 
   bool _isPending(String status) =>
@@ -1282,42 +1394,63 @@ class _ParticipantCard extends StatelessWidget {
     );
     final nameStyle = TextStyle(
       color: colors.textPrimary,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: FontWeight.w700,
     );
+    final players = participant.players;
+    final splitPairCheckIn =
+        status == 'COMPLETE' &&
+        showPresence &&
+        players.length > 1 &&
+        !participant.isFootballTeam;
+    final teamTitle = participant.teamName.trim();
+    final showTeamTitle =
+        teamTitle.isNotEmpty &&
+        !splitPairCheckIn &&
+        nameDisplay.isTeam;
+
+    final hasAvatar = lead != null;
     final header = Row(
       children: [
-        if (lead != null)
+        if (hasAvatar) ...[
           RankedUserAvatarTap(
             userId: lead.userId,
             name: lead.fullName,
             imageUrl: lead.avatarUrl,
             size: 36,
-          )
-        else
-          const SizedBox(width: 36, height: 44),
-        const SizedBox(width: 11),
+          ),
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              nameDisplay.isTeam
-                  ? ParticipantLabel(
-                      teamName: participant.teamName,
-                      players: participant.players,
-                      style: nameStyle,
-                    )
-                  : Text(
-                      participant.players.isEmpty
-                          ? l10n.matchNotDetermined
-                          : participantLabel(
-                              teamName: null,
-                              players: participant.players,
-                            ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: nameStyle,
-                    ),
+              if (splitPairCheckIn) ...[
+                if (nameDisplay.isTeam && teamTitle.isNotEmpty)
+                  Text(
+                    teamTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: nameStyle,
+                  ),
+              ] else
+                showTeamTitle
+                    ? ParticipantLabel(
+                        teamName: participant.teamName,
+                        players: players,
+                        style: nameStyle,
+                      )
+                    : Text(
+                        players.isEmpty
+                            ? l10n.matchNotDetermined
+                            : participantLabel(
+                                teamName: null,
+                                players: players,
+                              ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: nameStyle,
+                      ),
               _subtitle(context, l10n, status, statusLabel),
             ],
           ),
@@ -1355,23 +1488,98 @@ class _ParticipantCard extends StatelessWidget {
           ),
       ],
     );
-    return Column(
+    return Semantics(
       key: ValueKey('athlete-team-row-${participant.id}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          label: rowLabel,
-          child: InkWell(
-            // The profile sheet edits contacts and payment: organizers only.
-            onTap: readOnly ? null : onOpenDetail,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: header,
-            ),
+      button: true,
+      label: rowLabel,
+      child: InkWell(
+        // The profile sheet edits contacts and payment: organizers only.
+        onTap: readOnly ? null : onOpenDetail,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            10,
+            (_canUnpair || _canKick) ? 4 : 16,
+            splitPairCheckIn ? 12 : 10,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              if (splitPairCheckIn)
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: hasAvatar ? 48 : 0,
+                    right: (_canUnpair || _canKick) ? 12 : 0,
+                    top: 6,
+                  ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < players.length; i++)
+                        Builder(
+                          builder: (context) {
+                            final player = players[i];
+                            final memberId = resolveParticipantMemberId(
+                              participant,
+                              player,
+                              i,
+                            );
+                            final memberPresent = resolvePersonPresence(
+                              participant,
+                              player,
+                              i,
+                            );
+                            final busy =
+                                isBusy ||
+                                memberPresenceBusy.contains(
+                                  '${participant.id}:$memberId',
+                                );
+                            final memberName =
+                                player.fullName.trim().isNotEmpty
+                                ? player.fullName.trim()
+                                : l10n.participantDetailNoMembers;
+                            return Padding(
+                              padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      memberName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: nameStyle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _CheckInPillButton(
+                                    key: ValueKey(
+                                      'participant-member-checkin-${participant.id}-$memberId',
+                                    ),
+                                    checked: memberPresent,
+                                    checkedLabel:
+                                        l10n.participantFilterCheckedIn,
+                                    uncheckedLabel:
+                                        l10n.participantDetailCheckIn,
+                                    semanticLabel: memberName,
+                                    onTap: (readOnly || busy)
+                                        ? null
+                                        : () => onToggleMemberPresence?.call(
+                                            memberId,
+                                            !memberPresent,
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -1387,7 +1595,7 @@ class _ParticipantCard extends StatelessWidget {
     final lavish = LavishColors.of(context);
     final muted = TextStyle(
       color: status == 'REJECTED' ? colors.error : colors.textSecondary,
-      fontSize: 11.5,
+      fontSize: 12,
       fontWeight: FontWeight.w500,
     );
     final hasFee = (participant.entryFee ?? 0) > 0;
@@ -1402,16 +1610,28 @@ class _ParticipantCard extends StatelessWidget {
               color: lavish.pillText(
                 participant.isPaid ? LavishTone.ok : LavishTone.bad,
               ),
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
           )
         : (status == 'COMPLETE'
-              ? Text(l10n.participantDetailFreeEntry, style: muted)
+              ? Text(
+                  l10n.participantDetailFreeEntry,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: muted,
+                )
               : null);
     return Row(
       children: [
-        Text(statusLabel, style: muted),
+        Flexible(
+          child: Text(
+            statusLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: muted,
+          ),
+        ),
         if (fee != null) ...[Text(' · ', style: muted), Flexible(child: fee)],
       ],
     );
@@ -1449,129 +1669,18 @@ class _ParticipantCard extends StatelessWidget {
       ];
     }
     if (status == 'COMPLETE' && showPresence) {
-      final lavish = LavishColors.of(context);
       final players = participant.players;
       if (players.length > 1 && !participant.isFootballTeam) {
-        return [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < players.length; i++)
-                Builder(
-                  builder: (context) {
-                    final player = players[i];
-                    final memberId = resolveParticipantMemberId(
-                      participant,
-                      player,
-                      i,
-                    );
-                    final memberPresent = resolvePersonPresence(
-                      participant,
-                      player,
-                      i,
-                    );
-                    final busy =
-                        isBusy ||
-                        memberPresenceBusy.contains(
-                          '${participant.id}:$memberId',
-                        );
-                    final memberName = player.fullName.trim().isNotEmpty
-                        ? player.fullName.trim()
-                        : l10n.participantDetailNoMembers;
-                    final statusText = memberPresent
-                        ? l10n.athletePresencePresent
-                        : l10n.athletePresenceAbsent;
-                    return Tooltip(
-                      message: '$memberName: $statusText',
-                      child: Semantics(
-                        button: true,
-                        checked: memberPresent,
-                        label: memberName,
-                        child: GestureDetector(
-                          key: ValueKey(
-                            'participant-member-checkin-${participant.id}-$memberId',
-                          ),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: (readOnly || busy)
-                              ? null
-                              : () => onToggleMemberPresence?.call(
-                                  memberId,
-                                  !memberPresent,
-                                ),
-                          child: SizedBox(
-                            width: 32,
-                            height: 28,
-                            child: Center(
-                              child: Container(
-                                width: 20,
-                                height: 20,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(5),
-                                  color: memberPresent ? LavishColors.ok : null,
-                                  border: Border.all(
-                                    color: memberPresent
-                                        ? LavishColors.ok
-                                        : lavish.chipLine,
-                                    width: 1.8,
-                                  ),
-                                ),
-                                child: memberPresent
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        size: 14,
-                                        color: Colors.white,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-            ],
-          ),
-        ];
+        return const [];
       }
       return [
-        Semantics(
-          button: true,
+        _CheckInPillButton(
+          key: ValueKey('participant-checkin-${participant.id}'),
           checked: isPresent,
-          label: l10n.participantDetailCheckIn,
-          child: GestureDetector(
-            key: ValueKey('participant-checkin-${participant.id}'),
-            behavior: HitTestBehavior.opaque,
-            onTap: readOnly ? null : onTogglePresence,
-            // 40dp touch target around the design's 26dp circle.
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: Center(
-                child: Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isPresent ? LavishColors.ok : null,
-                    border: Border.all(
-                      color: isPresent ? LavishColors.ok : lavish.chipLine,
-                      width: 2,
-                    ),
-                  ),
-                  child: isPresent
-                      ? const Icon(
-                          Icons.check_rounded,
-                          size: 16,
-                          color: Colors.white,
-                        )
-                      : null,
-                ),
-              ),
-            ),
-          ),
+          checkedLabel: l10n.participantFilterCheckedIn,
+          uncheckedLabel: l10n.participantDetailCheckIn,
+          semanticLabel: l10n.participantDetailCheckIn,
+          onTap: readOnly ? null : onTogglePresence,
         ),
       ];
     }
@@ -1603,4 +1712,72 @@ class _LetterAvatar extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _CheckInPillButton extends StatelessWidget {
+  const _CheckInPillButton({
+    super.key,
+    required this.checked,
+    required this.checkedLabel,
+    required this.uncheckedLabel,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  final bool checked;
+  final String checkedLabel;
+  final String uncheckedLabel;
+  final String semanticLabel;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final lavish = LavishColors.of(context);
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      checked: checked,
+      label: semanticLabel,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Ink(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: checked ? LavishColors.ok : colors.bgSurface,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: checked ? LavishColors.ok : lavish.chipLine,
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  checked
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 15,
+                  color: checked ? Colors.white : colors.textSecondary,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  checked ? checkedLabel : uncheckedLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: checked ? Colors.white : colors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

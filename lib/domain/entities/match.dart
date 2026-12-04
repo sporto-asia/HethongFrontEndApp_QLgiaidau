@@ -185,6 +185,7 @@ class MatchModel {
   final String? courtId;
   final String? courtName;
   final String? operationsSlot;
+  final Map<String, dynamic>? matchConfig;
   final int? maxScore;
   final bool winByTwo;
   final List<MatchEvent> events;
@@ -288,6 +289,7 @@ class MatchModel {
     this.courtId,
     this.courtName,
     this.operationsSlot,
+    this.matchConfig,
     this.maxScore,
     this.winByTwo = true,
     this.events = const [],
@@ -344,10 +346,18 @@ class MatchModel {
   }
 
   static String? operationsSlotFromJson(Map<String, dynamic> json) {
-    final raw = (json['operationsSlot'] ?? json['operations_slot'])
+    final top = (json['operationsSlot'] ?? json['operations_slot'])
         ?.toString()
         .trim();
-    return raw != null && raw.isNotEmpty ? raw : null;
+    if (top != null && top.isNotEmpty) return top;
+    final config = json['matchConfig'];
+    if (config is Map) {
+      final nested = (config['operationsSlot'] ?? config['operations_slot'])
+          ?.toString()
+          .trim();
+      if (nested != null && nested.isNotEmpty) return nested;
+    }
+    return null;
   }
 
   /// Tên đội của một bên: `teamName` của participant, rồi tên legacy. Null khi không có tên.
@@ -678,6 +688,7 @@ class MatchModel {
       courtId: matchCourtId?.isNotEmpty == true ? matchCourtId : null,
       courtName: assignedCourtName.isNotEmpty ? assignedCourtName : null,
       operationsSlot: operationsSlotFromJson(json),
+      matchConfig: asMap(json['matchConfig']),
       court: courtDisplay,
       courtAddress:
           json['courtAddress']?.toString() ??
@@ -807,6 +818,7 @@ class MatchModel {
       if (courtId != null) 'courtId': courtId,
       if (courtName != null) 'courtName': courtName,
       if (operationsSlot != null) 'operationsSlot': operationsSlot,
+      if (matchConfig != null) 'matchConfig': matchConfig,
       if (courtAddress.isNotEmpty) 'courtAddress': courtAddress,
       'maxScore': maxScore,
       'winByTwo': winByTwo,
@@ -875,6 +887,8 @@ class MatchModel {
     String? courtId,
     String? courtName,
     String? operationsSlot,
+    bool clearOperationsSlot = false,
+    Map<String, dynamic>? matchConfig,
     int? maxScore,
     bool? winByTwo,
     List<MatchEvent>? events,
@@ -945,7 +959,10 @@ class MatchModel {
       courtAddress: courtAddress ?? this.courtAddress,
       courtId: courtId ?? this.courtId,
       courtName: courtName ?? this.courtName,
-      operationsSlot: operationsSlot ?? this.operationsSlot,
+      operationsSlot: clearOperationsSlot
+          ? null
+          : (operationsSlot ?? this.operationsSlot),
+      matchConfig: matchConfig ?? this.matchConfig,
       maxScore: maxScore ?? this.maxScore,
       winByTwo: winByTwo ?? this.winByTwo,
       events: events ?? this.events,

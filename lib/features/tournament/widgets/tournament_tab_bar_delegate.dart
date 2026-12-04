@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 
-/// 44 dp tab strip shared by the tournament intro and management hub.
+/// 46 dp tab strip shared by the tournament intro and management hub.
 ///
 /// Rendered only through [TournamentTabBarDelegate], which pins it as a
 /// `SliverPersistentHeader`; the strip itself has no app-bar role.
 class TournamentTabStrip extends StatelessWidget {
-  static const double tabBarHeight = 44.0;
+  static const double tabBarHeight = 46.0;
 
   final TabController tabController;
   final List<Widget> tabHeaders;
@@ -49,10 +49,10 @@ class TournamentTabStrip extends StatelessWidget {
         dividerColor: Colors.transparent,
         labelColor: AppTheme.primary,
         unselectedLabelColor: colors.textSecondary,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
         unselectedLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
-          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
         ),
         tabs: tabHeaders,
       ),

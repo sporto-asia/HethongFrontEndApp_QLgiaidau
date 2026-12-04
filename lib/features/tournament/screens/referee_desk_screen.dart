@@ -10,6 +10,9 @@ import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
 import 'package:app_quanly_giaidau/core/utils/match_visibility.dart';
 import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/tennis_game_point_display.dart';
+import 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart';
+export 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart'
+    show compareNaturalCourtNames, compareUpcomingRefereeMatches;
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/data/models/tournament_model.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/official_score_modal.dart';
@@ -22,116 +25,13 @@ enum _DeskFilter { live, upcoming, done, all }
 
 const String _allCourtsMenuValue = '__all__';
 const String _unassignedCourtKey = '__unassigned__';
-final RegExp _naturalChunkPattern = RegExp(r'\d+|\D+');
-
-bool _hasAssignedCourt(MatchModel match) =>
-    (match.courtId?.trim().isNotEmpty ?? false) ||
-    (match.courtName?.trim().isNotEmpty ?? false);
-
-String? _normalizedCourtName(MatchModel match) {
-  final name = match.courtName?.trim();
-  if (name != null && name.isNotEmpty) return name;
-  return null;
-}
 
 String? _courtFilterKey(MatchModel match) {
-  final name = _normalizedCourtName(match);
+  final name = normalizedCourtName(match);
   if (name != null) return 'name:${name.toLowerCase()}';
   final id = match.courtId?.trim();
   if (id != null && id.isNotEmpty) return 'id:$id';
   return null;
-}
-
-/// Natural comparator for court names so "Sân 2" comes before "Sân 10".
-int compareNaturalCourtNames(String a, String b) {
-  final chunksA = _naturalChunkPattern
-      .allMatches(a.trim())
-      .map((m) => m.group(0)!)
-      .toList();
-  final chunksB = _naturalChunkPattern
-      .allMatches(b.trim())
-      .map((m) => m.group(0)!)
-      .toList();
-  final minLen = chunksA.length < chunksB.length
-      ? chunksA.length
-      : chunksB.length;
-  for (var i = 0; i < minLen; i++) {
-    final ca = chunksA[i];
-    final cb = chunksB[i];
-    final na = int.tryParse(ca);
-    final nb = int.tryParse(cb);
-    if (na != null && nb != null) {
-      final numCmp = na.compareTo(nb);
-      if (numCmp != 0) return numCmp;
-      final lenCmp = ca.length.compareTo(cb.length);
-      if (lenCmp != 0) return lenCmp;
-    } else {
-      final strCmp = ca.toLowerCase().compareTo(cb.toLowerCase());
-      if (strCmp != 0) return strCmp;
-    }
-  }
-  final countCmp = chunksA.length.compareTo(chunksB.length);
-  if (countCmp != 0) return countCmp;
-  return a.toLowerCase().compareTo(b.toLowerCase());
-}
-
-int _upcomingMatchTier(MatchModel match) {
-  if (!_hasAssignedCourt(match)) return 3;
-  final slot = match.operationsSlot?.trim().toUpperCase();
-  return switch (slot) {
-    'PRIMARY' => 0,
-    'PREPARED' => 1,
-    _ => 2,
-  };
-}
-
-int _compareNullableDateAsc(DateTime? a, DateTime? b) {
-  if (a == null && b == null) return 0;
-  if (a == null) return 1;
-  if (b == null) return -1;
-  return a.compareTo(b);
-}
-
-int _effectiveRoundNumber(MatchModel m) =>
-    m.bracketPosition.round > 0 ? m.bracketPosition.round : m.round;
-
-int _effectiveMatchOrder(MatchModel m) =>
-    m.bracketPosition.position > 0 ? m.bracketPosition.position : m.matchNumber;
-
-/// Sorts upcoming matches for the referee desk across 4 priority tiers:
-/// 1) Assigned court + `PRIMARY`, 2) Assigned court + `PREPARED`,
-/// 3) Assigned court without operations slot, 4) Unassigned court.
-int compareUpcomingRefereeMatches(MatchModel a, MatchModel b) {
-  final tierA = _upcomingMatchTier(a);
-  final tierB = _upcomingMatchTier(b);
-  if (tierA != tierB) return tierA.compareTo(tierB);
-
-  if (tierA <= 2) {
-    final courtA = _normalizedCourtName(a) ?? a.courtId?.trim() ?? '';
-    final courtB = _normalizedCourtName(b) ?? b.courtId?.trim() ?? '';
-    if (courtA.isEmpty != courtB.isEmpty) {
-      return courtA.isEmpty ? 1 : -1;
-    }
-    final courtCmp = compareNaturalCourtNames(courtA, courtB);
-    if (courtCmp != 0) return courtCmp;
-
-    final timeCmp = _compareNullableDateAsc(a.scheduledTime, b.scheduledTime);
-    if (timeCmp != 0) return timeCmp;
-
-    final orderCmp = _effectiveMatchOrder(a).compareTo(_effectiveMatchOrder(b));
-    if (orderCmp != 0) return orderCmp;
-    return a.id.compareTo(b.id);
-  }
-
-  final timeCmp = _compareNullableDateAsc(a.scheduledTime, b.scheduledTime);
-  if (timeCmp != 0) return timeCmp;
-
-  final roundCmp = _effectiveRoundNumber(a).compareTo(_effectiveRoundNumber(b));
-  if (roundCmp != 0) return roundCmp;
-
-  final orderCmp = _effectiveMatchOrder(a).compareTo(_effectiveMatchOrder(b));
-  if (orderCmp != 0) return orderCmp;
-  return a.id.compareTo(b.id);
 }
 
 /// Heuristic for whether a live match already has an active scorer based on
@@ -181,7 +81,7 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
     final hasLive = matches.any((m) => m.isLive && !m.isCompleted);
     if (hasLive) return _DeskFilter.live;
     final hasUpcoming = matches.any(
-      (m) => m.isScheduled && _hasAssignedCourt(m),
+      (m) => m.isScheduled && hasAssignedCourt(m),
     );
     if (hasUpcoming) return _DeskFilter.upcoming;
     return _DeskFilter.all;
@@ -335,7 +235,7 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
             } else {
               courtMap.putIfAbsent(
                 key,
-                () => _normalizedCourtName(m) ?? m.courtId!.trim(),
+                () => normalizedCourtName(m) ?? m.courtId!.trim(),
               );
             }
           }
@@ -363,7 +263,7 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
               .where((m) => m.isLive && !m.isCompleted)
               .length;
           final upcomingCount = courtFiltered
-              .where((m) => m.isScheduled && _hasAssignedCourt(m))
+              .where((m) => m.isScheduled && hasAssignedCourt(m))
               .length;
           final doneCount = courtFiltered.where((m) => m.isCompleted).length;
           final activeFilter = _effectiveFilter(searched);
@@ -380,7 +280,7 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
               courtFiltered.where((m) => m.isLive && !m.isCompleted).toList(),
             _DeskFilter.upcoming =>
               courtFiltered
-                  .where((m) => m.isScheduled && _hasAssignedCourt(m))
+                  .where((m) => m.isScheduled && hasAssignedCourt(m))
                   .toList()
                 ..sort(compareUpcomingRefereeMatches),
             _DeskFilter.done =>
@@ -657,44 +557,54 @@ class _CourtDropdownButton extends StatelessWidget {
           ),
       ],
       child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: isFiltered
-              ? AppTheme.primary.withValues(alpha: 0.14)
-              : colors.bgDark,
+              ? AppTheme.primary.withValues(alpha: 0.18)
+              : AppTheme.primary.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
           border: Border.all(
-            color: isFiltered ? AppTheme.primary : colors.border,
+            color: AppTheme.primary.withValues(alpha: isFiltered ? 1.0 : 0.45),
+            width: isFiltered ? 1.6 : 1.2,
           ),
+          boxShadow: isFiltered
+              ? [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: 0.18),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            const Icon(
               Icons.stadium_outlined,
-              size: 16,
-              color: isFiltered ? AppTheme.primary : colors.textSecondary,
+              size: 20,
+              color: AppTheme.primary,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 96),
+              constraints: const BoxConstraints(maxWidth: 132),
               child: Text(
                 selectedLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isFiltered ? FontWeight.w700 : FontWeight.w600,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                   color: isFiltered ? AppTheme.primary : colors.textPrimary,
                 ),
               ),
             ),
-            const SizedBox(width: 2),
-            Icon(
+            const SizedBox(width: 4),
+            const Icon(
               Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: isFiltered ? AppTheme.primary : colors.textMuted,
+              size: 22,
+              color: AppTheme.primary,
             ),
           ],
         ),
@@ -789,8 +699,8 @@ class _RefereeMatchCard extends StatelessWidget {
   final VoidCallback onOpenLive;
 
   Widget? _buildCourtBadge(AppColorsExtension colors, AppLocalizations l10n) {
-    final hasCourt = _hasAssignedCourt(match);
-    final courtLabel = _normalizedCourtName(match) ?? '';
+    final hasCourt = hasAssignedCourt(match);
+    final courtLabel = normalizedCourtName(match) ?? '';
     final slot = match.operationsSlot?.trim().toUpperCase();
 
     final ({String label, Color color, IconData icon})? badge = switch ((
@@ -874,7 +784,6 @@ class _RefereeMatchCard extends StatelessWidget {
         : (l10n.refereeDeskFilterUpcoming, AppTheme.primary);
 
     final courtBadge = _buildCourtBadge(colors, l10n);
-    final scoringActive = isMatchActivelyScored(match);
 
     final metaParts = <String>[
       if ((match.matchCode ?? '').trim().isNotEmpty) match.matchCode!.trim(),
@@ -934,50 +843,6 @@ class _RefereeMatchCard extends StatelessWidget {
                     style: TextStyle(fontSize: 12, color: colors.textMuted),
                   ),
               ],
-            ),
-          ],
-          if (scoringActive) ...[
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                key: ValueKey('referee-desk-scoring-badge-${match.id}'),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.refereeColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: AppTheme.refereeColor.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.edit_note_rounded,
-                      size: 15,
-                      color: AppTheme.refereeColor,
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        (match.refereeName ?? '').trim().isNotEmpty
-                            ? l10n.refereeDeskScoringBy(
-                                match.refereeName!.trim(),
-                              )
-                            : l10n.refereeDeskScoringActive,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.refereeColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
           const SizedBox(height: 8),

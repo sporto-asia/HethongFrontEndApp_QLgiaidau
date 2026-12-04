@@ -192,7 +192,7 @@ void main() {
     );
   });
 
-  testWidgets('shows active scoring badge on live match with referee name', (
+  testWidgets('hides active scoring badge on live match card', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -210,9 +210,9 @@ void main() {
 
     expect(
       find.byKey(const ValueKey('referee-desk-scoring-badge-m_scoring')),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Đang có người chấm • Trọng tài Minh'), findsOneWidget);
+    expect(find.text('Đang có người chấm • Trọng tài Minh'), findsNothing);
   });
 
   test('MatchModel.fromJson parses operationsSlot', () {
@@ -228,8 +228,15 @@ void main() {
       'operations_slot': 'PREPARED',
       'updatedAt': '2026-12-01T10:00:00Z',
     }, 'm2');
+    final m3 = MatchModel.fromJson({
+      'round': 1,
+      'matchNumber': 3,
+      'matchConfig': {'operationsSlot': 'PREPARED'},
+      'updatedAt': '2026-12-01T10:00:00Z',
+    }, 'm3');
     expect(m1.operationsSlot, 'PRIMARY');
     expect(m2.operationsSlot, 'PREPARED');
+    expect(m3.operationsSlot, 'PREPARED');
   });
 
   test('compareNaturalCourtNames orders Sân 1, Sân 2, Sân 10 naturally', () {

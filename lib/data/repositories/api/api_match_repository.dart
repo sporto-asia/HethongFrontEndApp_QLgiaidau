@@ -971,6 +971,7 @@ class ApiMatchRepository implements IMatchRepository {
     String? refereeId,
     DateTime? scheduledAt,
     int? durationMinutes,
+    Map<String, dynamic>? matchConfig,
     Set<MatchScheduleField> clear = const {},
   }) async {
     final provided = {
@@ -983,6 +984,12 @@ class ApiMatchRepository implements IMatchRepository {
       provided.intersection(clear).isEmpty,
       'Một trường không được vừa gán giá trị vừa bị xoá.',
     );
+    final mergedMatchConfig = matchConfig == null && durationMinutes == null
+        ? null
+        : <String, dynamic>{
+            ...?matchConfig,
+            if (durationMinutes != null) 'durationMinutes': durationMinutes,
+          };
     // Chỉ gửi trường được truyền: JSON null trên server nghĩa là xoá trường đó,
     // nên gửi null cho trường không liên quan sẽ làm mất lịch của trận.
     final response = await _dioClient.dio.patch<Object?>(
@@ -992,10 +999,8 @@ class ApiMatchRepository implements IMatchRepository {
         'courtAddress': ?courtAddress,
         'courtId': ?courtId,
         'refereeId': ?refereeId,
-        if (scheduledAt != null)
-          'scheduledAt': scheduledAt.toUtc().toIso8601String(),
-        if (durationMinutes != null)
-          'matchConfig': {'durationMinutes': durationMinutes},
+        'scheduledAt': ?scheduledAt?.toUtc().toIso8601String(),
+        'matchConfig': ?mergedMatchConfig,
         for (final field in clear) field.wireName: null,
       },
     );
@@ -1218,6 +1223,7 @@ class ApiMatchRepository implements IMatchRepository {
     int? maxScore,
     int? timeLimitMinutes,
     String? refereeName,
+    int? expectedRevision,
     bool useLiteParticipantAccess = false,
   }) async {
     _log.info('Starting match $matchId via API');
@@ -1230,7 +1236,75 @@ class ApiMatchRepository implements IMatchRepository {
       await _dioClient.dio.post(path, data: const {});
       return;
     }
-    await _dioClient.dio.patch(path, data: {'status': 'ONGOING'});
+    await _dioClient.dio.patch(
+      path,
+      data: {'status': 'ONGOING', 'expectedRevision': ?expectedRevision},
+    );
+  }
+
+  @override
+  Future<List<MatchModel>> getManagedMatches(
+    String tournamentId, {
+    String? divisionId,
+  }) {
+    final queryParameters = <String, dynamic>{
+      'limit': 1000,
+      'activeStageOnly': true,
+    };
+    if (divisionId != null) queryParameters['divisionId'] = divisionId;
+    return _getMatchPages(
+      queryParameters,
+      path: '/tournaments/$tournamentId/manage/matches',
+    );
+  }
+
+  @override
+  Future<void> moveCourtMatch(
+    String matchId, {
+    required String sourceCourtId,
+    required String sourceSlot,
+    required int sourceRevision,
+    String? sourceLiveMatchId,
+    required String targetCourtId,
+    required String targetSlot,
+    String? targetLiveMatchId,
+    String? targetMatchId,
+    int? targetRevision,
+    bool confirmOverlap = false,
+  }) async {
+    try {
+      await _dioClient.dio.patch<Object?>(
+        '/matches/$matchId/court-move',
+        data: {
+          'sourceCourtId': sourceCourtId,
+          'sourceSlot': sourceSlot,
+          'sourceRevision': sourceRevision,
+          'sourceLiveMatchId': ?sourceLiveMatchId,
+          'targetCourtId': targetCourtId,
+          'targetSlot': targetSlot,
+          'targetLiveMatchId': ?targetLiveMatchId,
+          'targetMatchId': ?targetMatchId,
+          'targetRevision': ?targetRevision,
+          if (confirmOverlap) 'confirmOverlap': true,
+        },
+      );
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      String? code;
+      String? message;
+      if (data is Map) {
+        code = data['code']?.toString() ??
+            (data['error'] is Map ? data['error']['code']?.toString() : null);
+        message = data['message']?.toString();
+      }
+      if (code == 'COURT_MOVE_PLAYER_OVERLAP') {
+        throw CourtMoveOverlapException(message);
+      }
+      if (e.response?.statusCode == 409) {
+        throw CourtMoveConflictException(message);
+      }
+      rethrow;
+    }
   }
 
   @override

@@ -10,8 +10,9 @@ import 'package:app_quanly_giaidau/core/utils/match_code.dart';
 import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/bracket_stage_utils.dart';
+import 'package:app_quanly_giaidau/features/tournament/screens/schedule_court_management_screen.dart';
 import 'package:app_quanly_giaidau/features/tournament/screens/tournament_management_camera_section.dart';
-import 'package:app_quanly_giaidau/features/tournament/screens/schedule_fullscreen_screen.dart';
+import 'package:app_quanly_giaidau/features/tournament/widgets/court_operations_board.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/division_strip.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/schedule_duration.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/schedule_actions.dart';
@@ -113,6 +114,36 @@ class _OrganizerOpsScreenState extends ConsumerState<OrganizerOpsScreen> {
   /// Số trận khay chờ đã ghi thành công trong lô đang chạy: xong lô có ghi thì
   /// kiểm tra cảnh báo VĐV trùng giờ (task 4.4).
   int _trayWroteCount = 0;
+
+  Future<List<ScheduleCourt>>? _boardCourtsFuture;
+
+  Future<List<ScheduleCourt>> _ensureBoardCourtsFuture() {
+    return _boardCourtsFuture ??= _fetchBoardCourts();
+  }
+
+  Future<List<ScheduleCourt>> _fetchBoardCourts() async {
+    final venues = await ref
+        .read(tournamentManagementRepositoryProvider)
+        .getVenues(widget.tournamentId);
+    return parseScheduleCourts(venues);
+  }
+
+  Future<void> _refreshBoardData(String? divisionId) async {
+    ref.invalidate(
+      managedMatchesWithDivisionProvider((
+        tournamentId: widget.tournamentId,
+        divisionId: divisionId,
+      )),
+    );
+    ref.invalidate(matchesProvider(widget.tournamentId));
+    ref.invalidate(bracketMatchesProvider(widget.tournamentId));
+    ref.invalidate(
+      bracketMatchesWithDivisionProvider((
+        tournamentId: widget.tournamentId,
+        divisionId: divisionId,
+      )),
+    );
+  }
 
   @override
   void initState() {
@@ -2156,19 +2187,8 @@ class _OrganizerOpsScreenState extends ConsumerState<OrganizerOpsScreen> {
 
         final sections = _buildOpsMatchSections(matches, selectedFilter);
         if (_matchesView == OrganizerOpsMatchesView.grid) {
-          final visible = [for (final section in sections) ...section.matches];
-          final scheduleSettings =
-              ref
-                  .read(tournamentProvider(widget.tournamentId))
-                  .value
-                  ?.scheduleSettings ??
-              const <String, dynamic>{};
-          final minutesPerSet =
-              (scheduleSettings['minutesPerSet'] as num?)?.toInt() ?? 15;
-          final stepMinutes = scheduleStepMinutesOf(scheduleSettings);
-          // Ba thao tác dùng chung cho lưới trong tab và lưới toàn màn hình, để
-          // hai chỗ không lệch hành vi.
-          void selectDivision(String value) {
+          void selectDivision(String? value) {
+            if (value == null) return;
             setState(() {
               _selectedDivisionId = value;
               _opsMatchFilter = 'all';
@@ -2176,208 +2196,74 @@ class _OrganizerOpsScreenState extends ConsumerState<OrganizerOpsScreen> {
             widget.onDivisionChanged?.call(value);
           }
 
-          void openMatch(String matchId) {
-            MatchModel? target;
-            for (final match in visible) {
-              if (match.id == matchId) {
-                target = match;
-                break;
-              }
-            }
-            if (target == null) return;
-            if (isScheduleLocked(target)) {
-              _showMatchActions(
-                context,
-                target,
-                visible: visible,
-                divisionId: divisionId,
-              );
-            } else {
-              _showQuickScheduleSheet(
-                context,
-                target,
-                visible: visible,
-                divisionId: divisionId,
-              );
-            }
+          final canOperate = !readOnly && _can(ManageAction.moveMatchSlot);
+          final canDecide = !readOnly && _can(ManageAction.editBracket);
+          final canEditCourts = !readOnly && _can(ManageAction.manageCourts);
+
+          Future<void> configureCourts() async {
+            await Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => ScheduleCourtManagementScreen(
+                  tournamentId: widget.tournamentId,
+                ),
+              ),
+            );
+            if (!mounted) return;
+            setState(() {
+              _boardCourtsFuture = _fetchBoardCourts();
+            });
+            ref.invalidate(tournamentProvider(widget.tournamentId));
+            ref.invalidate(publicVenueCourtNamesProvider);
+            await _refreshBoardData(divisionId);
           }
 
-          void dropMatch(
-            String matchId,
-            String courtId,
-            String courtName,
-            DateTime scheduledAt,
-          ) => _scheduleMatchDrop(
-            context: context,
-            visible: visible,
-            matchId: matchId,
-            courtId: courtId,
-            courtName: courtName,
-            scheduledAt: scheduledAt,
-            divisionId: divisionId,
-            minutesPerSet: minutesPerSet,
-            stepMinutes: stepMinutes,
-          );
-
-          void bulkSchedule(
-            List<({String courtId, String courtName, DateTime at})> cells,
-            List<MatchModel> waiting,
-          ) => _bulkSchedule(
-            context: context,
-            visible: visible,
-            cells: cells,
-            waiting: waiting,
-            divisionId: divisionId,
-            minutesPerSet: minutesPerSet,
-            stepMinutes: stepMinutes,
-          );
-
-          void emptyCellTap(String courtId, String courtName, DateTime at) =>
-              _showEmptyCellPicker(
-                context: context,
-                visible: visible,
-                divisionId: divisionId,
-                minutesPerSet: minutesPerSet,
-                stepMinutes: stepMinutes,
-                courtId: courtId,
-                courtName: courtName,
-                at: at,
-              );
-
-          Future<bool> scheduleWaitingWrite(
-            MatchModel match,
-            ScheduleCourt court,
-            DateTime scheduledAt,
-            int durationMinutes,
-          ) =>
-              _scheduleWaitingWrite(match, court, scheduledAt, durationMinutes);
-
-          void waitingBatchFinished() => _finishWaitingBatch(
-            divisionId: divisionId,
-            stepMinutes: stepMinutes,
-          );
-
-          void swapMatches(String draggedId, String targetId) => _swapMatches(
-            context: context,
-            visible: visible,
-            draggedId: draggedId,
-            targetId: targetId,
-            divisionId: divisionId,
-            minutesPerSet: minutesPerSet,
-            stepMinutes: stepMinutes,
-          );
-
-          void bulkDuration(List<MatchModel> matches, int minutes) =>
-              _bulkDuration(
-                context: context,
-                visible: visible,
-                matches: matches,
-                minutes: minutes,
-                divisionId: divisionId,
-                minutesPerSet: minutesPerSet,
-                stepMinutes: stepMinutes,
-              );
-
-          void bulkMoveCourt(List<MatchModel> matches, ScheduleCourt court) =>
-              _bulkMoveCourt(
-                context: context,
-                visible: visible,
-                matches: matches,
-                court: court,
-                divisionId: divisionId,
-                minutesPerSet: minutesPerSet,
-                stepMinutes: stepMinutes,
-              );
-
-          void openAutoSchedule() => _showAutoScheduleSheet(
-            context: context,
-            divisions: divisionOptions,
-            initialDivisionId: divisionId,
-            scheduleSettings: scheduleSettings,
-            visible: visible,
-          );
-
-          void openAiSchedule() => _showAiScheduleSheet(
-            context: context,
-            divisionId: divisionId,
-            scheduleSettings: scheduleSettings,
-          );
-
-          void applyDraft() => _applyDraft(context: context);
-
-          final canPlan = !readOnly && _can(ManageAction.autoSchedule);
-          final canSetHours = !readOnly && _can(ManageAction.manageCourts);
-
-          void cancelDraft() => setState(() {
-            _draftMatches = const [];
-            _draftSkipped = 0;
-          });
+          Future<void> openScoreboard(MatchModel match) async {
+            await context.push(
+              '/organizer/tournaments/${widget.tournamentId}/ops/match/${match.id}',
+            );
+            if (!mounted) return;
+            await _refreshBoardData(divisionId);
+          }
 
           return SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TournamentScheduleCourtGrid(
-                  tournamentId: widget.tournamentId,
-                  matches: visible,
-                  scheduleSettings: scheduleSettings,
-                  selectedMatchId: focusedMatchId,
-                  onTapMatch: readOnly ? null : openMatch,
-                  onScheduleDrop: readOnly ? null : dropMatch,
-                  onTapEmptyCell: readOnly ? null : emptyCellTap,
-                  onScheduleWaitingWrite: readOnly
-                      ? null
-                      : scheduleWaitingWrite,
-                  onWaitingBatchFinished: readOnly
-                      ? null
-                      : waitingBatchFinished,
-                  onScheduleSwap: readOnly ? null : swapMatches,
-                  // Long-press + drag over the time column selects many slots.
-                  onBulkSchedule: readOnly ? null : bulkSchedule,
-                  onBulkDuration: readOnly ? null : bulkDuration,
-                  onBulkMoveCourt: readOnly ? null : bulkMoveCourt,
-                  onAutoSchedule: canPlan ? openAutoSchedule : null,
-                  onAiSchedule: canPlan && _aiScheduleAvailable
-                      ? openAiSchedule
-                      : null,
-                  onOpenScheduleSettings: canSetHours
-                      ? _showScheduleSettingsSheet
-                      : null,
-                  draftMatches: _draftMatches,
-                  draftSkippedCount: _draftSkipped,
-                  draftProgress: _draftProgress,
-                  onApplyDraft: canPlan ? applyDraft : null,
-                  onCancelDraft: canPlan ? cancelDraft : null,
-                  divisions: divisionOptions,
-                  selectedDivisionId: divisionId,
-                  onDivisionSelected: selectDivision,
-                  onOpenFullscreen: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ScheduleFullscreenScreen(
-                        tournamentId: widget.tournamentId,
-                        divisionId: divisionId,
-                        scheduleSettings: scheduleSettings,
-                        divisions: divisionOptions,
-                        onDivisionSelected: selectDivision,
-                        onScheduleDrop: readOnly ? null : dropMatch,
-                        onBulkSchedule: readOnly ? null : bulkSchedule,
-                        onTapEmptyCell: readOnly ? null : emptyCellTap,
-                        onScheduleWaitingWrite: readOnly
-                            ? null
-                            : scheduleWaitingWrite,
-                        onWaitingBatchFinished: readOnly
-                            ? null
-                            : waitingBatchFinished,
-                        onScheduleSwap: readOnly ? null : swapMatches,
-                        onBulkDuration: readOnly ? null : bulkDuration,
-                        onBulkMoveCourt: readOnly ? null : bulkMoveCourt,
-                        onTapMatch: readOnly ? null : openMatch,
-                        onOpenScheduleSettings: canSetHours
-                            ? _showScheduleSettingsSheet
-                            : null,
-                      ),
+                if (divisionOptions.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: DivisionStrip(
+                      items: [
+                        for (final d in divisionOptions)
+                          DivisionStripItem(id: d.id, name: d.name),
+                      ],
+                      selectedId: divisionId,
+                      onChanged: selectDivision,
                     ),
                   ),
+                FutureBuilder<List<ScheduleCourt>>(
+                  future: _ensureBoardCourtsFuture(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting &&
+                        !snapshot.hasData) {
+                      return const _OpsInlineLoading();
+                    }
+                    final courts = snapshot.data ?? const <ScheduleCourt>[];
+                    return CourtOperationsBoard(
+                      tournamentId: widget.tournamentId,
+                      courts: courts,
+                      matches: matches,
+                      selectedDivisionId: divisionId,
+                      canOperate: canOperate,
+                      canDecide: canDecide,
+                      canEditCourts: canEditCourts,
+                      onConfigureCourts: configureCourts,
+                      onOpenScoreboard: openScoreboard,
+                      onWithdrawMatch: (match) =>
+                          _showSpecialOperationSheet(context, match),
+                      onChanged: () => _refreshBoardData(divisionId),
+                    );
+                  },
                 ),
               ],
             ),

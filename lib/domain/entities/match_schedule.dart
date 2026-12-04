@@ -73,3 +73,25 @@ class AiScheduleUnavailableException implements Exception {
   @override
   String toString() => 'AiScheduleUnavailableException';
 }
+
+/// Backend trả về `code: 'COURT_MOVE_PLAYER_OVERLAP'` khi chuyển/hoán đổi sân
+/// làm VĐV bị trùng lượt; UI hiện popup xác nhận rồi gửi lại với
+/// `confirmOverlap: true`.
+class CourtMoveOverlapException implements Exception {
+  const CourtMoveOverlapException([this.message]);
+
+  final String? message;
+
+  @override
+  String toString() => message ?? 'CourtMoveOverlapException';
+}
+
+/// Backend trả về HTTP 409 (xung đột revision) khi chuyển/hoán đổi sân.
+class CourtMoveConflictException implements Exception {
+  const CourtMoveConflictException([this.message]);
+
+  final String? message;
+
+  @override
+  String toString() => message ?? 'CourtMoveConflictException';
+}

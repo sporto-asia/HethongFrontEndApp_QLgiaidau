@@ -1,5 +1,6 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
+import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/domain/entities/organizer_ops.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/domain/repositories/tournament_repository.dart';
@@ -227,4 +228,85 @@ void main() {
       findsNothing,
     );
   });
+
+  testWidgets(
+    'quick check-in chips filter present/absent and pair rows render 2 pills',
+    (tester) async {
+      final pairAndSingle = [
+        const OrganizerOpsParticipant(
+          id: 'p-pair',
+          teamName: '',
+          teamStatus: 'COMPLETE',
+          isPaid: true,
+          isPresent: true,
+          divisionId: 'div-1',
+          players: const [
+            ParticipantPlayer(slot: 0, userId: 'u1', fullName: 'Nguyễn Văn A'),
+            ParticipantPlayer(slot: 1, userId: 'u2', fullName: 'Trần Văn B'),
+          ],
+          members: const [
+            OrganizerOpsMember(userId: 'u1', fullName: 'Nguyễn Văn A', isPresent: true),
+            OrganizerOpsMember(userId: 'u2', fullName: 'Trần Văn B', isPresent: false),
+          ],
+        ),
+        const OrganizerOpsParticipant(
+          id: 'p-absent',
+          teamName: '',
+          teamStatus: 'COMPLETE',
+          isPaid: true,
+          isPresent: false,
+          divisionId: 'div-1',
+          players: [
+            ParticipantPlayer(slot: 0, userId: 'u3', fullName: 'Lê Văn C'),
+          ],
+          members: [
+            OrganizerOpsMember(userId: 'u3', fullName: 'Lê Văn C', isPresent: false),
+          ],
+        ),
+      ];
+      await _pump(tester, participants: pairAndSingle, pairFormat: true);
+
+      // Pair renders both player names on separate rows with pill buttons.
+      expect(find.text('Nguyễn Văn A'), findsOneWidget);
+      expect(find.text('Trần Văn B'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('participant-member-checkin-p-pair-u1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('participant-member-checkin-p-pair-u2')),
+        findsOneWidget,
+      );
+
+      // Bottom quick check-in chip row is removed; filter via dropdown menu.
+      expect(
+        find.byKey(const ValueKey('participant-quick-filter-all')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('participant-quick-filter-notCheckedIn')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('participant-quick-filter-checkedIn')),
+        findsNothing,
+      );
+
+      await _openMenu(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('participant-filter-notCheckedIn')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('athlete-team-row-p-absent')), findsOneWidget);
+      expect(find.byKey(const ValueKey('athlete-team-row-p-pair')), findsNothing);
+
+      await _openMenu(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('participant-filter-checkedIn')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('athlete-team-row-p-pair')), findsOneWidget);
+      expect(find.byKey(const ValueKey('athlete-team-row-p-absent')), findsNothing);
+    },
+  );
 }
