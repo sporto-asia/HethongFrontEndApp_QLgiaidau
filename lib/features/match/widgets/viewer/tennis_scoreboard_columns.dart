@@ -3,15 +3,12 @@ import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/domain/services/tennis_rules.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_set_columns.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_sport.dart';
 
-/// Same sport fields as `readTennisGamePointDisplay` looks at.
-bool isTennisScoreboardMatch(MatchModel match) => [
-  match.sportKey,
-  match.sportRules?['kind'],
-  match.sportRules?['sport'],
-  match.tournamentConfig?['sportKey'],
-  match.tournamentConfig?['sport'],
-].any((value) => value?.toString().trim().toLowerCase() == 'tennis');
+/// Whether [match] should render the tennis broadcast scoreboard overlay.
+bool isTennisScoreboardMatch(MatchModel match, {String? tournamentSport}) =>
+    resolveScoreboardSport(match, tournamentSport: tournamentSport) ==
+    ScoreboardSport.tennis;
 
 /// Tennis columns: the games of every set that has started, oldest first.
 /// Set 1 always shows; a later set shows once a game of it is played, or a

@@ -141,6 +141,40 @@ void main() {
     expect(find.text('N. T. M. Khai'), findsOneWidget);
     expect(find.text('T. V. Hoàng'), findsOneWidget);
   });
+
+  testWidgets(
+    'TC-LIVEVIEW-06 renders tournament/round above players with eye viewer badge',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          LiveViewerHeader(
+            title: 'Viet Nguyen vs Toàn Thắng',
+            leftSide: const LiveViewerSideData(
+              players: [LiveAvatarData(name: 'Viet Nguyen')],
+            ),
+            rightSide: const LiveViewerSideData(
+              players: [LiveAvatarData(name: 'Toàn Thắng')],
+            ),
+            tournamentLabel: 'Tennis',
+            roundLabel: 'Bảng A · Lượt 1',
+            viewersLabel: '18 đang xem',
+            onOpenTournament: () {},
+            cheerCount: 0,
+            onCheer: () {},
+            onShare: () {},
+            onMore: () {},
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+      expect(find.text('18 đang xem'), findsOneWidget);
+
+      final infoY = tester.getTopLeft(find.text('Tennis')).dy;
+      final playerY = tester.getTopLeft(find.text('Viet Nguyen')).dy;
+      expect(infoY, lessThan(playerY));
+    },
+  );
 }
 
 Widget _app(Widget child) => MaterialApp(

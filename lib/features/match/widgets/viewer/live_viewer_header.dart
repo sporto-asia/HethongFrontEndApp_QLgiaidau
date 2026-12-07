@@ -14,9 +14,9 @@ class LiveViewerSideData {
   final List<LiveAvatarData> players;
 }
 
-/// Block under the video on the viewer live screen: player-vs-player header
-/// with avatars, one muted info line (viewers · tournament link · round ·
-/// "Details" link) and pill actions (scoring, cheer, share).
+/// Block under the video on the viewer live screen: top info line (tournament
+/// link · round · "Details" link + live eye viewer count), player-vs-player
+/// header with avatars below it, and pill actions (scoring, cheer, share).
 class LiveViewerHeader extends StatelessWidget {
   const LiveViewerHeader({
     super.key,
@@ -68,7 +68,6 @@ class LiveViewerHeader extends StatelessWidget {
 
     // Parts are joined with " · "; empty parts are skipped.
     final parts = <Widget>[
-      if (viewers.isNotEmpty) Text(viewers, style: infoStyle),
       if (tournament.isNotEmpty)
         _InfoLink(
           label: tournament,
@@ -89,6 +88,27 @@ class LiveViewerHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (var i = 0; i < parts.length; i++) ...[
+                      if (i > 0) Text(' · ', style: infoStyle),
+                      parts[i],
+                    ],
+                  ],
+                ),
+              ),
+              if (viewers.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                _ViewerCountBadge(label: viewers, color: muted),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
           if (hasSides)
             _MatchupHeader(
               left: leftSide!,
@@ -102,17 +122,7 @@ class LiveViewerHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
-          const SizedBox(height: 8),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (var i = 0; i < parts.length; i++) ...[
-                if (i > 0) Text(' · ', style: infoStyle),
-                parts[i],
-              ],
-            ],
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -138,6 +148,40 @@ class LiveViewerHeader extends StatelessWidget {
                 onTap: onShare,
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ViewerCountBadge extends StatelessWidget {
+  const _ViewerCountBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: scheme.onSurface.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.visibility_outlined, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
           ),
         ],
       ),

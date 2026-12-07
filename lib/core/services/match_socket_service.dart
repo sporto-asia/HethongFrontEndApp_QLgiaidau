@@ -17,6 +17,7 @@ class MatchSocketService {
   final _clubSessionRooms = SocketRoomRefCounter();
   final _clubCommunityRooms = SocketRoomRefCounter();
   final _publicTopicRooms = SocketRoomRefCounter();
+  final Map<String, int> _latestViewerCounts = {};
   final TokenManager? _tokenManager;
   Future<void>? _connectionInFlight;
   int _connectionGeneration = 0;
@@ -52,6 +53,10 @@ class MatchSocketService {
       _matchStatusController.stream;
   Stream<Map<String, dynamic>> get onViewerCount =>
       _viewerCountController.stream;
+
+  /// Latest viewer count received for [matchId], if any, so late subscribers
+  /// (e.g. widgets mounted after the initial `joinMatch`) do not miss it.
+  int? latestViewerCount(String matchId) => _latestViewerCounts[matchId];
   Stream<Map<String, dynamic>> get onCommentNew => _commentNewController.stream;
   Stream<Map<String, dynamic>> get onCheerUpdate =>
       _cheerUpdateController.stream;
@@ -200,6 +205,11 @@ class MatchSocketService {
         _log.info('Socket viewerCount received');
         final parsed = _parsePayload(data);
         if (parsed != null) {
+          final matchId = parsed['matchId']?.toString();
+          final count = (parsed['viewerCount'] as num?)?.toInt();
+          if (matchId != null && count != null) {
+            _latestViewerCounts[matchId] = count;
+          }
           _viewerCountController.add(parsed);
         }
       });
@@ -282,9 +292,12 @@ class MatchSocketService {
   }
 
   void leave(String matchId) {
-    if (_matchRooms.release(matchId) && _socket?.connected == true) {
-      _log.info('Leaving match $matchId');
-      _socket!.emit('leaveMatch', matchId);
+    if (_matchRooms.release(matchId)) {
+      _latestViewerCounts.remove(matchId);
+      if (_socket?.connected == true) {
+        _log.info('Leaving match $matchId');
+        _socket!.emit('leaveMatch', matchId);
+      }
     }
     _releaseIdleConnection();
   }
@@ -367,6 +380,7 @@ class MatchSocketService {
     _clubSessionRooms.clear();
     _clubCommunityRooms.clear();
     _publicTopicRooms.clear();
+    _latestViewerCounts.clear();
   }
 
   /// Ngắt socket khi không còn phòng nào được giữ.

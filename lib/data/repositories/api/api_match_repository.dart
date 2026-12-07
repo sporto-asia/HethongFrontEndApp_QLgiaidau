@@ -625,7 +625,7 @@ class ApiMatchRepository implements IMatchRepository {
     }
 
     return MatchModel(
-      id: json['id'] ?? '',
+      id: (json['id'] ?? json['matchId'] ?? '').toString(),
       // Keep the server overlay flags: a REST refresh must not reset them to defaults.
       scoreboardVisible: json['scoreboardVisible'] != false,
       h2hOverlayVisible: json['h2hOverlayVisible'] == true,
@@ -800,7 +800,8 @@ class ApiMatchRepository implements IMatchRepository {
         }
 
         scoreSub = _socketService.onScoreUpdate.listen((data) {
-          if (data['id'] == matchId && !controller.isClosed) {
+          final eventMatchId = (data['id'] ?? data['matchId'])?.toString();
+          if (eventMatchId == matchId && !controller.isClosed) {
             _log.info('Score update received for $matchId via socket');
             final newMatch = _parseMatch(data);
             final mergedMatch = _mergeMatchUpdate(newMatch, latestMatch, data);
@@ -810,7 +811,8 @@ class ApiMatchRepository implements IMatchRepository {
         });
 
         statusSub = _socketService.onMatchStatus.listen((data) {
-          if (data['id'] == matchId && !controller.isClosed) {
+          final eventMatchId = (data['id'] ?? data['matchId'])?.toString();
+          if (eventMatchId == matchId && !controller.isClosed) {
             _log.info('Status update received for $matchId via socket');
             final newMatch = _parseMatch(data);
             final mergedMatch = _mergeMatchUpdate(newMatch, latestMatch, data);
@@ -822,7 +824,8 @@ class ApiMatchRepository implements IMatchRepository {
         tournamentUpdateSub = _socketService.onTournamentMatchUpdate.listen((
           data,
         ) {
-          if (data['id'] == matchId && !controller.isClosed) {
+          final eventMatchId = (data['id'] ?? data['matchId'])?.toString();
+          if (eventMatchId == matchId && !controller.isClosed) {
             final newMatch = _parseMatch(data);
             final mergedMatch = _mergeMatchUpdate(newMatch, latestMatch, data);
             latestMatch = mergedMatch;
@@ -929,7 +932,7 @@ class ApiMatchRepository implements IMatchRepository {
             ),
       tournamentConfig: incoming.tournamentConfig ?? previous.tournamentConfig,
       scoreDetails: mergeCourtState(
-        selected: hasScorePayload
+        selected: (hasScorePayload && incoming.scoreDetails != null)
             ? incoming.scoreDetails
             : previous.scoreDetails,
         incoming: incoming.scoreDetails,
@@ -937,7 +940,12 @@ class ApiMatchRepository implements IMatchRepository {
       ),
       score1: hasScorePayload ? incoming.score1 : previous.score1,
       score2: hasScorePayload ? incoming.score2 : previous.score2,
-      sets: hasScorePayload ? incoming.sets : previous.sets,
+      sets:
+          (hasScorePayload &&
+              (payload.containsKey('scoreDetails') ||
+                  incoming.sets.isNotEmpty))
+          ? incoming.sets
+          : previous.sets,
       setsToWin: incoming.setsToWin ?? previous.setsToWin,
       maxScore: incoming.maxScore ?? previous.maxScore,
       timeLimitMinutes: incoming.timeLimitMinutes ?? previous.timeLimitMinutes,

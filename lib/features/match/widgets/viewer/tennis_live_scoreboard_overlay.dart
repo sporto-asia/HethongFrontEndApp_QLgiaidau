@@ -5,17 +5,17 @@ import 'package:flutter/material.dart';
 import '../live_overlay_controls.dart';
 import 'scoreboard_set_columns.dart';
 
-// Broadcast Tennis scoreboard palette (matching Web `TennisScoreboardOverlay`).
-const _panel = Color(0xFF020617); // slate-950
-const _priorSetBg = Color(0xFF0F172A); // slate-900
-const _activeSetBlue = Color(0xFF2563EB); // blue-600
-const _finishedSetBlue = Color(0xFF1D4ED8); // blue-700
-const _tennisGreen = Color(0xFF586D41);
-const _serveCyan = Color(0xFF22D3EE); // cyan-400
+// Broadcast Tennis scoreboard palette (matching reference broadcast bug).
+const _panel = Color(0xFF0C1219);
+const _priorSetBg = Color(0xFF0F172A);
+const _activeSetBlue = Color(0xFF1E88E5);
+const _finishedSetBlue = Color(0xFF1565C0);
+const _tennisGreen = Color(0xFF5D6C3A);
+const _serveCyan = Color(0xFF22D3EE);
 
-const _rowHeight = 24.0;
-const _priorSetWidth = 24.0;
-const _activeSetWidth = 28.0;
+const _rowHeight = 26.0;
+const _priorSetWidth = 26.0;
+const _activeSetWidth = 32.0;
 const _pointWidth = 32.0;
 const _minFontSize = 8.0;
 
@@ -131,14 +131,17 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
       child: DecoratedBox(
         key: const ValueKey('tennis-scoreboard-panel'),
         decoration: BoxDecoration(
-          color: _panel.withValues(alpha: 0.60),
+          color: _panel.withValues(alpha: 0.88),
           borderRadius: BorderRadius.circular(6 * scale),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.45),
+            width: 1.0,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.6),
-              blurRadius: 20 * scale,
-              offset: Offset(0, 6 * scale),
+              color: Colors.black.withValues(alpha: 0.55),
+              blurRadius: 16 * scale,
+              offset: Offset(0, 4 * scale),
             ),
           ],
         ),
@@ -186,7 +189,7 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     required double scale,
   }) {
     final activeBg = isFinished
-        ? _finishedSetBlue.withValues(alpha: 0.90)
+        ? _finishedSetBlue.withValues(alpha: 0.92)
         : _activeSetBlue;
     return SizedBox(
       height: 1,
@@ -195,24 +198,27 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
         children: [
           Expanded(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+              padding: EdgeInsets.symmetric(horizontal: 10 * scale),
               child: ColoredBox(color: Colors.white.withValues(alpha: 0.25)),
             ),
           ),
           for (final _ in priorSets)
             Container(
               width: _priorSetWidth * scale,
-              color: _priorSetBg.withValues(alpha: 0.70),
+              color: _priorSetBg.withValues(alpha: 0.85),
               padding: EdgeInsets.symmetric(horizontal: 4 * scale),
-              child: ColoredBox(color: Colors.white.withValues(alpha: 0.15)),
+              child: ColoredBox(color: Colors.white.withValues(alpha: 0.12)),
             ),
-          Container(width: _activeSetWidth * scale, color: activeBg),
+          Container(
+            width: _activeSetWidth * scale,
+            color: activeBg,
+            child: ColoredBox(color: Colors.black.withValues(alpha: 0.22)),
+          ),
           if (showPoint)
             Container(
               width: _pointWidth * scale,
               color: _tennisGreen,
-              padding: EdgeInsets.symmetric(horizontal: 5 * scale),
-              child: ColoredBox(color: Colors.white.withValues(alpha: 0.25)),
+              child: ColoredBox(color: Colors.black.withValues(alpha: 0.22)),
             ),
         ],
       ),
@@ -227,9 +233,10 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     required String? point,
     required double scale,
   }) {
+    final hasServeSlot = !isFinished && (servingTeam == 1 || servingTeam == 2);
     final isServing = !isFinished && servingTeam == side;
     final activeBg = isFinished
-        ? _finishedSetBlue.withValues(alpha: 0.90)
+        ? _finishedSetBlue.withValues(alpha: 0.92)
         : _activeSetBlue;
 
     return SizedBox(
@@ -241,35 +248,37 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: EdgeInsets.only(
-                  left: 8 * scale,
-                  right: 10 * scale,
+                  left: (hasServeSlot ? 8 : 12) * scale,
+                  right: 12 * scale,
                 ),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 8 * scale,
-                      height: 8 * scale,
-                      child: isServing
-                          ? Center(
-                              child: Container(
-                                key: ValueKey('tennis-serve-dot-$side'),
-                                width: 6 * scale,
-                                height: 6 * scale,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: _serveCyan,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: _serveCyan,
-                                      blurRadius: 8 * scale,
-                                    ),
-                                  ],
+                    if (hasServeSlot) ...[
+                      SizedBox(
+                        width: 8 * scale,
+                        height: 8 * scale,
+                        child: isServing
+                            ? Center(
+                                child: Container(
+                                  key: ValueKey('tennis-serve-dot-$side'),
+                                  width: 6 * scale,
+                                  height: 6 * scale,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: _serveCyan,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _serveCyan,
+                                        blurRadius: 8 * scale,
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            )
-                          : null,
-                    ),
-                    SizedBox(width: 6 * scale),
+                              )
+                            : null,
+                      ),
+                      SizedBox(width: 6 * scale),
+                    ],
                     Expanded(
                       child: MediaQuery(
                         data: MediaQuery.of(context).copyWith(
@@ -297,7 +306,7 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
                 '$activeGames',
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: _font(12, scale),
+                  fontSize: _font(13, scale),
                   fontWeight: FontWeight.w900,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -316,7 +325,7 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
     return Container(
       width: _priorSetWidth * scale,
       decoration: BoxDecoration(
-        color: _priorSetBg.withValues(alpha: 0.70),
+        color: _priorSetBg.withValues(alpha: 0.85),
         border: Border(
           left: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
         ),
@@ -326,7 +335,7 @@ class TennisLiveScoreboardOverlay extends StatelessWidget {
         '${side == 1 ? set.team1 : set.team2}',
         style: TextStyle(
           color: Colors.white.withValues(alpha: won ? 1.0 : 0.55),
-          fontSize: _font(11, scale),
+          fontSize: _font(12, scale),
           fontWeight: won ? FontWeight.w900 : FontWeight.w600,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
@@ -363,8 +372,8 @@ class _PointCell extends StatelessWidget {
           maxLines: 1,
           style: TextStyle(
             color: Colors.white,
-            fontSize: _font(point.length > 2 ? 10.5 : 12, scale),
-            fontWeight: FontWeight.w700,
+            fontSize: _font(point.length > 2 ? 11 : 13, scale),
+            fontWeight: FontWeight.w800,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

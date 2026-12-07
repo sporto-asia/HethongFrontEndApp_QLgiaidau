@@ -220,7 +220,8 @@ void main() {
         );
 
         expect(find.byType(AppBar), findsNothing);
-        expect(find.text('Chat'), findsOneWidget);
+        expect(find.text('Chat'), findsNothing);
+        expect(find.text('More videos'), findsOneWidget);
         expect(find.text('Score & Timeline'), findsNothing);
         expect(find.text('Discussion'), findsNothing);
         expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsOneWidget);

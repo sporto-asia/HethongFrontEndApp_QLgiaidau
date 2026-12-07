@@ -478,11 +478,19 @@ class SetScoreData {
     'isFinished': isFinished,
   };
 
-  factory SetScoreData.fromJson(Map<String, dynamic> json) => SetScoreData(
-    score1: json['team1Score'] as int? ?? json['score1'] as int? ?? 0,
-    score2: json['team2Score'] as int? ?? json['score2'] as int? ?? 0,
-    isFinished: json['isFinished'] as bool? ?? false,
-  );
+  factory SetScoreData.fromJson(Map<String, dynamic> json) {
+    int parseScore(dynamic val) {
+      if (val is num) return val.toInt();
+      if (val is String) return int.tryParse(val.trim()) ?? 0;
+      return 0;
+    }
+
+    return SetScoreData(
+      score1: parseScore(json['team1Score'] ?? json['score1'] ?? json['p1']),
+      score2: parseScore(json['team2Score'] ?? json['score2'] ?? json['p2']),
+      isFinished: json['isFinished'] as bool? ?? false,
+    );
+  }
 
   SetScoreData copyWith({int? score1, int? score2, bool? isFinished}) =>
       SetScoreData(

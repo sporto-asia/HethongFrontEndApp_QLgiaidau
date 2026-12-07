@@ -380,15 +380,21 @@ final singleMatchProvider = StreamProvider.autoDispose
 final viewerCountProvider = StreamProvider.autoDispose.family<int, String>((
   ref,
   matchId,
-) {
+) async* {
   final socketService = ref.watch(matchSocketServiceProvider);
-  socketService.connect(matchId);
-
   ref.onDispose(() {
     socketService.leave(matchId);
   });
+  unawaited(socketService.connect(matchId));
 
-  return socketService.onViewerCount
-      .where((data) => data['matchId'] == matchId)
-      .map((data) => (data['viewerCount'] as num?)?.toInt() ?? 1);
+  final initial = socketService.latestViewerCount(matchId);
+  if (initial != null) {
+    yield initial;
+  }
+
+  await for (final data in socketService.onViewerCount) {
+    if (data['matchId'] == matchId) {
+      yield (data['viewerCount'] as num?)?.toInt() ?? 1;
+    }
+  }
 });

@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_sport.dart';
 
 class TennisGamePointDisplay {
   final String team1;
@@ -7,18 +8,8 @@ class TennisGamePointDisplay {
   const TennisGamePointDisplay(this.team1, this.team2);
 }
 
-bool _isTennisMatch(MatchModel match) {
-  final candidates = [
-    match.sportKey,
-    match.sportRules?['kind'],
-    match.sportRules?['sport'],
-    match.tournamentConfig?['sportKey'],
-    match.tournamentConfig?['sport'],
-  ];
-  return candidates.any(
-    (value) => value?.toString().trim().toLowerCase() == 'tennis',
-  );
-}
+bool _isTennisMatch(MatchModel match) =>
+    resolveScoreboardSport(match) == ScoreboardSport.tennis;
 
 TennisGamePointDisplay? readTennisGamePointDisplay(
   MatchModel match, {

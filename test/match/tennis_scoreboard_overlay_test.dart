@@ -1,6 +1,7 @@
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_set_columns.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_sport.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/tennis_live_scoreboard_overlay.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/tennis_scoreboard_columns.dart';
 import 'package:flutter/material.dart';
@@ -124,6 +125,60 @@ void main() {
       expect(isTennisScoreboardMatch(_match()), isTrue);
       expect(isTennisScoreboardMatch(_match(sportKey: 'pickleball')), isFalse);
       expect(isTennisScoreboardMatch(_match(sportKey: 'badminton')), isFalse);
+      expect(
+        isTennisScoreboardMatch(_match(sportKey: 'table_tennis')),
+        isFalse,
+      );
+    });
+
+    test('resolveScoreboardSport distinguishes all sports and fallbacks', () {
+      expect(
+        resolveScoreboardSport(_match(sportKey: 'tennis')),
+        ScoreboardSport.tennis,
+      );
+      expect(
+        resolveScoreboardSport(_match(sportKey: 'table_tennis')),
+        ScoreboardSport.tableTennis,
+      );
+      expect(
+        resolveScoreboardSport(_match(sportKey: 'pickleball')),
+        ScoreboardSport.pickleball,
+      );
+      expect(
+        resolveScoreboardSport(_match(sportKey: 'badminton')),
+        ScoreboardSport.badminton,
+      );
+      expect(
+        resolveScoreboardSport(_match(sportKey: 'football')),
+        ScoreboardSport.football,
+      );
+      expect(
+        resolveScoreboardSport(
+          _match(sportKey: ''),
+          tournamentSport: 'tennis',
+        ),
+        ScoreboardSport.tennis,
+      );
+      expect(
+        resolveScoreboardSport(
+          _match(
+            sportKey: '',
+            scoreDetails: const {
+              'liveState': {
+                'tennisPointState': {'team1Point': 1, 'team2Point': 0},
+              },
+            },
+          ),
+        ),
+        ScoreboardSport.tennis,
+      );
+    });
+
+    test('SetScoreData.fromJson parses p1/p2 and string/num values', () {
+      final fromP = SetScoreData.fromJson({'p1': 6, 'p2': '4', 'isFinished': true});
+      expect(fromP.score1, 6);
+      expect(fromP.score2, 4);
+      expect(fromP.isFinished, isTrue);
     });
   });
 
