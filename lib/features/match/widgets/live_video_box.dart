@@ -58,6 +58,7 @@ class LiveVideoBox extends ConsumerStatefulWidget {
     this.onReplayPositionChanged,
     this.preferReplay = false,
     this.onToggleReplay,
+    this.onAutoSwitchToReplay,
     this.matchStatus,
   });
 
@@ -76,10 +77,10 @@ class LiveVideoBox extends ConsumerStatefulWidget {
   /// Forwarded to the replay player: the whole-match timeline second.
   final ValueChanged<int>? onReplayPositionChanged;
 
-  /// With a live stream AND a recording, the viewer picks which one plays. The
-  /// button only exists when [onToggleReplay] is given.
+  /// With a live stream AND a recording, the viewer picks which one plays.
   final bool preferReplay;
   final VoidCallback? onToggleReplay;
+  final VoidCallback? onAutoSwitchToReplay;
 
   /// Forwarded to the live player: red LIVE dot beside the sound button.
   final bool showLiveDot;
@@ -102,11 +103,53 @@ class LiveVideoBox extends ConsumerStatefulWidget {
 class _LiveVideoBoxState extends ConsumerState<LiveVideoBox> {
   String? _resolvedFor;
   String? _url;
+  bool _localPreferReplay = false;
+  bool _userSelectedLive = false;
+  bool _autoSwitched = false;
+  bool _liveTimedOut = false;
+
+  static bool _isMatchCompleted(String? status) => const {
+    'COMPLETED',
+    'FINISHED',
+    'ENDED',
+  }.contains((status ?? '').trim().toUpperCase());
+
+  bool get _effectivePreferReplay =>
+      widget.onToggleReplay != null ? widget.preferReplay : _localPreferReplay;
+
+  void _handleToggleReplay(bool currentlyShowingReplay) {
+    _userSelectedLive = currentlyShowingReplay;
+    if (widget.onToggleReplay != null) {
+      widget.onToggleReplay!();
+    } else {
+      setState(() => _localPreferReplay = !_localPreferReplay);
+    }
+  }
+
+  void _triggerAutoSwitchToReplay() {
+    if (_autoSwitched || _userSelectedLive || _effectivePreferReplay) return;
+    _autoSwitched = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.onAutoSwitchToReplay != null) {
+        widget.onAutoSwitchToReplay!();
+      } else if (widget.onToggleReplay != null) {
+        if (!widget.preferReplay) widget.onToggleReplay!();
+      } else {
+        setState(() => _localPreferReplay = true);
+      }
+    });
+  }
 
   @override
   void didUpdateWidget(covariant LiveVideoBox oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.matchStatus == widget.matchStatus) return;
+    if (!_isMatchCompleted(oldWidget.matchStatus) &&
+        _isMatchCompleted(widget.matchStatus)) {
+      _userSelectedLive = false;
+      _autoSwitched = false;
+    }
     // Providers must not change while the tree builds: refresh right after.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -122,14 +165,21 @@ class _LiveVideoBoxState extends ConsumerState<LiveVideoBox> {
     final url = livePlayback?.playbackUrl;
     final replay = ref.watch(matchReplayProvider(widget.matchId)).asData?.value;
 
-    final canToggle =
-        url != null && replay != null && widget.onToggleReplay != null;
-    if (url != null && !(canToggle && widget.preferReplay)) {
+    final shouldAutoSwitch =
+        replay != null &&
+        (_isMatchCompleted(widget.matchStatus) || _liveTimedOut);
+    if (shouldAutoSwitch) {
+      _triggerAutoSwitchToReplay();
+    }
+
+    final canToggle = url != null && replay != null;
+    if (url != null && !(canToggle && _effectivePreferReplay)) {
       // Chỉ dựng lại player khi URL thật sự đổi, tránh hủy và tạo lại
       // controller ở mỗi lần dựng lại giao diện.
       if (url != _resolvedFor) {
         _resolvedFor = url;
         _url = url;
+        _liveTimedOut = false;
       }
       // Link YouTube/Facebook (camera nguồn "Live YouTube / Facebook") phát bằng
       // WebView; mọi URL còn lại đi đường video_player như cũ.
@@ -150,6 +200,10 @@ class _LiveVideoBoxState extends ConsumerState<LiveVideoBox> {
               showLiveDot: widget.showLiveDot,
               onControlsVisibleChanged: widget.onControlsVisibleChanged,
               onAspectRatioChanged: widget.onAspectRatioChanged,
+              onConnectionTimeout: () {
+                if (!mounted) return;
+                setState(() => _liveTimedOut = true);
+              },
             );
       return canToggle ? _withToggle(live, replayShown: false) : live;
     }
@@ -193,7 +247,7 @@ class _LiveVideoBoxState extends ConsumerState<LiveVideoBox> {
             child: InkWell(
               key: const ValueKey<String>('live-replay-toggle'),
               customBorder: const StadiumBorder(),
-              onTap: widget.onToggleReplay,
+              onTap: () => _handleToggleReplay(replayShown),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,

@@ -84,4 +84,23 @@ void main() {
       LiveEmbedError.noVideoId,
     );
   });
+
+  test('TC-CAMLIVE-11 preserves startSeconds for YouTube t/start and Facebook t', () {
+    expect(
+      LiveEmbed.parse('https://www.youtube.com/watch?v=$_id&t=95').startSeconds,
+      95,
+    );
+    expect(
+      LiveEmbed.parse('https://youtu.be/$_id?t=1m30s').startSeconds,
+      90,
+    );
+    expect(
+      LiveEmbed.parse('https://www.youtube.com/embed/$_id?start=42').startSeconds,
+      42,
+    );
+    expect(
+      LiveEmbed.parse('https://www.facebook.com/watch/?v=123456789&t=120').startSeconds,
+      120,
+    );
+  });
 }

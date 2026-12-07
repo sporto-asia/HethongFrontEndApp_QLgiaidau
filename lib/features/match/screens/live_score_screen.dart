@@ -29,6 +29,7 @@ import 'package:app_quanly_giaidau/providers/tournament_co_organizer_provider.da
 import 'package:app_quanly_giaidau/providers/user_provider.dart';
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/penalty_input_dialog.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
@@ -54,6 +55,7 @@ import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_comment_in
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_h2h_overlay.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_scoreboard_overlay.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_set_columns.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_sport.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/tennis_live_scoreboard_overlay.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/tennis_scoreboard_columns.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_viewer_suggestions.dart';
@@ -145,8 +147,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     }
   }
 
+  // Temporarily hide live stream comments/chat while keeping the code intact.
+  static const bool _showLiveComments = false;
+
   // Viewer layout: 0 = Chat, 1 = More videos.
-  int _liveTab = 0;
+  int _liveTab = _showLiveComments ? 0 : 1;
   bool _landscapeChatOpen = true;
   bool _systemChromeTouched = false;
   Timer? _orientationReleaseTimer;
@@ -177,6 +182,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
   final _replaySeconds = ValueNotifier<int>(0);
   // With a live stream and a recording together the viewer picks one; live first.
   bool _preferReplay = false;
+  bool _pseudoFullscreen = false;
   List<MatchReplayOverlayEvent>? _replayEventsInUse;
   final List<Map<String, dynamic>> _comments = [];
   bool _isLoadingComments = false;
@@ -280,7 +286,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     ).animate(CurvedAnimation(parent: _livePulseCtrl, curve: Curves.easeInOut));
 
     // Fetch comments and connect WebSocket for all users
-    _fetchComments();
+    if (_showLiveComments) _fetchComments();
     _setupSocketComments();
     _loadCheerCount();
     _chatScroll.addListener(_onChatScroll);
@@ -308,9 +314,20 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
   }
 
   /// Portrait <-> landscape fullscreen for the video. Landscape locks the
-  /// orientation and hides the system bars; leaving restores both.
+  /// orientation and hides the system bars; leaving restores both. On Web or
+  /// desktop/non-rotating devices, falls back to UI pseudo-fullscreen.
   Future<void> _toggleFullscreen() async {
-    final entering = MediaQuery.of(context).orientation == Orientation.portrait;
+    final isMobileNative =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    if (!isMobileNative) {
+      setState(() => _pseudoFullscreen = !_pseudoFullscreen);
+      return;
+    }
+    final entering =
+        MediaQuery.of(context).orientation == Orientation.portrait &&
+        !_pseudoFullscreen;
     _systemChromeTouched = true;
     _orientationReleaseTimer?.cancel();
     if (entering) {
@@ -320,6 +337,9 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
         DeviceOrientation.landscapeRight,
       ]);
       return;
+    }
+    if (_pseudoFullscreen) {
+      setState(() => _pseudoFullscreen = false);
     }
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await SystemChrome.setPreferredOrientations(const [
@@ -2399,8 +2419,19 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     required bool canControl,
     bool canViewScoreboard = false,
   }) {
-    final currentScore = _currentLiveScore(match);
     final effectiveId = _effectiveTournamentId(match);
+    final tournamentSport = effectiveId.isNotEmpty
+        ? ref.watch(tournamentProvider(effectiveId)).asData?.value?.sport
+        : null;
+    final scorePanelState = canControl && !match.isCompleted
+        ? ref.watch(
+            scorePanelNotifierProvider((
+              tournamentId: effectiveId,
+              matchId: widget.matchId,
+            )),
+          )
+        : null;
+    final currentScore = _currentLiveScore(match, scorePanelState);
     // No AppBar here: the controls live on the video and the lower half is
     // header + Chat/Videos, for viewers and scorers alike. [canControl] only
     // adds the scorer tools (scoring button, overlay toggles).
@@ -2417,11 +2448,16 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     // A recording replays the overlay from its own events, not from the
     // server flags (which describe the live moment, long gone).
     final replay = _replayInUse();
-    final replayEvents = replay?.overlayEvents;
+    // Only follow recorded timeline events when MatchReplayPlayer plays real
+    // segments and reports _replaySeconds. External embeds (YouTube/Facebook)
+    // have no timeline callback, so using replayScores at 0s would freeze
+    // finished matches at 0-0.
+    final isTimelineReplay = replay != null && replay.segments.isNotEmpty;
+    final replayEvents = isTimelineReplay ? replay.overlayEvents : null;
     // The scoreboard follows the recording's own scores too; none recorded
     // (older match or Backend) keeps the current score.
-    final replayScores = replay?.scoreEvents.isNotEmpty == true
-        ? replay!.scoreEvents
+    final replayScores = isTimelineReplay && replay.scoreEvents.isNotEmpty
+        ? replay.scoreEvents
         : null;
     // An X pressed in one mode must not hide a panel of the other mode.
     if ((replayEvents == null) != (_replayEventsInUse == null)) {
@@ -2432,7 +2468,8 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
         ? null
         : serverOverlay;
     final landscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+        MediaQuery.of(context).orientation == Orientation.landscape ||
+        _pseudoFullscreen;
     // Overlays rest just above the picture's bottom edge and ride up over the
     // control bar while it shows.
     final overlayBottom = _videoControlsVisible && _isVideoShowing()
@@ -2460,6 +2497,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       onReplayPositionChanged: _onReplayPosition,
       preferReplay: _preferReplay,
       onToggleReplay: () => setState(() => _preferReplay = !_preferReplay),
+      onAutoSwitchToReplay: () {
+        if (mounted && !_preferReplay) {
+          setState(() => _preferReplay = true);
+        }
+      },
     );
     // Small window: nothing but the picture. The same keyed player moves here,
     // so the stream keeps playing across the switch.
@@ -2566,6 +2608,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                                     replayScores == null
                                         ? currentScore
                                         : _currentLiveScore(boardMatch),
+                                    tournamentSport: tournamentSport,
                                   ),
                                 ),
                               )
@@ -2812,13 +2855,14 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               MediaQuery.of(context).orientation == Orientation.landscape)
             _scoringAction(match),
           if (MediaQuery.of(context).orientation == Orientation.landscape) ...[
-            round(
-              _landscapeChatOpen
-                  ? Icons.chat_bubble_rounded
-                  : Icons.chat_bubble_outline_rounded,
-              () => setState(() => _landscapeChatOpen = !_landscapeChatOpen),
-              _landscapeChatOpen ? l10n.liveChatHide : l10n.liveChatShow,
-            ),
+            if (_showLiveComments)
+              round(
+                _landscapeChatOpen
+                    ? Icons.chat_bubble_rounded
+                    : Icons.chat_bubble_outline_rounded,
+                () => setState(() => _landscapeChatOpen = !_landscapeChatOpen),
+                _landscapeChatOpen ? l10n.liveChatHide : l10n.liveChatShow,
+              ),
             round(
               Icons.flag_outlined,
               () => _reportMatch(match),
@@ -3171,7 +3215,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               ),
             ),
           ),
-          if (_landscapeChatOpen)
+          if (_showLiveComments && _landscapeChatOpen)
             LiveLandscapeChat(
               lines: [
                 for (final c in _comments)
@@ -3224,8 +3268,8 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               2,
               undetermined: l10n.matchNotDetermined,
             ),
-            viewersLabel: match.isLive && !match.isStaleLive && viewers != null
-                ? l10n.liveViewerCount(viewers)
+            viewersLabel: match.isLive && !match.isStaleLive
+                ? l10n.liveViewerCount(viewers ?? 1)
                 : null,
             roundLabel: round,
             cheerCount: _cheerCount,
@@ -3254,13 +3298,13 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       ),
       Row(
         children: [
-          _viewerTabLabel(l10n.liveChatTab, 0),
+          if (_showLiveComments) _viewerTabLabel(l10n.liveChatTab, 0),
           _viewerTabLabel(l10n.liveMoreVideosTab, 1),
         ],
       ),
       Divider(height: 1, color: context.colors.border),
       Expanded(
-        child: _liveTab == 0
+        child: _showLiveComments && _liveTab == 0
             ? _buildChatTab(match)
             : LiveViewerSuggestions(
                 currentMatchId: match.id,
@@ -3307,7 +3351,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
   /// Bảng điểm hai hàng chồng ở góc trên trái, giống web
   /// (`LiveScoreboardOverlay.tsx`): mỗi hàng là [tên viết tắt IN HOA | ô điểm
   /// vát]. Chỉ chữ, không avatar, như web.
-  Widget _liveScoreOverlay(MatchModel match, dynamic score) {
+  Widget _liveScoreOverlay(
+    MatchModel match,
+    dynamic score, {
+    String? tournamentSport,
+  }) {
     final undetermined = AppLocalizations.of(context)!.matchNotDetermined;
     Widget sideName(int side) => Text(
       matchSideShortLabel(
@@ -3325,21 +3373,30 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       ),
     );
 
-    if (isTennisScoreboardMatch(match)) {
-      return _tennisScoreOverlay(match, score as SetScoreData, sideName);
-    }
-
-    return LiveScoreboardOverlay(
-      team1: sideName(1),
-      team2: sideName(2),
-      score1: score.score1 as int,
-      score2: score.score2 as int,
-      finished: match.isCompleted == true,
-      setColumns: _scoreboardSetColumns(match, score as SetScoreData),
-      semanticsLabel:
-          '${matchSideLabel(match, 1)} ${score.score1}, '
-          '${matchSideLabel(match, 2)} ${score.score2}',
+    final sport = resolveScoreboardSport(
+      match,
+      tournamentSport: tournamentSport,
     );
+    switch (sport) {
+      case ScoreboardSport.tennis:
+        return _tennisScoreOverlay(match, score as SetScoreData, sideName);
+      case ScoreboardSport.pickleball:
+      case ScoreboardSport.badminton:
+      case ScoreboardSport.tableTennis:
+      case ScoreboardSport.football:
+      case ScoreboardSport.other:
+        return LiveScoreboardOverlay(
+          team1: sideName(1),
+          team2: sideName(2),
+          score1: score.score1 as int,
+          score2: score.score2 as int,
+          finished: match.isCompleted == true,
+          setColumns: _scoreboardSetColumns(match, score as SetScoreData),
+          semanticsLabel:
+              '${matchSideLabel(match, 1)} ${score.score1}, '
+              '${matchSideLabel(match, 2)} ${score.score2}',
+        );
+    }
   }
 
   /// Tennis board: games of each started set and the point of the game (live
@@ -3350,7 +3407,19 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     SetScoreData live,
     Widget Function(int side) sideName,
   ) {
-    final sets = _scoreDetailsSets(match);
+    final rawSets = _scoreDetailsSets(match);
+    final sets =
+        rawSets.isEmpty &&
+            match.isCompleted &&
+            (live.score1 > 0 || live.score2 > 0)
+        ? [
+            SetScoreData(
+              score1: live.score1,
+              score2: live.score2,
+              isFinished: true,
+            ),
+          ]
+        : rawSets;
     final activeIdx = activeSetIndex(sets);
     if (sets.isNotEmpty && !sets[activeIdx].isFinished) {
       sets[activeIdx] = SetScoreData(score1: live.score1, score2: live.score2);

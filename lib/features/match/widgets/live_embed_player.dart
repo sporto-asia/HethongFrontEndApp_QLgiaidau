@@ -68,7 +68,8 @@ class _LiveEmbedPlayerState extends State<LiveEmbedPlayer> {
   @override
   void didUpdateWidget(LiveEmbedPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.embed.embedUrl != widget.embed.embedUrl) {
+    if (oldWidget.embed.embedUrl != widget.embed.embedUrl ||
+        oldWidget.embed.startSeconds != widget.embed.startSeconds) {
       setState(() => _loaded = false);
       _load();
     }
@@ -77,9 +78,15 @@ class _LiveEmbedPlayerState extends State<LiveEmbedPlayer> {
   void _load() {
     final src = widget.embed.embedUrl;
     if (src == null) return;
+    final start = widget.embed.startSeconds;
+    final startParam = start != null && start > 0
+        ? (widget.embed.platform == LiveEmbedPlatform.youtube
+              ? '&start=$start'
+              : '&t=$start')
+        : '';
     final autoplay = widget.embed.platform == LiveEmbedPlatform.youtube
-        ? '$src?autoplay=1&mute=1&playsinline=1&rel=0'
-        : '$src&autoplay=true&mute=true';
+        ? '$src?autoplay=1&mute=1&playsinline=1&rel=0$startParam'
+        : '$src&autoplay=true&mute=true$startParam';
     final escaped = const HtmlEscape(
       HtmlEscapeMode.attribute,
     ).convert(autoplay);

@@ -39,6 +39,8 @@ class LiveVideoPlayer extends StatefulWidget {
     this.onControlsVisibleChanged,
     this.pipService,
     this.onAspectRatioChanged,
+    this.connectionTimeout = const Duration(seconds: 15),
+    this.onConnectionTimeout,
   });
 
   final String url;
@@ -52,6 +54,11 @@ class LiveVideoPlayer extends StatefulWidget {
   /// Called with the stream's real width / height once it is known, so the
   /// page can lay its overlays over the picture itself.
   final ValueChanged<double>? onAspectRatioChanged;
+
+  /// How long to wait for the live stream to connect before notifying
+  /// [onConnectionTimeout] so the container can fall back to replay.
+  final Duration connectionTimeout;
+  final VoidCallback? onConnectionTimeout;
 
   /// Fill the parent's bounded height instead of sizing by aspect ratio
   /// (landscape fullscreen).
@@ -82,6 +89,8 @@ class _LiveVideoPlayerState extends State<LiveVideoPlayer> {
 
   VideoPlayerController? _controller;
   Timer? _hideTimer;
+  Timer? _connectTimer;
+  bool _timeoutFired = false;
   // A phone has no autoplay block for sound, so the stream opens with sound
   // on like the Web replay; the sound button still mutes.
   bool _muted = false;
@@ -135,12 +144,22 @@ class _LiveVideoPlayerState extends State<LiveVideoPlayer> {
 
   Future<void> _initPlayer() async {
     _hideTimer?.cancel();
+    _connectTimer?.cancel();
+    _timeoutFired = false;
     final previous = _controller;
     _controller = null;
+    if (widget.onConnectionTimeout != null) {
+      _connectTimer = Timer(widget.connectionTimeout, () {
+        if (!mounted || _timeoutFired || _hasFrame) return;
+        _timeoutFired = true;
+        widget.onConnectionTimeout?.call();
+      });
+    }
 
     final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
     try {
       await controller.initialize();
+      _connectTimer?.cancel();
       // Tỉ lệ thật chỉ có sau khi metadata về — đặt trong setState để khung
       // đổi chiều cao một lần thay vì kẹp cứng 16/9 (camera sân hay 4:3).
       final size = controller.value.size;
@@ -247,6 +266,7 @@ class _LiveVideoPlayerState extends State<LiveVideoPlayer> {
   void dispose() {
     _pip.active.removeListener(_onPipChanged);
     _hideTimer?.cancel();
+    _connectTimer?.cancel();
     _controller?.dispose();
     super.dispose();
   }

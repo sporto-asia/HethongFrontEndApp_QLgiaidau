@@ -11,6 +11,7 @@ class LiveEmbedResult {
     this.platform,
     this.canonicalUrl,
     this.embedUrl,
+    this.startSeconds,
     this.error,
   });
 
@@ -18,10 +19,12 @@ class LiveEmbedResult {
     required LiveEmbedPlatform platform,
     required String canonicalUrl,
     required String embedUrl,
+    int? startSeconds,
   }) : this._(
          platform: platform,
          canonicalUrl: canonicalUrl,
          embedUrl: embedUrl,
+         startSeconds: startSeconds,
        );
 
   const LiveEmbedResult.failure(LiveEmbedError error) : this._(error: error);
@@ -29,6 +32,7 @@ class LiveEmbedResult {
   final LiveEmbedPlatform? platform;
   final String? canonicalUrl;
   final String? embedUrl;
+  final int? startSeconds;
   final LiveEmbedError? error;
 
   bool get isOk => error == null;
@@ -89,10 +93,14 @@ abstract final class LiveEmbed {
       return _channelPage;
     }
     if (id == null || !_youtubeId.hasMatch(id)) return _noVideoId;
+    final startSec = _parseStartSeconds(
+      uri.queryParameters['t'] ?? uri.queryParameters['start'],
+    );
     return LiveEmbedResult.ok(
       platform: LiveEmbedPlatform.youtube,
       canonicalUrl: 'https://www.youtube.com/watch?v=$id',
       embedUrl: 'https://www.youtube.com/embed/$id',
+      startSeconds: startSec,
     );
   }
 
@@ -126,11 +134,30 @@ abstract final class LiveEmbed {
       canonical = 'https://www.facebook.com/${part(0)}/videos/${part(2)}';
     }
     if (canonical == null) return _channelPage;
+    final startSec = _parseStartSeconds(uri.queryParameters['t']);
     return LiveEmbedResult.ok(
       platform: LiveEmbedPlatform.facebook,
       canonicalUrl: canonical,
       embedUrl:
           'https://www.facebook.com/plugins/video.php?href=${Uri.encodeComponent(canonical)}&show_text=false',
+      startSeconds: startSec,
     );
+  }
+
+  /// Parses YouTube/Facebook timestamp params like `125`, `125s`, `1m30s`,
+  /// `1h2m3s`. Returns null when missing or <= 0.
+  static int? _parseStartSeconds(String? raw) {
+    if (raw == null) return null;
+    final text = raw.trim().toLowerCase();
+    if (text.isEmpty) return null;
+    final plain = int.tryParse(text);
+    if (plain != null) return plain > 0 ? plain : null;
+    final match = RegExp(r'^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$').firstMatch(text);
+    if (match == null) return null;
+    final h = int.tryParse(match.group(1) ?? '') ?? 0;
+    final m = int.tryParse(match.group(2) ?? '') ?? 0;
+    final s = int.tryParse(match.group(3) ?? '') ?? 0;
+    final total = h * 3600 + m * 60 + s;
+    return total > 0 ? total : null;
   }
 }
