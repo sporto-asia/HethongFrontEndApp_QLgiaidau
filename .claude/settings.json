@@ -11,7 +11,17 @@
       "Bash(cat *.env*)",
       "Bash(head *.env*)",
       "Bash(tail *.env*)",
-      "Bash(type *.env*)"
+      "Bash(type *.env*)",
+      "Read(./**/build/**)",
+      "Edit(./**/build/**)",
+      "Read(./**/.dart_tool/**)",
+      "Edit(./**/.dart_tool/**)",
+      "Read(./coverage/**)",
+      "Edit(./coverage/**)",
+      "Read(./ios/Pods/**)",
+      "Edit(./ios/Pods/**)",
+      "Read(./android/.gradle/**)",
+      "Edit(./android/.gradle/**)"
     ]
   }
 }
