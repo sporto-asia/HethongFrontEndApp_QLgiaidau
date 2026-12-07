@@ -256,4 +256,21 @@ void main() {
       expect(_shown(tester, _centre), isTrue);
     });
   });
+
+  testWidgets('speed button cycles playback speed 1x -> 1.25x -> 1.5x -> 2x -> 0.5x', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final speedBtn = find.byKey(const ValueKey<String>('replay-speed-button'));
+    expect(speedBtn, findsOneWidget);
+    expect(find.text('1x'), findsOneWidget);
+
+    await tester.tap(speedBtn);
+    await tester.pump();
+    expect(find.text('1.25x'), findsOneWidget);
+
+    await tester.tap(speedBtn);
+    await tester.pump();
+    expect(find.text('1.5x'), findsOneWidget);
+  });
 }

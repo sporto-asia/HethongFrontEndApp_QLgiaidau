@@ -167,5 +167,39 @@ void main() {
     test('returns null when there are no segments', () {
       expect(matchReplayPositionAt(const [], 10), isNull);
     });
+
+    test('matchReplayPositionForSkip uses actual duration when skipping back across boundary', () {
+      final segments = <MatchReplaySegment>[
+        MatchReplaySegment.tryParse(
+          _segment(
+            name: 'short.mp4',
+            url: 'https://media.example.test/short.mp4',
+            offset: 0,
+            duration: 60,
+          ),
+        )!,
+        MatchReplaySegment.tryParse(
+          _segment(
+            name: 'next.mp4',
+            url: 'https://media.example.test/next.mp4',
+            offset: 60,
+            duration: 60,
+          ),
+        )!,
+      ];
+
+      // Segment 0 is estimated 60s, but actual file is only 8s.
+      // Skipping -5s from global 61s (segment 1, offset 1s) should land at
+      // segment 0, offset 4s (8 - 4), not offset 56s past EOF.
+      final pos = matchReplayPositionForSkip(
+        segments,
+        currentGlobalSec: 61,
+        deltaSec: -5,
+        durationSec: 120,
+        actualDurations: const {0: 8},
+      );
+
+      expect(pos, const MatchReplayPosition(segmentIndex: 0, offsetSec: 4));
+    });
   });
 }

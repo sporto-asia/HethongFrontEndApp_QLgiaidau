@@ -76,6 +76,54 @@ bool matchReplaySegmentReachedEnd(
 int matchReplayElapsedSeconds(MatchReplaySegment segment, int mediaSeconds) =>
     (mediaSeconds - segment.clipStartSec).clamp(0, segment.durationSec).toInt();
 
+/// Computes the target [MatchReplayPosition] when skipping by [deltaSec] from
+/// [currentGlobalSec], using [actualDurations] (measured playable seconds per
+/// segment index) when available.
+///
+/// When skipping backward across a segment boundary into a segment whose actual
+/// file duration is shorter than its estimated `durationSec`, the remaining
+/// backward distance is subtracted from the measured actual duration so the
+/// seek does not land in the empty tail past EOF and immediately bounce
+/// forward again.
+MatchReplayPosition? matchReplayPositionForSkip(
+  List<MatchReplaySegment> segments, {
+  required int currentGlobalSec,
+  required int deltaSec,
+  required int durationSec,
+  Map<int, int> actualDurations = const <int, int>{},
+}) {
+  if (segments.isEmpty) return null;
+  final target = (currentGlobalSec + deltaSec).clamp(0, durationSec).toInt();
+  final rawPos = matchReplayPositionAt(segments, target);
+  if (rawPos == null) return null;
+
+  final currentPos = matchReplayPositionAt(segments, currentGlobalSec);
+  if (deltaSec < 0 &&
+      currentPos != null &&
+      rawPos.segmentIndex < currentPos.segmentIndex) {
+    final targetSeg = segments[rawPos.segmentIndex];
+    final actual = actualDurations[rawPos.segmentIndex];
+    if (actual != null && actual < targetSeg.durationSec) {
+      final segEndEstimate = targetSeg.offsetSec + targetSeg.durationSec;
+      final backIntoTarget = (segEndEstimate - target).clamp(0, targetSeg.durationSec);
+      final adjustedOffset = (actual - backIntoTarget).clamp(0, actual).toInt();
+      return MatchReplayPosition(
+        segmentIndex: rawPos.segmentIndex,
+        offsetSec: adjustedOffset,
+      );
+    }
+  }
+
+  final actual = actualDurations[rawPos.segmentIndex];
+  if (actual != null && actual > 0 && rawPos.offsetSec >= actual) {
+    return MatchReplayPosition(
+      segmentIndex: rawPos.segmentIndex,
+      offsetSec: (actual - 1).clamp(0, actual).toInt(),
+    );
+  }
+  return rawPos;
+}
+
 /// Which overlays are on at [seconds] of the replay timeline: for each kind the
 /// last event at or before [seconds] decides, and no event means off. Input
 /// order does not matter; on equal offsets the later entry wins.
