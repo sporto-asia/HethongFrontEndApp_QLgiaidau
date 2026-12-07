@@ -546,7 +546,62 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
                   style: TextStyle(color: context.colors.textSecondary),
                 ),
               )
-            else
+            else ...[
+              if (_showPresence &&
+                  visible.any(
+                    (p) =>
+                        (_participantOverrides[p.id] ?? p).teamStatus
+                            .toUpperCase() ==
+                        'COMPLETE',
+                  )) ...[
+                Builder(
+                  builder: (context) {
+                    final hasAnyMenu = !widget.readOnly &&
+                        visible.any((p) {
+                          final effective = _participantOverrides[p.id] ?? p;
+                          if (effective.teamStatus.toUpperCase() !=
+                              'COMPLETE') {
+                            return false;
+                          }
+                          final canUnpair =
+                              effective.canUnpair &&
+                              !const {'COMPLETED', 'CANCELLED'}.contains(
+                                widget.tournament.status.toUpperCase(),
+                              );
+                          final canKick = canKickParticipant(
+                            effective.teamStatus,
+                            widget.tournament.status,
+                          );
+                          return canUnpair || canKick;
+                        });
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        4,
+                        hasAnyMenu ? 52 : 16,
+                        6,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _PresenceColumnHeader(
+                              label: l10n.resultsBoard_colPair.toUpperCase(),
+                              textAlign: TextAlign.start,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 56,
+                            child: _PresenceColumnHeader(
+                              label: l10n.athletePresencePresent.toUpperCase(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                Divider(height: 1, color: context.colors.border),
+              ],
               for (final participant in visible) ...[
                 Builder(
                   builder: (context) {
@@ -576,6 +631,7 @@ class _RegistrationPeopleState extends ConsumerState<_RegistrationPeople> {
                 ),
                 Divider(height: 1, color: context.colors.border),
               ],
+            ],
           ],
         ];
         if (widget.embedded) {
@@ -1410,56 +1466,12 @@ class _ParticipantCard extends StatelessWidget {
         nameDisplay.isTeam;
 
     final hasAvatar = lead != null;
-    final header = Row(
-      children: [
-        if (hasAvatar) ...[
-          RankedUserAvatarTap(
-            userId: lead.userId,
-            name: lead.fullName,
-            imageUrl: lead.avatarUrl,
-            size: 36,
-          ),
-          const SizedBox(width: 12),
-        ],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (splitPairCheckIn) ...[
-                if (nameDisplay.isTeam && teamTitle.isNotEmpty)
-                  Text(
-                    teamTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: nameStyle,
-                  ),
-              ] else
-                showTeamTitle
-                    ? ParticipantLabel(
-                        teamName: participant.teamName,
-                        players: players,
-                        style: nameStyle,
-                      )
-                    : Text(
-                        players.isEmpty
-                            ? l10n.matchNotDetermined
-                            : participantLabel(
-                                teamName: null,
-                                players: players,
-                              ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: nameStyle,
-                      ),
-              _subtitle(context, l10n, status, statusLabel),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        ..._trailing(context, l10n, status, pending),
-        // Menu dòng như Web: Tách cặp (server cho phép) và Loại khỏi giải.
-        if (_canUnpair || _canKick)
-          PopupMenuButton<String>(
+    final subtitle = _subtitle(context, l10n, status, statusLabel);
+    final hasSplitTitle =
+        splitPairCheckIn && nameDisplay.isTeam && teamTitle.isNotEmpty;
+    final showSplitHeader = !splitPairCheckIn || hasSplitTitle || subtitle != null;
+    final menuButton = (_canUnpair || _canKick)
+        ? PopupMenuButton<String>(
             key: ValueKey('participant-row-menu-${participant.id}'),
             tooltip: l10n.participantRowActions(rowLabel),
             enabled: !isBusy,
@@ -1485,9 +1497,123 @@ class _ParticipantCard extends StatelessWidget {
                   ),
                 ),
             ],
+          )
+        : null;
+    final header = Row(
+      children: [
+        if (hasAvatar) ...[
+          RankedUserAvatarTap(
+            userId: lead.userId,
+            name: lead.fullName,
+            imageUrl: lead.avatarUrl,
+            size: 36,
           ),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (splitPairCheckIn) ...[
+                if (hasSplitTitle)
+                  Text(
+                    teamTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: nameStyle,
+                  ),
+              ] else
+                showTeamTitle
+                    ? ParticipantLabel(
+                        teamName: participant.teamName,
+                        players: players,
+                        style: nameStyle,
+                      )
+                    : Text(
+                        players.isEmpty
+                            ? l10n.matchNotDetermined
+                            : participantLabel(
+                                teamName: null,
+                                players: players,
+                              ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: nameStyle,
+                      ),
+              ?subtitle,
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        ..._trailing(context, l10n, status, pending),
+        // Menu dòng như Web: Tách cặp (server cho phép) và Loại khỏi giải.
+        ?menuButton,
       ],
     );
+    final pairRows = splitPairCheckIn
+        ? Column(
+            children: [
+              for (var i = 0; i < players.length; i++)
+                Builder(
+                  builder: (context) {
+                    final player = players[i];
+                    final memberId = resolveParticipantMemberId(
+                      participant,
+                      player,
+                      i,
+                    );
+                    final memberPresent = resolvePersonPresence(
+                      participant,
+                      player,
+                      i,
+                    );
+                    final busy =
+                        isBusy ||
+                        memberPresenceBusy.contains(
+                          '${participant.id}:$memberId',
+                        );
+                    final memberName = player.fullName.trim().isNotEmpty
+                        ? player.fullName.trim()
+                        : l10n.participantDetailNoMembers;
+                    return Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              memberName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: nameStyle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 56,
+                            child: Center(
+                              child: _CheckInCircleButton(
+                                key: ValueKey(
+                                  'participant-member-checkin-${participant.id}-$memberId',
+                                ),
+                                checked: memberPresent,
+                                semanticLabel: memberName,
+                                onTap: (readOnly || busy)
+                                    ? null
+                                    : () => onToggleMemberPresence?.call(
+                                        memberId,
+                                        !memberPresent,
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+            ],
+          )
+        : null;
     return Semantics(
       key: ValueKey('athlete-team-row-${participant.id}'),
       button: true,
@@ -1502,90 +1628,45 @@ class _ParticipantCard extends StatelessWidget {
             (_canUnpair || _canKick) ? 4 : 16,
             splitPairCheckIn ? 12 : 10,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              if (splitPairCheckIn)
-                Padding(
-                  padding: EdgeInsets.only(
-                    left: hasAvatar ? 48 : 0,
-                    right: (_canUnpair || _canKick) ? 12 : 0,
-                    top: 6,
-                  ),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < players.length; i++)
-                        Builder(
-                          builder: (context) {
-                            final player = players[i];
-                            final memberId = resolveParticipantMemberId(
-                              participant,
-                              player,
-                              i,
-                            );
-                            final memberPresent = resolvePersonPresence(
-                              participant,
-                              player,
-                              i,
-                            );
-                            final busy =
-                                isBusy ||
-                                memberPresenceBusy.contains(
-                                  '${participant.id}:$memberId',
-                                );
-                            final memberName =
-                                player.fullName.trim().isNotEmpty
-                                ? player.fullName.trim()
-                                : l10n.participantDetailNoMembers;
-                            return Padding(
-                              padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      memberName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: nameStyle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _CheckInPillButton(
-                                    key: ValueKey(
-                                      'participant-member-checkin-${participant.id}-$memberId',
-                                    ),
-                                    checked: memberPresent,
-                                    checkedLabel:
-                                        l10n.participantFilterCheckedIn,
-                                    uncheckedLabel:
-                                        l10n.participantDetailCheckIn,
-                                    semanticLabel: memberName,
-                                    onTap: (readOnly || busy)
-                                        ? null
-                                        : () => onToggleMemberPresence?.call(
-                                            memberId,
-                                            !memberPresent,
-                                          ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
+          child: showSplitHeader
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    header,
+                    if (pairRows != null)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          left: hasAvatar ? 48 : 0,
+                          right: (_canUnpair || _canKick) ? 48 : 0,
+                          top: 6,
                         ),
+                        child: pairRows,
+                      ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    if (hasAvatar) ...[
+                      RankedUserAvatarTap(
+                        userId: lead.userId,
+                        name: lead.fullName,
+                        imageUrl: lead.avatarUrl,
+                        size: 36,
+                      ),
+                      const SizedBox(width: 12),
                     ],
-                  ),
+                    Expanded(child: pairRows!),
+                    ?menuButton,
+                  ],
                 ),
-            ],
-          ),
         ),
       ),
     );
   }
 
-  /// "Đã duyệt · Đã đóng phí": the fee part is bold green / red; a free entry
-  /// shows plain text.
-  Widget _subtitle(
+  /// Trạng thái và lệ phí: ẩn "Đã duyệt · Miễn phí" để tránh lặp trên mỗi thẻ;
+  /// thẻ đã duyệt có lệ phí chỉ hiện trạng thái đóng phí.
+  Widget? _subtitle(
     BuildContext context,
     AppLocalizations l10n,
     String status,
@@ -1599,6 +1680,9 @@ class _ParticipantCard extends StatelessWidget {
       fontWeight: FontWeight.w500,
     );
     final hasFee = (participant.entryFee ?? 0) > 0;
+    if (status == 'COMPLETE' && !hasFee) {
+      return null;
+    }
     final fee = hasFee
         ? Text(
             participant.isPaid
@@ -1614,14 +1698,10 @@ class _ParticipantCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           )
-        : (status == 'COMPLETE'
-              ? Text(
-                  l10n.participantDetailFreeEntry,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: muted,
-                )
-              : null);
+        : null;
+    if (status == 'COMPLETE') {
+      return fee;
+    }
     return Row(
       children: [
         Flexible(
@@ -1674,13 +1754,16 @@ class _ParticipantCard extends StatelessWidget {
         return const [];
       }
       return [
-        _CheckInPillButton(
-          key: ValueKey('participant-checkin-${participant.id}'),
-          checked: isPresent,
-          checkedLabel: l10n.participantFilterCheckedIn,
-          uncheckedLabel: l10n.participantDetailCheckIn,
-          semanticLabel: l10n.participantDetailCheckIn,
-          onTap: readOnly ? null : onTogglePresence,
+        SizedBox(
+          width: 56,
+          child: Center(
+            child: _CheckInCircleButton(
+              key: ValueKey('participant-checkin-${participant.id}'),
+              checked: isPresent,
+              semanticLabel: l10n.participantDetailCheckIn,
+              onTap: readOnly ? null : onTogglePresence,
+            ),
+          ),
         ),
       ];
     }
@@ -1714,19 +1797,39 @@ class _LetterAvatar extends StatelessWidget {
   );
 }
 
-class _CheckInPillButton extends StatelessWidget {
-  const _CheckInPillButton({
+class _PresenceColumnHeader extends StatelessWidget {
+  const _PresenceColumnHeader({
+    required this.label,
+    this.textAlign = TextAlign.center,
+  });
+
+  final String label;
+  final TextAlign textAlign;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    textAlign: textAlign,
+    style: TextStyle(
+      fontSize: 10,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.4,
+      color: context.colors.textSecondary,
+    ),
+  );
+}
+
+class _CheckInCircleButton extends StatelessWidget {
+  const _CheckInCircleButton({
     super.key,
     required this.checked,
-    required this.checkedLabel,
-    required this.uncheckedLabel,
     required this.semanticLabel,
     required this.onTap,
   });
 
   final bool checked;
-  final String checkedLabel;
-  final String uncheckedLabel;
   final String semanticLabel;
   final VoidCallback? onTap;
 
@@ -1742,39 +1845,25 @@ class _CheckInPillButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
+          customBorder: const CircleBorder(),
           child: Ink(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               color: checked ? LavishColors.ok : colors.bgSurface,
-              borderRadius: BorderRadius.circular(999),
+              shape: BoxShape.circle,
               border: Border.all(
                 color: checked ? LavishColors.ok : lavish.chipLine,
                 width: 1.5,
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  checked
-                      ? Icons.check_circle_rounded
-                      : Icons.radio_button_unchecked_rounded,
-                  size: 15,
-                  color: checked ? Colors.white : colors.textSecondary,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  checked ? checkedLabel : uncheckedLabel,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: checked ? Colors.white : colors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
+            child: checked
+                ? const Icon(
+                    Icons.check_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  )
+                : null,
           ),
         ),
       ),

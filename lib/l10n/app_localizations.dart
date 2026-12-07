@@ -2579,7 +2579,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabSchedule.
   ///
   /// In vi, this message translates to:
-  /// **'Lịch thi đấu'**
+  /// **'Sân & Trận Đấu'**
   String get tabSchedule;
 
   /// No description provided for @tabBracket.
@@ -32254,13 +32254,13 @@ abstract class AppLocalizations {
   /// No description provided for @participantFilterCheckedIn.
   ///
   /// In vi, this message translates to:
-  /// **'Đã check-in'**
+  /// **'Đã có mặt'**
   String get participantFilterCheckedIn;
 
   /// No description provided for @participantFilterNotCheckedIn.
   ///
   /// In vi, this message translates to:
-  /// **'Chưa check-in'**
+  /// **'Chưa có mặt'**
   String get participantFilterNotCheckedIn;
 
   /// No description provided for @participantFilterEmpty.

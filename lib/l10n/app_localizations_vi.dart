@@ -1314,7 +1314,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tabTeams => 'Danh sách đội';
 
   @override
-  String get tabSchedule => 'Lịch thi đấu';
+  String get tabSchedule => 'Sân & Trận Đấu';
 
   @override
   String get tabBracket => 'Bảng thi đấu';
@@ -17908,10 +17908,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get participantFilterRejected => 'Bị từ chối';
 
   @override
-  String get participantFilterCheckedIn => 'Đã check-in';
+  String get participantFilterCheckedIn => 'Đã có mặt';
 
   @override
-  String get participantFilterNotCheckedIn => 'Chưa check-in';
+  String get participantFilterNotCheckedIn => 'Chưa có mặt';
 
   @override
   String get participantFilterEmpty => 'Không có hồ sơ nào ở trạng thái này.';
