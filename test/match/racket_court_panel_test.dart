@@ -178,9 +178,10 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     final c = await _pump(tester, _badminton(), doubles: true);
+    // No hint strip over the court: the server cell says who serves.
     expect(
       find.text('Tap a player to choose who serves first.'),
-      findsOneWidget,
+      findsNothing,
     );
     // Team 1 serves by default until the referee taps someone else.
     expect(_read(c).racketServerTeam, 1);
@@ -210,7 +211,7 @@ void main() {
     await tester.tap(find.byTooltip('Add point for team 1'));
     await tester.pump();
     expect(_read(c).rally!.currentP1, 1);
-    expect(find.text('1-0'), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
     await _flush(tester);
   });
 
@@ -250,7 +251,7 @@ void main() {
       await tester.tap(redo);
       await tester.pump();
       expect(_read(c).tennis!.team1GamePoints, 1);
-      expect(find.text('15-0'), findsOneWidget);
+      expect(find.text('15'), findsOneWidget);
       expect(_onTap(tester, 'Redo'), isNull);
       await _flush(tester);
     },
@@ -288,7 +289,7 @@ void main() {
     await tester.tap(find.byTooltip('Add point for team 1'));
     await tester.pump();
     expect(_read(c).tennis!.team1GamePoints, 1);
-    expect(find.text('15-0'), findsOneWidget);
+    expect(find.text('15'), findsOneWidget);
     await _flush(tester);
   });
 
@@ -349,9 +350,10 @@ void main() {
     }
     await tester.tap(find.byTooltip('Add point for team 1'));
     await tester.pump();
+    // The hint strip is gone; the court simply shows no server.
     expect(
       find.text('Server unknown. Undo, or ⋯ → Choose server.'),
-      findsOneWidget,
+      findsNothing,
     );
     await _flush(tester);
   });
@@ -361,7 +363,7 @@ void main() {
     (tester) async {
       final semantics = tester.ensureSemantics();
       final c = await _pump(tester, _tennisDoubles(), doubles: true);
-      expect(find.text('Tap a player to choose who serves.'), findsOneWidget);
+      expect(find.text('Tap a player to choose who serves.'), findsNothing);
       await tester.tap(find.text('Binh'));
       await tester.pump();
       expect(_read(c).racketServerPlayerIndex(doubles: true), 1);
@@ -373,7 +375,7 @@ void main() {
         find.bySemanticsLabel(RegExp(r'^\w+: \w+, RECEIVE')),
         findsOneWidget,
       );
-      expect(find.text('Tap a receiver to swap who receives.'), findsOneWidget);
+      expect(find.text('Tap a receiver to swap who receives.'), findsNothing);
       await _flush(tester);
       semantics.dispose();
     },
@@ -454,7 +456,7 @@ void main() {
     await _pump(tester, state, doubles: true);
     expect(
       find.text('Deciding point: tap a receiver to choose who returns.'),
-      findsOneWidget,
+      findsNothing,
     );
     await tester.tap(find.text('Dung'));
     await tester.pumpAndSettle();
@@ -543,4 +545,54 @@ void main() {
       },
     );
   }
+
+  testWidgets('TC-RACKET-P-40 a point at 40-40 asks: END GAME ends it', (
+    tester,
+  ) async {
+    final state = _tennisDoubles(
+      tennis: const TennisGameState(team1GamePoints: 3, team2GamePoints: 3),
+    );
+    final c = await _pump(tester, state, doubles: true);
+    await tester.tap(find.byTooltip('Add point for team 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('END GAME'), findsOneWidget);
+    expect(find.text('WIN BY 2'), findsOneWidget);
+    // A tap outside does not close it: no point slips in by mistake.
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(find.text('END GAME'), findsOneWidget);
+
+    await tester.tap(find.text('END GAME'));
+    await tester.pumpAndSettle();
+    final set = _read(c).finishedSets.last;
+    expect((set.score1, set.score2), (1, 0));
+    await _flush(tester);
+  });
+
+  testWidgets('TC-RACKET-P-41 cancel at 40-40 scores nothing', (tester) async {
+    final state = _tennisDoubles(
+      tennis: const TennisGameState(team1GamePoints: 3, team2GamePoints: 3),
+    );
+    final c = await _pump(tester, state, doubles: true);
+    await tester.tap(find.byTooltip('Add point for team 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel (no point)'));
+    await tester.pumpAndSettle();
+    expect(_read(c).tennis!.team2GamePoints, 3);
+    expect(_read(c).finishedSets, isEmpty);
+    await _flush(tester);
+  });
+
+  testWidgets('TC-RACKET-P-42 END opens one dialog with the result', (
+    tester,
+  ) async {
+    await _pump(tester, _tennis(), doubles: false);
+    await tester.tap(find.text('END'));
+    await tester.pumpAndSettle();
+    expect(find.text('End the match?'), findsOneWidget);
+    expect(find.text('Finish set'), findsNothing);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await _flush(tester);
+  });
 }

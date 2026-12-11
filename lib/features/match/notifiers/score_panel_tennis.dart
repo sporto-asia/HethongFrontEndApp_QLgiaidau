@@ -30,13 +30,30 @@ extension ScorePanelTennis on ScorePanelState {
       (tennis?.isTiebreak ?? false) || tennisMatchTiebreakDue;
 
   /// The referee may switch the coming game to a tie-break, or back to a
-  /// normal game, before its first point. A match tie-break the rules call
-  /// for cannot be switched off.
-  bool get tennisCanToggleTiebreak =>
-      !isMatchComplete &&
-      !tennisMatchTiebreakDue &&
-      (tennis?.team1GamePoints ?? 0) == 0 &&
-      (tennis?.team2GamePoints ?? 0) == 0;
+  /// normal game, before its first point. A tie-break with points is ended by
+  /// switching it off: the leader takes the game, so a tied one cannot be.
+  bool get tennisCanToggleTiebreak {
+    if (isMatchComplete) return false;
+    final a = tennis?.team1GamePoints ?? 0;
+    final b = tennis?.team2GamePoints ?? 0;
+    if (tennisInTiebreak && a + b > 0) return a != b;
+    return !tennisMatchTiebreakDue && a == 0 && b == 0;
+  }
+
+  /// No-Ad for the game being played: the referee's pick at 40-40 wins over
+  /// the configuration.
+  bool get tennisNoAd {
+    final pick = tennis?.advantagePlay;
+    return pick == null ? config.noAd : !pick;
+  }
+
+  /// 40-40 (or deuce again) in a normal game: the next point waits for the
+  /// referee's pick between golden point and advantage.
+  bool get tennisDeucePending {
+    if (tennisInTiebreak) return false;
+    final a = tennis?.team1GamePoints ?? 0;
+    return a >= 3 && a == (tennis?.team2GamePoints ?? 0);
+  }
 
   /// Team (1 or 2) serving now: [RacketServePick.firstTeam] (doubles:
   /// `tennisCourt.firstServerTeam`) serves the first game of the match (team 1

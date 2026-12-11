@@ -2352,6 +2352,59 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tennisTiebreakLabel => 'Tiebreak';
 
   @override
+  String courtDeuceTitle(String team) {
+    return '40-40 · $team thắng điểm này';
+  }
+
+  @override
+  String get courtDeucePick => 'Chọn cách tính:';
+
+  @override
+  String get courtDeuceGolden => 'KẾT THÚC GAME';
+
+  @override
+  String courtDeuceGoldenHint(String team) {
+    return '$team thắng game';
+  }
+
+  @override
+  String get courtDeuceAdvantage => 'CÁCH 2 ĐIỂM';
+
+  @override
+  String get courtDeuceAdvantageHint => 'Lên AD, chơi tiếp';
+
+  @override
+  String get courtCancelNoPoint => 'Huỷ (không ghi điểm)';
+
+  @override
+  String get courtEndMatchTitle => 'Kết thúc trận?';
+
+  @override
+  String courtEndMatchWinner(String team, String sets) {
+    return '$team thắng $sets';
+  }
+
+  @override
+  String courtEndMatchTied(String sets) {
+    return 'Đang hoà $sets. Chọn đội thắng:';
+  }
+
+  @override
+  String get courtEndMatchConfirm => 'XÁC NHẬN';
+
+  @override
+  String get courtEndSetOnly => 'Chỉ kết thúc set này';
+
+  @override
+  String get courtEndMatchReason =>
+      'Trọng tài kết thúc trận theo tỉ số trên sân';
+
+  @override
+  String courtSwapped(String a, String b) {
+    return 'Đã đổi chỗ $a ↔ $b';
+  }
+
+  @override
   String get tennisGamePointsInfo => 'Điểm game';
 
   @override

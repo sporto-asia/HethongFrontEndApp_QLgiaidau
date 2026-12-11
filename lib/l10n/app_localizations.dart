@@ -4508,6 +4508,90 @@ abstract class AppLocalizations {
   /// **'Tiebreak'**
   String get tennisTiebreakLabel;
 
+  /// No description provided for @courtDeuceTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'40-40 · {team} thắng điểm này'**
+  String courtDeuceTitle(String team);
+
+  /// No description provided for @courtDeucePick.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn cách tính:'**
+  String get courtDeucePick;
+
+  /// No description provided for @courtDeuceGolden.
+  ///
+  /// In vi, this message translates to:
+  /// **'KẾT THÚC GAME'**
+  String get courtDeuceGolden;
+
+  /// No description provided for @courtDeuceGoldenHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'{team} thắng game'**
+  String courtDeuceGoldenHint(String team);
+
+  /// No description provided for @courtDeuceAdvantage.
+  ///
+  /// In vi, this message translates to:
+  /// **'CÁCH 2 ĐIỂM'**
+  String get courtDeuceAdvantage;
+
+  /// No description provided for @courtDeuceAdvantageHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên AD, chơi tiếp'**
+  String get courtDeuceAdvantageHint;
+
+  /// No description provided for @courtCancelNoPoint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ (không ghi điểm)'**
+  String get courtCancelNoPoint;
+
+  /// No description provided for @courtEndMatchTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc trận?'**
+  String get courtEndMatchTitle;
+
+  /// No description provided for @courtEndMatchWinner.
+  ///
+  /// In vi, this message translates to:
+  /// **'{team} thắng {sets}'**
+  String courtEndMatchWinner(String team, String sets);
+
+  /// No description provided for @courtEndMatchTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hoà {sets}. Chọn đội thắng:'**
+  String courtEndMatchTied(String sets);
+
+  /// No description provided for @courtEndMatchConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'XÁC NHẬN'**
+  String get courtEndMatchConfirm;
+
+  /// No description provided for @courtEndSetOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ kết thúc set này'**
+  String get courtEndSetOnly;
+
+  /// No description provided for @courtEndMatchReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trọng tài kết thúc trận theo tỉ số trên sân'**
+  String get courtEndMatchReason;
+
+  /// No description provided for @courtSwapped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi chỗ {a} ↔ {b}'**
+  String courtSwapped(String a, String b);
+
   /// No description provided for @tennisGamePointsInfo.
   ///
   /// In vi, this message translates to:

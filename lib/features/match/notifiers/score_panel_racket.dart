@@ -33,7 +33,7 @@ extension ScorePanelRacket on ScorePanelState {
       points1: t.team1GamePoints,
       points2: t.team2GamePoints,
       isTiebreak: tennisInTiebreak,
-      noAd: config.noAd,
+      noAd: tennisNoAd,
     );
   }
 

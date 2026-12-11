@@ -7,9 +7,6 @@ import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_score
 import 'package:flutter/material.dart';
 
 const _surface = Color(0xFFF7F7F9);
-const _ink = Color(0xFF1B1B1F);
-const _chipColor = Color(0xFFFF7A00);
-const _bannerColor = Color(0xFFFFF7D1);
 const _motion = Duration(milliseconds: 240);
 
 /// Badminton / tennis court. It is drawn by the pickleball [CourtScoreboard]
@@ -31,12 +28,13 @@ class RacketCourtView extends StatelessWidget {
     required this.scoreText1,
     required this.scoreText2,
     required this.servingTeam,
-    required this.call,
-    required this.setText,
     required this.resolve,
     required this.onDrop,
-    this.chips = const [],
-    this.banner,
+    this.sets = const [],
+    this.note,
+    this.onRotateServe,
+    this.topTrailing,
+    this.onEndMatch,
     this.canUndo = false,
     this.canRedo = false,
     this.tiebreakOn = false,
@@ -78,10 +76,21 @@ class RacketCourtView extends StatelessWidget {
 
   /// Team whose score box is highlighted; null when nobody is known to serve.
   final int? servingTeam;
-  final String call;
-  final String setText;
-  final List<String> chips;
-  final String? banner;
+  /// Set scores drawn small in the middle of the court.
+  final List<CourtSetScore> sets;
+
+  /// One short line under the scores (set point, break, ...).
+  final String? note;
+
+  /// "Change serve" in the bottom bar: the serve goes to the next player of
+  /// the rotation; null hides it.
+  final VoidCallback? onRotateServe;
+
+  /// The screen's tabs and close button, drawn at the end of the top row.
+  final Widget? topTrailing;
+
+  /// KẾT THÚC: ends the match at the score shown; null keeps the old choice.
+  final VoidCallback? onEndMatch;
   final bool canUndo;
 
   /// Whether Redo has a step to bring back; [onRedo] null hides Redo.
@@ -182,8 +191,6 @@ class RacketCourtView extends StatelessWidget {
       color: _surface,
       child: Column(
         children: [
-          if (chips.isNotEmpty || banner != null)
-            _InfoRow(chips: chips, banner: banner),
           Expanded(
             child: CourtScoreboard(
               axis: axis,
@@ -197,10 +204,12 @@ class RacketCourtView extends StatelessWidget {
               canRemovePoint: (_) => true,
               lockReceiverPlus: false,
               onScoreChange: onScore,
-              onLoseServe: null,
+              onLoseServe: interactive ? onRotateServe : null,
               loseServeChangesHand: false,
-              callText: call,
-              setText: setText,
+              callText: null,
+              sets: sets,
+              note: note,
+              topTrailing: topTrailing,
               net: CourtNetActions(
                 menu: CourtMenuActions(
                   onUndo: interactive && canUndo ? onUndo : null,
@@ -220,6 +229,7 @@ class RacketCourtView extends StatelessWidget {
                     : null,
                 showTiebreak: interactive && onToggleTiebreak != null,
                 tiebreakOn: tiebreakOn,
+                onEndMatch: onEndMatch,
               ),
               onSwitchEnds: interactive ? onSwitchEnds : null,
               overrideEnabled: overrideEnabled,
@@ -239,71 +249,6 @@ class RacketCourtView extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.chips, required this.banner});
-
-  final List<String> chips;
-  final String? banner;
-
-  @override
-  Widget build(BuildContext context) {
-    final banner = this.banner;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (chips.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final text in chips)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: _chipColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      child: Text(
-                        text,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        if (banner != null)
-          ColoredBox(
-            color: _bannerColor,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              child: Text(
-                banner,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }

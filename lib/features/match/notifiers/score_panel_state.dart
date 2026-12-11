@@ -7,20 +7,27 @@ class TennisGameState {
   final int team2GamePoints;
   final bool isTiebreak;
 
+  /// The referee's pick at the last 40-40 of this game: true plays
+  /// advantage, false lets the next point win. Null: the configuration rules.
+  final bool? advantagePlay;
+
   const TennisGameState({
     this.team1GamePoints = 0,
     this.team2GamePoints = 0,
     this.isTiebreak = false,
+    this.advantagePlay,
   });
 
   TennisGameState copyWith({
     int? team1GamePoints,
     int? team2GamePoints,
     bool? isTiebreak,
+    bool? advantagePlay,
   }) => TennisGameState(
     team1GamePoints: team1GamePoints ?? this.team1GamePoints,
     team2GamePoints: team2GamePoints ?? this.team2GamePoints,
     isTiebreak: isTiebreak ?? this.isTiebreak,
+    advantagePlay: advantagePlay ?? this.advantagePlay,
   );
 }
 

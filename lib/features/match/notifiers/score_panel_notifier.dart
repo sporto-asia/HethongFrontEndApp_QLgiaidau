@@ -12,6 +12,7 @@ import 'package:app_quanly_giaidau/domain/services/score_validator.dart';
 import 'package:app_quanly_giaidau/domain/services/tennis_rules.dart';
 import 'package:app_quanly_giaidau/domain/services/tennis_serve_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_end_now.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
@@ -632,12 +633,17 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
 
   // ════════════════ TENNIS ════════════════
 
-  void tennisAwardPoint(bool isTeam1) {
+  /// [advantagePlay]: the referee's pick when the point is played at 40-40
+  /// (true: advantage, false: golden point); null keeps the game's rule.
+  void tennisAwardPoint(bool isTeam1, {bool? advantagePlay}) {
     if (_rejectIfMaxSetsReached()) return;
     _racketRemember();
     final gamesBefore = _tennisGames();
     final closedBefore = _closedSetCount;
-    final current = state.tennis ?? const TennisGameState();
+    final played = state.tennis ?? const TennisGameState();
+    final current = advantagePlay == null
+        ? played
+        : played.copyWith(advantagePlay: advantagePlay);
     // A match tie-break has no game to start it: it begins with the first point.
     final t = state.tennisMatchTiebreakDue && !current.isTiebreak
         ? current.copyWith(isTiebreak: true)
@@ -703,8 +709,12 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   /// back as a normal game). Undo / Redo take it back like a point.
   bool tennisToggleTiebreak() {
     if (!state.tennisCanToggleTiebreak) return false;
-    _racketRemember();
     final t = state.tennis ?? const TennisGameState();
+    if (state.tennisInTiebreak &&
+        t.team1GamePoints + t.team2GamePoints > 0) {
+      return _endTiebreak(t.team1GamePoints > t.team2GamePoints ? 1 : 2);
+    }
+    _racketRemember();
     state = state.copyWith(
       tennis: t.copyWith(isTiebreak: !t.isTiebreak),
       errorMessage: null,
@@ -713,14 +723,32 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     return true;
   }
 
+  /// Switching a tie-break off: the leader takes the game.
+  bool _endTiebreak(int winnerTeam) {
+    if (_rejectIfMaxSetsReached()) return false;
+    _racketRemember();
+    final gamesBefore = _tennisGames();
+    _finishTennisGame(winnerTeam);
+    _racketEndsAfterTennisPoint(gamesBefore);
+    _persistTennisCourt();
+    if (state.isMatchComplete) {
+      unawaited(_syncSetsToBackend());
+    } else {
+      _scheduleLiveSync();
+    }
+    return true;
+  }
+
   void _checkTennisGameEnd() {
     if (state.isMatchComplete) return;
     final t = state.tennis;
     if (t == null) return;
+    // A tie-break counts on until the referee switches it off.
+    if (state.tennisInTiebreak) return;
     bool won(int a, int b) => tennisGameWon(
       a: a,
       b: b,
-      noAd: state.config.noAd,
+      noAd: state.tennisNoAd,
       tiebreak: t.isTiebreak,
       tiebreakTarget: state.tennisPlan.tiebreakTarget,
     );
@@ -1222,6 +1250,26 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       return _racketCorrectTennisServer(team, playerIndex);
     }
     return _racketCorrectBadmintonServer(team, playerIndex);
+  }
+
+  /// "Change serve" (tennis): the serve goes to the player due to serve the
+  /// next game, and the rotation carries on from there. Undo takes it back.
+  bool racketRotateServer() {
+    if (!state.isRacket || state.isMatchComplete) return false;
+    final team = state.racketServerTeam;
+    if (team == null) return false;
+    if (!_tennisDoubles) return racketCorrectServer(3 - team, 0);
+    final now = state.racketTennisInput;
+    final next = tennisServeOf(
+      TennisScoreInput(
+        setIndex: now.setIndex,
+        gamesBefore: now.gamesBefore,
+        games1: now.games1 + 1,
+        games2: now.games2,
+      ),
+      state.tennisCourt,
+    );
+    return racketCorrectServer(next.team, next.playerIndex);
   }
 
   bool _racketCorrectBadmintonServer(int team, int playerIndex) {
@@ -1850,6 +1898,45 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       state = state.copyWith(
         isSubmitting: false,
         isServerTerminal: true,
+        errorMessage: null,
+      );
+    } catch (e, stack) {
+      _log.error('Lỗi kết thúc trận', e, stack);
+      if (!_isDisposed) {
+        state = state.copyWith(
+          isSubmitting: false,
+          errorMessage: _l10n.scorePanel_completeError(e.toString()),
+        );
+      }
+    }
+  }
+
+  /// KẾT THÚC on the court: completes the match at the score shown, the set
+  /// being played closed as it stands. A result the rules have not reached
+  /// yet is sent with [reason], like an override.
+  Future<void> finishMatchNow(int winnerTeam, String reason) async {
+    if (state.isSubmitting || state.isServerTerminal) return;
+    if (canCompleteAs(winnerTeam)) return completeMatch(winnerTeam);
+    final end = state.endNowResult;
+    state = state.copyWith(isSubmitting: true, errorMessage: null);
+    try {
+      final match = ref.read(singleMatchProvider(arg)).value;
+      final winnerId = winnerTeam == 1 ? match?.team1Id : match?.team2Id;
+      final loserId = winnerTeam == 1 ? match?.team2Id : match?.team1Id;
+      await ref
+          .read(matchControllerProvider(arg))
+          .completeMatchWithDetails(
+            winnerId: winnerId ?? '',
+            loserId: loserId ?? '',
+            finalSets: end.sets,
+            overrideReason: reason,
+            expectedRevision: _nextExpectedRevision() ?? match?.revision,
+          );
+      if (_isDisposed) return;
+      state = state.copyWith(
+        isSubmitting: false,
+        isServerTerminal: true,
+        finishedSets: end.sets,
         errorMessage: null,
       );
     } catch (e, stack) {

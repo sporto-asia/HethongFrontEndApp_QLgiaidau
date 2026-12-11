@@ -11,7 +11,10 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.da
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/utils/racket_court_drag.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/court_end_dialogs.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/court_end_flow.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_scoreboard.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
@@ -27,10 +30,14 @@ class RacketCourtPanel extends ConsumerStatefulWidget {
     required this.params,
     this.isReadOnly = false,
     this.onForceWin,
+    this.topTrailing,
   });
 
   final MatchControlParams params;
   final bool isReadOnly;
+
+  /// The screen's tabs and close button, drawn at the end of the top row.
+  final Widget? topTrailing;
 
   /// "Xử thắng" of the ⋯ menu; null hides it.
   final VoidCallback? onForceWin;
@@ -51,17 +58,49 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
   ScorePanelNotifier get _notifier =>
       ref.read(scorePanelNotifierProvider(widget.params).notifier);
 
-  void _score(bool tennis, int team, bool increment) {
+  /// A tennis point won at 40-40 first asks how it counts: golden point
+  /// (the game ends) or advantage. Cancel scores nothing.
+  Future<void> _score(
+    bool tennis,
+    int team,
+    bool increment,
+    String teamName,
+  ) async {
     final first = team == 1;
-    if (tennis) {
+    if (!tennis) {
       increment
-          ? _notifier.tennisAwardPoint(first)
-          : _notifier.tennisRemovePoint(first);
+          ? _notifier.rallyAddPoint(first)
+          : _notifier.rallyRemovePoint(first);
       return;
     }
-    increment
-        ? _notifier.rallyAddPoint(first)
-        : _notifier.rallyRemovePoint(first);
+    if (!increment) return _notifier.tennisRemovePoint(first);
+    bool? advantage;
+    if (ref.read(scorePanelNotifierProvider(widget.params)).tennisDeucePending) {
+      advantage = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => DeuceChoiceDialog(team: team, teamName: teamName),
+      );
+      if (advantage == null || !mounted) return;
+    }
+    _notifier.tennisAwardPoint(first, advantagePlay: advantage);
+  }
+
+  void _rotateServe() => _notifier.racketRotateServer();
+
+  /// A swap moves two players; the bar says who, and Undo swaps them back.
+  void _announceSwap(SwapPlaces action, List<String> names, VoidCallback undo) {
+    if (names.length < 2) return;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.courtSwapped(names[0], names[1])),
+          duration: const Duration(seconds: 3),
+          action: SnackBarAction(label: l10n.pickleballCourtUndo, onPressed: undo),
+        ),
+      );
   }
 
   /// Where the server picked last stands, until the next point is played: a
@@ -230,30 +269,26 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     if (confirmed != true) _notifier.setOverride(false, '');
   }
 
-  /// Reminder under the chips: why nothing is highlighted, or what to tap.
-  String? _banner(
+  /// Sets drawn small in the middle: the finished ones, then (tennis) the
+  /// games of the set being played.
+  List<CourtSetScore> _sets(ScorePanelState state, bool tennis) => [
+    for (final set in state.finishedSets)
+      if (set.isFinished || tennis)
+        CourtSetScore(set.score1, set.score2, current: !set.isFinished),
+  ];
+
+  /// One short line under the scores: a set point, a break, the server
+  /// pick mode. Hints on what to tap are gone: the court shows who serves.
+  String? _note(
     AppLocalizations l10n,
     ScorePanelState state,
     bool tennis,
-    bool doubles,
     RallySetState rally,
+    List<String> names,
   ) {
     if (_correcting) return l10n.racketPickServerHint;
-    if (state.tennisDoubles) {
-      return switch (state.racketTennisHint) {
-        TennisHint.pickServer => l10n.racketTennisHintPickServer,
-        TennisHint.swapReceiver => l10n.racketTennisHintSwapReceiver,
-        TennisHint.decidingReceiver => l10n.racketTennisHintDeciding,
-        null =>
-          state.tennisMatchTiebreakDue ? l10n.cbdTennisMatchTiebreak : null,
-      };
-    }
-    if (state.racketCanPickFirstServer) return l10n.racketPickFirstHint;
-    // After a minus, doubles may know the serving team but not the player.
-    if (state.racketServerTeam == null ||
-        (doubles && state.racketServerPlayerIndex(doubles: true) == null)) {
-      return l10n.racketServeUnknown;
-    }
+    final chips = _chips(l10n, state, tennis, names);
+    if (chips.isNotEmpty) return chips.first;
     if (tennis) {
       return state.tennisMatchTiebreakDue ? l10n.cbdTennisMatchTiebreak : null;
     }
@@ -305,7 +340,9 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     final a = t.team1GamePoints;
     final b = t.team2GamePoints;
     if (a < 3 || b < 3) return const [];
-    if (config.noAd) return a == b ? [l10n.racketDecidingPoint] : const [];
+    if (state.tennisNoAd) {
+      return a == b ? [l10n.racketDecidingPoint] : const [];
+    }
     if (a == b) return [l10n.tennisDeuce];
     return [l10n.racketAdvantage(names[a > b ? 0 : 1])];
   }
@@ -341,13 +378,6 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         ? formatTennisPoint(t.team2GamePoints, t.team1GamePoints, inTiebreak)
         : '${rally.currentP2}';
     final server = state.racketServerTeam;
-    final call = server == 2 ? '$score2-$score1' : '$score1-$score2';
-    final last = state.finishedSets.isEmpty ? null : state.finishedSets.last;
-    final live = last == null || last.isFinished ? null : last;
-    final setText = tennis
-        ? '${l10n.racketGames(live?.score1 ?? 0, live?.score2 ?? 0)}'
-              ' · ${state.team1SetWins}-${state.team2SetWins}'
-        : l10n.racketGames(state.team1SetWins, state.team2SetWins);
     final finished = state.isMatchComplete;
     final readOnly = widget.isReadOnly || finished;
     // A scheduled match cannot take set / match actions yet, as in pickleball.
@@ -355,6 +385,20 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     final picking =
         !readOnly && (_correcting || state.racketCanPickFirstServer);
     final tennisDoubles = !readOnly && doubles && state.tennisDoubles;
+    String teamLabel(int team) {
+      final players = team == 1 ? players1 : players2;
+      final named = [for (final p in players) if (p.trim().isNotEmpty) p];
+      return named.isEmpty ? (team == 1 ? name1 : name2) : named.join('/');
+    }
+
+    void swap(CourtDropAction action) {
+      if (tennisDoubles && action is SwapPlaces && action.team == server) {
+        _swapServingPair(action.team);
+        return;
+      }
+      _notifier.racketApplyDrop(action);
+    }
+
     String title(int team, int i) {
       final players = team == 1 ? players1 : players2;
       return i < players.length && players[i].trim().isNotEmpty
@@ -379,16 +423,27 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         scoreText1: score1,
         scoreText2: score2,
         servingTeam: server,
-        call: call,
-        setText: setText,
-        chips: _chips(l10n, state, tennis, [name1, name2]),
-        banner: _banner(l10n, state, tennis, doubles, rally),
+        sets: _sets(state, tennis),
+        note: _note(l10n, state, tennis, rally, [name1, name2]),
+        topTrailing: widget.topTrailing,
+        onRotateServe: tennis && !readOnly ? _rotateServe : null,
         canUndo: state.canRacketUndo,
         canRedo: state.canRacketRedo,
         tiebreakOn: tennis && state.tennisInTiebreak,
         canToggleTiebreak: state.tennisCanToggleTiebreak,
         onToggleTiebreak: tennis ? _notifier.tennisToggleTiebreak : null,
-        onScore: readOnly ? null : (team, inc) => _score(tennis, team, inc),
+        onScore: readOnly
+            ? null
+            : (team, inc) =>
+                  unawaited(_score(tennis, team, inc, teamLabel(team))),
+        onEndMatch: canChangeScore && !finished
+            ? () => unawaited(
+                endMatchFromCourt(context, ref, widget.params, [
+                  teamLabel(1),
+                  teamLabel(2),
+                ]),
+              )
+            : null,
         onUndo: _notifier.racketUndoStep,
         onRedo: _notifier.racketRedoStep,
         onSwitchEnds: _notifier.racketSwitchEnds,
@@ -419,11 +474,14 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
           finished: finished,
         ),
         onDrop: (action) {
-          if (tennisDoubles && action is SwapPlaces && action.team == server) {
-            _swapServingPair(action.team);
-            return;
+          swap(action);
+          if (action is SwapPlaces) {
+            _announceSwap(
+              action,
+              action.team == 1 ? players1 : players2,
+              () => swap(action),
+            );
           }
-          _notifier.racketApplyDrop(action);
         },
       ),
     );

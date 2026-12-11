@@ -2362,6 +2362,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tennisTiebreakLabel => 'Tiebreak';
 
   @override
+  String courtDeuceTitle(String team) {
+    return '40-40 · $team wins this point';
+  }
+
+  @override
+  String get courtDeucePick => 'How to count it:';
+
+  @override
+  String get courtDeuceGolden => 'END GAME';
+
+  @override
+  String courtDeuceGoldenHint(String team) {
+    return '$team wins the game';
+  }
+
+  @override
+  String get courtDeuceAdvantage => 'WIN BY 2';
+
+  @override
+  String get courtDeuceAdvantageHint => 'Advantage, play on';
+
+  @override
+  String get courtCancelNoPoint => 'Cancel (no point)';
+
+  @override
+  String get courtEndMatchTitle => 'End the match?';
+
+  @override
+  String courtEndMatchWinner(String team, String sets) {
+    return '$team wins $sets';
+  }
+
+  @override
+  String courtEndMatchTied(String sets) {
+    return 'Tied $sets. Choose the winner:';
+  }
+
+  @override
+  String get courtEndMatchConfirm => 'CONFIRM';
+
+  @override
+  String get courtEndSetOnly => 'End this set only';
+
+  @override
+  String get courtEndMatchReason =>
+      'The referee ended the match at the score on court';
+
+  @override
+  String courtSwapped(String a, String b) {
+    return 'Swapped $a ↔ $b';
+  }
+
+  @override
   String get tennisGamePointsInfo => 'Game points';
 
   @override

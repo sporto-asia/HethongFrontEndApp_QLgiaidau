@@ -1,6 +1,8 @@
 import 'package:app_quanly_giaidau/domain/services/racket_court_layout.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/utils/racket_court_drag.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_drag_widgets.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_scoreboard.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +49,7 @@ Widget _view(
   List<String?> avatars1 = const [],
   VoidCallback? onRedo,
   VoidCallback? onToggleTiebreak,
+  VoidCallback? onRotate,
 }) {
   return RacketCourtView(
     cells: _cells(doubles: doubles),
@@ -60,9 +63,8 @@ Widget _view(
     scoreText1: '15',
     scoreText2: '30',
     servingTeam: 1,
-    call: '15-30',
-    setText: 'Game 2-1',
-    chips: const ['Set point'],
+    sets: const [CourtSetScore(6, 3), CourtSetScore(2, 1, current: true)],
+    note: 'Set point',
     canUndo: canUndo,
     onScore: interactive ? (team, inc) => spy.scores.add('$team:$inc') : null,
     onUndo: () => spy.undo++,
@@ -82,6 +84,7 @@ Widget _view(
       finished: false,
     ),
     onDrop: spy.drops.add,
+    onRotateServe: onRotate,
   );
 }
 
@@ -133,14 +136,14 @@ void main() {
     expect(find.text('Minh'), findsNothing);
   });
 
-  testWidgets('TC-RACKET-W-04 middle shows call and both scores', (
+  testWidgets('TC-RACKET-W-04 middle shows the sets, both scores and the note', (
     tester,
   ) async {
     await _pump(tester, _view(_Spy()));
-    expect(find.text('15-30'), findsOneWidget);
     expect(find.text('15'), findsOneWidget);
     expect(find.text('30'), findsOneWidget);
-    expect(find.text('Game 2-1'), findsOneWidget);
+    expect(find.text('6-3'), findsOneWidget);
+    expect(find.text('2-1'), findsOneWidget);
     expect(find.text('Set point'), findsOneWidget);
   });
 
@@ -278,20 +281,22 @@ void main() {
   });
 
   testWidgets(
-    'TC-RACKET-W-15 top row buttons are one size and carry no words',
+    'TC-RACKET-W-15 round controls are one size and carry no words',
     (tester) async {
       await _pump(
         tester,
         _view(_Spy(), onRedo: () {}, onToggleTiebreak: () {}),
       );
-      for (final word in ['Undo', 'Redo', 'Tiebreak']) {
+      for (final word in ['Undo', 'Redo', 'Switch ends']) {
         expect(find.text(word), findsNothing);
       }
       final sizes = {
-        for (final tip in ['Undo', 'Redo', 'Tiebreak', 'More actions'])
+        for (final tip in ['Undo', 'Redo', 'Switch ends', 'More actions'])
           tester.getSize(find.byTooltip(tip)),
       };
       expect(sizes, hasLength(1));
+      // The Tiebreak switch is as tall, with the word in small letters.
+      expect(tester.getSize(find.byTooltip('Tiebreak')).height, 44);
     },
   );
 
@@ -306,5 +311,48 @@ void main() {
         .toList();
     expect(photos, hasLength(1));
     expect((photos.single.foregroundImage! as NetworkImage).url, url);
+  });
+  testWidgets('TC-RACKET-W-17 set scores sit small in the middle, no top strip', (
+    tester,
+  ) async {
+    await _pump(tester, _view(_Spy()));
+    final court = tester.getRect(find.byKey(courtSurfaceKey));
+    for (final text in ['6-3', '2-1', 'Set point']) {
+      final at = tester.getCenter(find.text(text));
+      expect(court.contains(at), isTrue, reason: text);
+    }
+    expect(find.textContaining('Game'), findsNothing);
+  });
+
+  testWidgets(
+    'TC-RACKET-W-18 sideways: undo, switch ends, redo under the scores in the middle; Change serve between the score buttons',
+    (tester) async {
+      await _pump(tester, _view(_Spy(), onRedo: () {}, onRotate: () {}));
+      final court = tester.getRect(find.byKey(courtSurfaceKey));
+      final score = tester.getCenter(find.text('15'));
+      final undo = tester.getCenter(find.byTooltip('Undo'));
+      final ends = tester.getCenter(find.byTooltip('Switch ends'));
+      final redo = tester.getCenter(find.byTooltip('Redo'));
+      for (final p in [undo, ends, redo]) {
+        expect(court.contains(p), isTrue);
+        expect(p.dy, greaterThan(score.dy));
+      }
+      expect(undo.dx, lessThan(ends.dx));
+      expect(ends.dx, lessThan(redo.dx));
+      expect((ends.dx - court.center.dx).abs(), lessThan(4));
+      final plus1 = tester.getCenter(find.byTooltip('Add point for team 1'));
+      final plus2 = tester.getCenter(find.byTooltip('Add point for team 2'));
+      final serve = tester.getCenter(find.byTooltip('Change serve'));
+      expect(serve.dy, greaterThan(court.bottom));
+      expect(serve.dx, inExclusiveRange(plus1.dx, plus2.dx));
+    },
+  );
+
+  testWidgets('TC-RACKET-W-19 the Tiebreak switch reads Tiebreak in small text', (
+    tester,
+  ) async {
+    await _pump(tester, _view(_Spy(), onToggleTiebreak: () {}));
+    expect(find.text('Tiebreak'), findsOneWidget);
+    expect(find.text('TB'), findsNothing);
   });
 }

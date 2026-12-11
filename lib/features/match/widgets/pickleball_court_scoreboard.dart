@@ -32,9 +32,40 @@ const _minMiddleHeight = 244.0;
 /// Upright phone: the score band between the halves never gets shorter.
 const _minBandHeight = 120.0;
 
-// Washed towards white so names and photos stand out on the court.
+bool _isDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+/// Ink, surface and middle colours follow the app's light or dark theme.
+Color _inkOf(BuildContext context) =>
+    _isDark(context) ? const Color(0xFFE5E7EB) : _ink;
+Color _surfaceOf(BuildContext context) =>
+    _isDark(context) ? const Color(0xFF0B1220) : _surface;
+Color _middleOf(BuildContext context) =>
+    _isDark(context) ? const Color(0xFF111827) : Colors.white;
+Color _mutedOf(BuildContext context) =>
+    _isDark(context) ? const Color(0xFF94A3B8) : const Color(0xFF6B7280);
+
+// Washed towards white (dark theme: towards black) so names and photos stand
+// out on the court.
 final _cellColor = Color.lerp(courtTeam1.court, Colors.white, 0.35)!;
 final _servingCellColor = Color.lerp(courtTeam2.court, Colors.white, 0.35)!;
+final _darkCellColor = Color.lerp(courtTeam1.court, Colors.black, 0.6)!;
+final _darkServingCellColor = Color.lerp(courtTeam2.court, Colors.black, 0.55)!;
+
+Color _cellColorOf(BuildContext context, {required bool serving}) {
+  if (_isDark(context)) return serving ? _darkServingCellColor : _darkCellColor;
+  return serving ? _servingCellColor : _cellColor;
+}
+
+/// One set as drawn small in the middle of the court: games (tennis) or
+/// points (badminton, pickleball). [current] marks the set being played.
+class CourtSetScore {
+  const CourtSetScore(this.team1, this.team2, {this.current = false});
+
+  final int team1;
+  final int team2;
+  final bool current;
+}
 
 /// The horizontal court drawn as a scoreboard: END and ⋯ on top, a 3-column
 /// court (left half, call and scores, right half) and a bar with the clock and
@@ -68,7 +99,20 @@ class CourtScoreboard extends StatelessWidget {
     this.setText,
     this.sportIcon = 'pickleball',
     this.avatarOf,
+    this.sets = const [],
+    this.note,
+    this.topTrailing,
   });
+
+  /// Set scores drawn small in the middle instead of the call; empty keeps
+  /// the call there.
+  final List<CourtSetScore> sets;
+
+  /// Short note under the scores (set point, break, ...); replaces "Set n".
+  final String? note;
+
+  /// Drawn at the right end of the top row (the screen's tabs and close).
+  final Widget? topTrailing;
 
   /// Photo of a player (null or empty: the person icon shows).
   final String? Function(int team, int playerIndex)? avatarOf;
@@ -128,7 +172,7 @@ class CourtScoreboard extends StatelessWidget {
       horizontal: math.max(inset.left, inset.right),
     );
     return ColoredBox(
-      color: _surface,
+      color: _surfaceOf(context),
       child: Column(
         children: [
           Padding(
@@ -136,8 +180,10 @@ class CourtScoreboard extends StatelessWidget {
             child: _TopRow(
               net: net,
               overrideEnabled: overrideEnabled,
-              // A viewer has no score buttons, so no undo either.
-              showUndo: onScoreChange != null,
+              interactive: onScoreChange != null,
+              // Sideways, undo and redo sit at the two ends of the bottom bar.
+              showUndo: upright && onScoreChange != null,
+              trailing: topTrailing,
               // Upright: no room in the bar, the clock moves to the top row.
               clockStart: upright ? startedAt : null,
               sportIcon: sportIcon,
@@ -176,14 +222,22 @@ class _TopRow extends StatelessWidget {
   const _TopRow({
     required this.net,
     required this.overrideEnabled,
+    required this.interactive,
     required this.showUndo,
     required this.sportIcon,
     this.clockStart,
+    this.trailing,
   });
 
   final CourtNetActions net;
   final bool overrideEnabled;
   final String sportIcon;
+
+  /// False for a viewer: no Tiebreak switch.
+  final bool interactive;
+
+  /// Drawn at the right end (the screen's tabs and close button).
+  final Widget? trailing;
 
   /// Draws UNDO at the top centre; greyed while there is nothing to take back.
   final bool showUndo;
@@ -263,12 +317,14 @@ class _TopRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final canEnd = net.onFinishSet != null || net.onPickWinner != null;
+    final endMatch = net.onEndMatch;
+    final canEnd =
+        endMatch != null || net.onFinishSet != null || net.onPickWinner != null;
     final items = <Widget>[
       if (overrideEnabled) _OverridePill(label: l10n.matchOverrideLabel),
       if (canEnd)
         FilledButton(
-          onPressed: () => unawaited(_showEndDialog(context)),
+          onPressed: endMatch ?? () => unawaited(_showEndDialog(context)),
           style: FilledButton.styleFrom(
             backgroundColor: _endColor,
             foregroundColor: Colors.white,
@@ -280,7 +336,13 @@ class _TopRow extends StatelessWidget {
           ),
           child: Text(l10n.pickleballCourtEnd.toUpperCase()),
         ),
-      // Undo, Redo, Tiebreak and ⋯ are round buttons of one size, no words.
+      if (interactive && net.showTiebreak)
+        _TiebreakPill(
+          label: l10n.tennisTiebreakLabel,
+          on: net.tiebreakOn,
+          onPressed: net.onToggleTiebreak,
+        ),
+      // Upright only: sideways, undo and redo sit in the middle of the court.
       if (showUndo)
         _RoundControl(
           icon: Icons.undo_rounded,
@@ -293,60 +355,101 @@ class _TopRow extends StatelessWidget {
           tooltip: l10n.courtRedo,
           onPressed: net.menu.onRedo,
         ),
-      if (showUndo && net.showTiebreak)
-        Semantics(
-          toggled: net.tiebreakOn,
-          child: _RoundControl(
-            text: 'TB',
-            tooltip: l10n.tennisTiebreakLabel,
-            onPressed: net.onToggleTiebreak,
-            active: net.tiebreakOn,
-          ),
-        ),
       if (net.menu.hasAny) CourtMenuButton(actions: net.menu),
     ];
     final clock = clockStart;
-    if (items.isEmpty && clock == null) return const SizedBox(height: 8);
+    final trailing = this.trailing;
+    if (items.isEmpty && clock == null && trailing == null) {
+      return const SizedBox(height: 8);
+    }
+    // One row, nothing floats: the sport mark, the controls, then the clock
+    // and the screen's tabs, so no control can hide another.
     return SizedBox(
       height: 56,
-      child: Stack(
+      child: Row(
         children: [
-          // The sport shows as a mark in the corner instead of a word.
-          Positioned(
-            left: 12,
-            top: 0,
-            bottom: 0,
+          const SizedBox(width: 12),
+          SportIconWidget(iconData: sportIcon, size: 32),
+          Expanded(
             child: Center(
-              child: SportIconWidget(iconData: sportIcon, size: 32),
-            ),
-          ),
-          Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 12,
-                children: items,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 12,
+                  children: items,
+                ),
               ),
             ),
           ),
           if (clock != null)
-            Positioned(
-              right: 12,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: SizedBox(
-                  width: 92,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: _ElapsedClock(startedAt: clock),
+            SizedBox(
+              width: 92,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: _ElapsedClock(startedAt: clock),
+              ),
+            ),
+          ?trailing,
+          const SizedBox(width: 8),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Tiebreak switch: a pill with the word in small letters, filled
+/// orange while the game is played as a tie-break.
+class _TiebreakPill extends StatelessWidget {
+  const _TiebreakPill({
+    required this.label,
+    required this.on,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool on;
+
+  /// Null greys it out (the game already has points).
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = _inkOf(context);
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        toggled: on,
+        child: Opacity(
+          opacity: onPressed == null ? 0.4 : 1,
+          child: Material(
+            color: on ? _activeColor : Colors.transparent,
+            shape: StadiumBorder(
+              side: BorderSide(color: on ? _activeColor : ink, width: 1.5),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onPressed,
+              child: SizedBox(
+                height: _controlSize,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: on ? Colors.white : ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -435,7 +538,9 @@ class _CourtBlock extends StatelessWidget {
       customSemanticsActions: _switchEndsAction(l10n),
       child: Container(
         key: courtSurfaceKey,
-        decoration: BoxDecoration(border: Border.all(color: _ink, width: 2)),
+        decoration: BoxDecoration(
+          border: Border.all(color: _inkOf(context), width: 2),
+        ),
         clipBehavior: Clip.antiAlias,
         // Horizontal court: a Row of columns. Upright court: a Column of rows.
         child: Flex(
@@ -470,23 +575,15 @@ class _CourtBlock extends StatelessWidget {
   }
 }
 
-/// Round black control (↕, ⇄): 44dp, a comfortable touch target.
+/// Round control (↶, ⇄, ↷): 44dp, a comfortable touch target.
 class _RoundControl extends StatelessWidget {
   const _RoundControl({
-    this.icon,
-    this.text,
+    required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.active = false,
-  }) : assert(icon != null || text != null);
+  });
 
-  final IconData? icon;
-
-  /// Short mark drawn instead of an icon (Tiebreak: "TB").
-  final String? text;
-
-  /// Filled with the tennis accent while a switch is on.
-  final bool active;
+  final IconData icon;
   final String tooltip;
 
   /// Null greys the button out.
@@ -499,25 +596,14 @@ class _RoundControl extends StatelessWidget {
       child: Opacity(
         opacity: onPressed == null ? 0.4 : 1,
         child: Material(
-          color: active ? _activeColor : _ink,
-          shape: const CircleBorder(side: BorderSide(color: Colors.white)),
+          color: _inkOf(context),
+          shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onPressed,
             child: SizedBox.square(
               dimension: _controlSize,
-              child: Center(
-                child: text == null
-                    ? Icon(icon, color: Colors.white, size: 26)
-                    : Text(
-                        text!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-              ),
+              child: Icon(icon, color: _middleOf(context), size: 26),
             ),
           ),
         ),
@@ -790,7 +876,7 @@ class _ScoreboardCell extends StatelessWidget {
     final cellLabel = cell == CourtCell.right
         ? l10n.pickleballCourtRightCell
         : l10n.pickleballCourtLeftCell;
-    final color = isServing ? _servingCellColor : _cellColor;
+    final color = _cellColorOf(context, serving: isServing);
     // The serve moves smoothly between the two players; reduced motion snaps.
     final motion = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -931,8 +1017,8 @@ class _PersonLabel extends StatelessWidget {
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: _ink,
+              style: TextStyle(
+                color: _inkOf(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
               ),
@@ -1044,12 +1130,12 @@ class _MiddleColumn extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final call = scoreboard.callText;
     final setNumber = scoreboard.setNumber;
-    final setLabel =
+    final label =
+        scoreboard.note ??
         scoreboard.setText ??
         (setNumber == null ? null : l10n.pickleballCourtSetNumber(setNumber));
-    final switchEnds = scoreboard.onSwitchEnds;
     return ColoredBox(
-      color: Colors.white,
+      color: _middleOf(context),
       child: LayoutBuilder(
         builder: (context, constraints) => FittedBox(
           fit: BoxFit.scaleDown,
@@ -1061,22 +1147,8 @@ class _MiddleColumn extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Semantics(
-                    label: call == null
-                        ? null
-                        : '${l10n.pickleballCourtCallLabel}: $call',
-                    excludeSemantics: true,
-                    child: Text(
-                      call ?? '',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
+                  _SetStrip(sets: scoreboard.sets, leftTeam: leftTeam),
+                  if (call != null) _CallText(call: call),
                   Row(
                     children: [
                       for (final (team, align) in [
@@ -1100,24 +1172,8 @@ class _MiddleColumn extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (switchEnds != null)
-                    _RoundControl(
-                      icon: Icons.swap_horiz_rounded,
-                      tooltip: l10n.pickleballCourtActionSwitchEnds,
-                      onPressed: switchEnds,
-                    )
-                  else
-                    const SizedBox(height: _controlSize),
-                  if (setLabel != null)
-                    Text(
-                      setLabel,
-                      style: const TextStyle(
-                        color: Color(0xFF7A7F8A),
-                        fontSize: 14,
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
+                  _NoteText(text: label),
+                  _CourtControls(scoreboard: scoreboard),
                 ],
               ),
             ),
@@ -1125,6 +1181,131 @@ class _MiddleColumn extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The call read out before each serve (pickleball "4-2-1").
+class _CallText extends StatelessWidget {
+  const _CallText({required this.call});
+
+  final String call;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      label: '${l10n.pickleballCourtCallLabel}: $call',
+      excludeSemantics: true,
+      child: Text(
+        call,
+        maxLines: 1,
+        style: TextStyle(
+          color: _inkOf(context),
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}
+
+class _NoteText extends StatelessWidget {
+  const _NoteText({required this.text});
+
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = this.text;
+    if (text == null) return const SizedBox(height: 18);
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(color: _mutedOf(context), fontSize: 13),
+    );
+  }
+}
+
+/// Sets in small boxes, the left team's number first: grey for a finished
+/// set, black for the set being played.
+class _SetStrip extends StatelessWidget {
+  const _SetStrip({required this.sets, required this.leftTeam});
+
+  final List<CourtSetScore> sets;
+  final int leftTeam;
+
+  @override
+  Widget build(BuildContext context) {
+    if (sets.isEmpty) return const SizedBox(height: 22);
+    final dark = _isDark(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        for (final set in sets)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: set.current
+                  ? (dark ? const Color(0xFFE5E7EB) : _ink)
+                  : (dark ? const Color(0xFF1F2937) : _tagColor),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              leftTeam == 1
+                  ? '${set.team1}-${set.team2}'
+                  : '${set.team2}-${set.team1}',
+              style: TextStyle(
+                color: set.current
+                    ? (dark ? _ink : Colors.white)
+                    : _mutedOf(context),
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Undo, switch ends and redo under the scores (sideways court).
+class _CourtControls extends StatelessWidget {
+  const _CourtControls({required this.scoreboard});
+
+  final CourtScoreboard scoreboard;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final menu = scoreboard.net.menu;
+    final interactive = scoreboard.onScoreChange != null;
+    final switchEnds = scoreboard.onSwitchEnds;
+    final items = [
+      if (interactive)
+        _RoundControl(
+          icon: Icons.undo_rounded,
+          tooltip: l10n.pickleballCourtUndo,
+          onPressed: menu.onUndo,
+        ),
+      if (switchEnds != null)
+        _RoundControl(
+          icon: Icons.swap_horiz_rounded,
+          tooltip: l10n.pickleballCourtActionSwitchEnds,
+          onPressed: switchEnds,
+        ),
+      if (interactive && menu.showRedo)
+        _RoundControl(
+          icon: Icons.redo_rounded,
+          tooltip: l10n.courtRedo,
+          onPressed: menu.onRedo,
+        ),
+    ];
+    if (items.isEmpty) return const SizedBox(height: _controlSize);
+    return Row(mainAxisSize: MainAxisSize.min, spacing: 10, children: items);
   }
 }
 
@@ -1146,7 +1327,8 @@ class _MiddleBand extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final call = scoreboard.callText;
     final setNumber = scoreboard.setNumber;
-    final setLabel =
+    final label =
+        scoreboard.note ??
         scoreboard.setText ??
         (setNumber == null ? null : l10n.pickleballCourtSetNumber(setNumber));
     final switchEnds = scoreboard.onSwitchEnds;
@@ -1165,7 +1347,7 @@ class _MiddleBand extends StatelessWidget {
       ),
     );
     return ColoredBox(
-      color: Colors.white,
+      color: _middleOf(context),
       child: LayoutBuilder(
         builder: (context, constraints) => FittedBox(
           fit: BoxFit.scaleDown,
@@ -1181,36 +1363,16 @@ class _MiddleBand extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     spacing: 4,
                     children: [
-                      Semantics(
-                        label: call == null
-                            ? null
-                            : '${l10n.pickleballCourtCallLabel}: $call',
-                        excludeSemantics: true,
-                        child: Text(
-                          call ?? '',
-                          maxLines: 1,
-                          style: const TextStyle(
-                            color: _ink,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
+                      if (scoreboard.sets.isNotEmpty)
+                        _SetStrip(sets: scoreboard.sets, leftTeam: firstTeam),
+                      if (call != null) _CallText(call: call),
                       if (switchEnds != null)
                         _RoundControl(
                           icon: Icons.swap_vert_rounded,
                           tooltip: l10n.pickleballCourtActionSwitchEnds,
                           onPressed: switchEnds,
                         ),
-                      if (setLabel != null)
-                        Text(
-                          setLabel,
-                          style: const TextStyle(
-                            color: Color(0xFF7A7F8A),
-                            fontSize: 14,
-                          ),
-                        ),
+                      if (label != null) _NoteText(text: label),
                     ],
                   ),
                   score(secondTeam, Alignment.centerRight),

@@ -80,9 +80,14 @@ class CourtNetActions {
     this.onToggleTiebreak,
     this.showTiebreak = false,
     this.tiebreakOn = false,
+    this.onEndMatch,
   });
 
   final CourtMenuActions menu;
+
+  /// KẾT THÚC opens this one-step end of the match instead of the
+  /// finish-set / pick-winner choice; null keeps that choice.
+  final VoidCallback? onEndMatch;
   final VoidCallback? onFinishSet;
   final bool finishSetEnabled;
   final VoidCallback? onPickWinner;
