@@ -528,7 +528,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         _effectiveSportRules(match, ref, arg),
         SportRuleKind.fromString(match?.sportKey),
       ),
-      RefereeScoringTier.amateur,
+      RefereeScoringTier.professional,
     );
   }
 

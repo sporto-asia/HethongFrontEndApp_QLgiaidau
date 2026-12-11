@@ -340,7 +340,7 @@ class ScorePanelState {
     this.racketRedo = const [],
     this.tennisDoubles = false,
     this.tennisCourt = const TennisCourtState(),
-    this.refereeTier = RefereeScoringTier.amateur,
+    this.refereeTier = RefereeScoringTier.professional,
   });
 
   /// Số set thắng.

@@ -22,6 +22,8 @@ class RacketCourtView extends StatelessWidget {
     required this.cells,
     required this.team1Players,
     required this.team2Players,
+    this.team1Avatars = const [],
+    this.team2Avatars = const [],
     required this.team1Name,
     required this.team2Name,
     required this.endsFlipped,
@@ -61,6 +63,10 @@ class RacketCourtView extends StatelessWidget {
   /// Full names; empty when the match has no player list (the team name shows).
   final List<String> team1Players;
   final List<String> team2Players;
+
+  /// Photos in the order of the player lists; missing entries show the icon.
+  final List<String?> team1Avatars;
+  final List<String?> team2Avatars;
   final String team1Name;
   final String team2Name;
 
@@ -225,6 +231,10 @@ class RacketCourtView extends StatelessWidget {
               onDrop: onDrop,
               onPlayerTap: onPickServer,
               sportIcon: sportIcon,
+              avatarOf: (team, index) {
+                final photos = team == 1 ? team1Avatars : team2Avatars;
+                return index < photos.length ? photos[index] : null;
+              },
             ),
           ),
         ],

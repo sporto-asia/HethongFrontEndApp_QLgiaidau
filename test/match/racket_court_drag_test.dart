@@ -2,11 +2,8 @@ import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/utils/racket_court_drag.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CourtDragSource _player(int team, int index) => CourtDragSource(
-  kind: CourtDragKind.player,
-  team: team,
-  playerIndex: index,
-);
+CourtDragSource _player(int team, int index) =>
+    CourtDragSource(kind: CourtDragKind.player, team: team, playerIndex: index);
 
 CourtDragSource _ball(int team, int index) =>
     CourtDragSource(kind: CourtDragKind.ball, team: team, playerIndex: index);
@@ -87,16 +84,19 @@ void main() {
   });
 
   group('TC-RACKET-D-04 tennis doubles', () {
-    test('the serving pair cannot be swapped', () {
-      expect(
-        _drop(
-          _player(1, 0),
-          const CourtDropTarget.player(team: 1, playerIndex: 1),
-          tennis: true,
-        ),
-        isNull,
-      );
-    });
+    test(
+      'the serving pair can be swapped too (the panel hands the serve over)',
+      () {
+        expect(
+          _drop(
+            _player(1, 0),
+            const CourtDropTarget.player(team: 1, playerIndex: 1),
+            tennis: true,
+          ),
+          isA<SwapPlaces>(),
+        );
+      },
+    );
     test('the receiving pair can', () {
       expect(
         _drop(

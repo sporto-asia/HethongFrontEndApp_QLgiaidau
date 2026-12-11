@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
-import 'package:app_quanly_giaidau/features/tournament/widgets/lavish_kit.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/core/widgets/sport_icon_widget.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
@@ -22,6 +21,7 @@ const _ink = Color(0xFF1B1B1F);
 const _endColor = Color(0xFFE5262C);
 const _tagColor = Color(0xFFE9EDF3);
 const _controlSize = 44.0;
+const _activeColor = Color(0xFFEA580C);
 
 /// Below this width the top and bottom rows shrink instead of overflowing.
 const _minBarWidth = 600.0;
@@ -32,8 +32,9 @@ const _minMiddleHeight = 244.0;
 /// Upright phone: the score band between the halves never gets shorter.
 const _minBandHeight = 120.0;
 
-final _cellColor = courtTeam1.court;
-final _servingCellColor = courtTeam2.court;
+// Washed towards white so names and photos stand out on the court.
+final _cellColor = Color.lerp(courtTeam1.court, Colors.white, 0.35)!;
+final _servingCellColor = Color.lerp(courtTeam2.court, Colors.white, 0.35)!;
 
 /// The horizontal court drawn as a scoreboard: END and ⋯ on top, a 3-column
 /// court (left half, call and scores, right half) and a bar with the clock and
@@ -66,7 +67,11 @@ class CourtScoreboard extends StatelessWidget {
     this.onPlayerTap,
     this.setText,
     this.sportIcon = 'pickleball',
+    this.avatarOf,
   });
+
+  /// Photo of a player (null or empty: the person icon shows).
+  final String? Function(int team, int playerIndex)? avatarOf;
 
   /// Text shown instead of the number (tennis game points: 15, 30, 40, Ad).
   final String Function(int team)? scoreTextOf;
@@ -255,20 +260,6 @@ class _TopRow extends StatelessWidget {
     );
   }
 
-  /// Undo / Redo as worded Lavish buttons (badminton and tennis), greyed
-  /// while there is nothing to take back or bring back.
-  Widget _historyButton(IconData icon, String label, VoidCallback? onPressed) {
-    return Tooltip(
-      message: label,
-      child: LavishButton(
-        label: label,
-        icon: Icon(icon, size: 18),
-        dense: true,
-        onPressed: onPressed,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -289,35 +280,27 @@ class _TopRow extends StatelessWidget {
           ),
           child: Text(l10n.pickleballCourtEnd.toUpperCase()),
         ),
-      if (showUndo && net.menu.showRedo) ...[
-        _historyButton(
-          Icons.undo_rounded,
-          l10n.pickleballCourtUndo,
-          net.menu.onUndo,
-        ),
-        _historyButton(Icons.redo_rounded, l10n.courtRedo, net.menu.onRedo),
-      ] else if (showUndo)
+      // Undo, Redo, Tiebreak and ⋯ are round buttons of one size, no words.
+      if (showUndo)
         _RoundControl(
           icon: Icons.undo_rounded,
           tooltip: l10n.pickleballCourtUndo,
           onPressed: net.menu.onUndo,
         ),
+      if (showUndo && net.menu.showRedo)
+        _RoundControl(
+          icon: Icons.redo_rounded,
+          tooltip: l10n.courtRedo,
+          onPressed: net.menu.onRedo,
+        ),
       if (showUndo && net.showTiebreak)
         Semantics(
           toggled: net.tiebreakOn,
-          child: LavishButton(
-            label: l10n.tennisTiebreakLabel,
-            icon: Icon(
-              net.tiebreakOn
-                  ? Icons.check_circle_rounded
-                  : Icons.sports_tennis_rounded,
-              size: 18,
-            ),
-            kind: net.tiebreakOn
-                ? LavishButtonKind.primary
-                : LavishButtonKind.outline,
-            dense: true,
+          child: _RoundControl(
+            text: 'TB',
+            tooltip: l10n.tennisTiebreakLabel,
             onPressed: net.onToggleTiebreak,
+            active: net.tiebreakOn,
           ),
         ),
       if (net.menu.hasAny) CourtMenuButton(actions: net.menu),
@@ -437,6 +420,7 @@ class _CourtBlock extends StatelessWidget {
       resolve: scoreboard.resolve,
       onDrop: scoreboard.onDrop,
       onPlayerTap: scoreboard.onPlayerTap,
+      avatarOf: scoreboard.avatarOf,
     );
   }
 
@@ -489,12 +473,20 @@ class _CourtBlock extends StatelessWidget {
 /// Round black control (↕, ⇄): 44dp, a comfortable touch target.
 class _RoundControl extends StatelessWidget {
   const _RoundControl({
-    required this.icon,
+    this.icon,
+    this.text,
     required this.tooltip,
     required this.onPressed,
-  });
+    this.active = false,
+  }) : assert(icon != null || text != null);
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Short mark drawn instead of an icon (Tiebreak: "TB").
+  final String? text;
+
+  /// Filled with the tennis accent while a switch is on.
+  final bool active;
   final String tooltip;
 
   /// Null greys the button out.
@@ -507,14 +499,25 @@ class _RoundControl extends StatelessWidget {
       child: Opacity(
         opacity: onPressed == null ? 0.4 : 1,
         child: Material(
-          color: _ink,
+          color: active ? _activeColor : _ink,
           shape: const CircleBorder(side: BorderSide(color: Colors.white)),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onPressed,
             child: SizedBox.square(
               dimension: _controlSize,
-              child: Icon(icon, color: Colors.white, size: 26),
+              child: Center(
+                child: text == null
+                    ? Icon(icon, color: Colors.white, size: 26)
+                    : Text(
+                        text!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+              ),
             ),
           ),
         ),
@@ -535,8 +538,10 @@ class _ScoreboardHalf extends StatefulWidget {
     required this.resolve,
     required this.onDrop,
     this.onPlayerTap,
+    this.avatarOf,
   });
 
+  final String? Function(int team, int playerIndex)? avatarOf;
   final Axis axis;
   final int team;
 
@@ -599,6 +604,9 @@ class _ScoreboardHalfState extends State<_ScoreboardHalf> {
       playerName: index == null
           ? null
           : courtPlayerDisplayName(widget.players, index, l10n),
+      avatarUrl: index == null
+          ? null
+          : widget.avatarOf?.call(widget.team, index),
       isServing: isServing,
       isReceiving: isReceiving,
       serverNumber: layout.callServerNumber,
@@ -722,8 +730,10 @@ class _ScoreboardCell extends StatelessWidget {
     required this.dragEnabled,
     required this.actions,
     this.onPick,
+    this.avatarUrl,
   });
 
+  final String? avatarUrl;
   final CourtCell cell;
   final int team;
   final int? playerIndex;
@@ -794,7 +804,7 @@ class _ScoreboardCell extends StatelessWidget {
       );
     }
     final shortName = abbreviateName(name);
-    final person = _PersonLabel(name: shortName);
+    final person = _PersonLabel(name: shortName, avatarUrl: avatarUrl);
     final source = CourtDragSource(
       kind: CourtDragKind.player,
       team: team,
@@ -826,7 +836,10 @@ class _ScoreboardCell extends StatelessWidget {
                       source: source,
                       feedback: Material(
                         type: MaterialType.transparency,
-                        child: _PersonLabel(name: shortName),
+                        child: _PersonLabel(
+                          name: shortName,
+                          avatarUrl: avatarUrl,
+                        ),
                       ),
                       // The whole cell is the grab area, not only the name.
                       child: SizedBox.expand(child: Center(child: person)),
@@ -880,21 +893,38 @@ class _ScoreboardCell extends StatelessWidget {
 }
 
 class _PersonLabel extends StatelessWidget {
-  const _PersonLabel({required this.name});
+  const _PersonLabel({required this.name, this.avatarUrl});
 
   final String name;
 
+  /// Photo of the player; null or empty keeps the person icon.
+  final String? avatarUrl;
+
   @override
   Widget build(BuildContext context) {
+    final url = avatarUrl?.trim();
+    final photo = url == null || url.isEmpty ? null : url;
     return ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          const CircleAvatar(
-            radius: 18,
-            backgroundColor: Color(0xFFE9EEF7),
-            child: Icon(Icons.person_rounded, color: courtNavy),
+          DecoratedBox(
+            // White ring keeps the photo sharp against the court colour.
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: const Color(0xFFE9EEF7),
+                foregroundImage: photo == null ? null : NetworkImage(photo),
+                onForegroundImageError: photo == null ? null : (_, _) {},
+                child: const Icon(Icons.person_rounded, color: courtNavy),
+              ),
+            ),
           ),
           Flexible(
             child: Text(

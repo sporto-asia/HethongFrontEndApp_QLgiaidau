@@ -44,11 +44,15 @@ Widget _view(
   bool canPick = false,
   List<String> team1 = _team1,
   List<String> team2 = _team2,
+  List<String?> avatars1 = const [],
+  VoidCallback? onRedo,
+  VoidCallback? onToggleTiebreak,
 }) {
   return RacketCourtView(
     cells: _cells(doubles: doubles),
     team1Players: team1,
     team2Players: team2,
+    team1Avatars: avatars1,
     team1Name: 'Team One',
     team2Name: 'Team Two',
     endsFlipped: flipped,
@@ -62,6 +66,10 @@ Widget _view(
     canUndo: canUndo,
     onScore: interactive ? (team, inc) => spy.scores.add('$team:$inc') : null,
     onUndo: () => spy.undo++,
+    onRedo: onRedo,
+    canRedo: onRedo != null,
+    onToggleTiebreak: onToggleTiebreak,
+    canToggleTiebreak: onToggleTiebreak != null,
     onSwitchEnds: () => spy.ends++,
     onMenu: () => spy.menu++,
     onPickServer: canPick ? (t, p) => spy.picks.add('$t:$p') : null,
@@ -267,5 +275,36 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+  });
+
+  testWidgets(
+    'TC-RACKET-W-15 top row buttons are one size and carry no words',
+    (tester) async {
+      await _pump(
+        tester,
+        _view(_Spy(), onRedo: () {}, onToggleTiebreak: () {}),
+      );
+      for (final word in ['Undo', 'Redo', 'Tiebreak']) {
+        expect(find.text(word), findsNothing);
+      }
+      final sizes = {
+        for (final tip in ['Undo', 'Redo', 'Tiebreak', 'More actions'])
+          tester.getSize(find.byTooltip(tip)),
+      };
+      expect(sizes, hasLength(1));
+    },
+  );
+
+  testWidgets('TC-RACKET-W-16 a player with a photo shows the photo', (
+    tester,
+  ) async {
+    const url = 'https://example.com/lan.png';
+    await _pump(tester, _view(_Spy(), avatars1: const [url, null]));
+    final photos = tester
+        .widgetList<CircleAvatar>(find.byType(CircleAvatar))
+        .where((a) => a.foregroundImage is NetworkImage)
+        .toList();
+    expect(photos, hasLength(1));
+    expect((photos.single.foregroundImage! as NetworkImage).url, url);
   });
 }

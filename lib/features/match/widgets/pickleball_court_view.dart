@@ -49,7 +49,11 @@ class PickleballCourtView extends StatelessWidget {
     this.onToggleOverride,
     this.onForceWin,
     this.scoringMenu,
+    this.avatarOf,
   });
+
+  /// Photo of a player by team and index in the player list.
+  final String? Function(int team, int playerIndex)? avatarOf;
 
   static const _motion = Duration(milliseconds: 240);
 
@@ -206,6 +210,7 @@ class PickleballCourtView extends StatelessWidget {
       dragEnabled: onDrop != null,
       resolve: _resolve,
       onDrop: _handleDrop,
+      avatarOf: avatarOf,
     );
   }
 

@@ -8,8 +8,6 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.d
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_panel.dart';
-import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
-import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/lavish_kit.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -141,16 +139,26 @@ Future<void> _flush(WidgetTester tester) async {
 ScorePanelState _read(ProviderContainer c) =>
     c.read(scorePanelNotifierProvider(_params));
 
+/// The tap of a round court button; null while it is greyed out.
+GestureTapCallback? _onTap(WidgetTester tester, String tooltip) => tester
+    .widget<InkWell>(
+      find.descendant(
+        of: find.byTooltip(tooltip),
+        matching: find.byType(InkWell),
+      ),
+    )
+    .onTap;
+
 void main() {
   testWidgets(
-    'TC-RACKET-TIER-01 tennis court lets the referee pick professional before the first point',
+    'TC-RACKET-TIER-01 tennis has no amateur/pro picker and keeps the tournament rules',
     (tester) async {
       final c = await _pump(tester, _tennis(), doubles: false);
-      expect(find.byType(RefereeTierToggle), findsOneWidget);
-      expect(_read(c).refereeTier, RefereeScoringTier.amateur);
-      await tester.tap(find.text('Chuyên nghiệp (Chuẩn giải)'));
-      await tester.pump();
-      expect(_read(c).refereeTier, RefereeScoringTier.professional);
+      expect(find.textContaining('Nghiệp dư'), findsNothing);
+      expect(find.textContaining('Chuyên nghiệp'), findsNothing);
+      // The tournament plays best of 3 sets: no 1-set No-Ad override.
+      expect(_read(c).config.setsToWin, 2);
+      expect(_read(c).config.noAd, isFalse);
       await _flush(tester);
     },
   );
@@ -159,9 +167,9 @@ void main() {
     'TC-RACKET-TIER-02 badminton and read-only courts show no tier toggle',
     (tester) async {
       await _pump(tester, _badminton(), doubles: true);
-      expect(find.byType(RefereeTierToggle), findsNothing);
+      expect(find.textContaining('Nghiệp dư'), findsNothing);
       await _pump(tester, _tennis(), doubles: false, readOnly: true);
-      expect(find.byType(RefereeTierToggle), findsNothing);
+      expect(find.textContaining('Nghiệp dư'), findsNothing);
     },
   );
 
@@ -192,28 +200,6 @@ void main() {
     await _flush(tester);
     semantics.dispose();
   });
-
-  testWidgets(
-    'TC-RACKET-TIER-03 tier toggle sits below the court, clear of the modal tab row',
-    (tester) async {
-      await _pump(tester, _tennis(), doubles: false);
-      final toggleTop = tester.getTopLeft(find.byType(RefereeTierToggle)).dy;
-      final courtBottom = tester.getBottomLeft(find.byType(RacketCourtView)).dy;
-      expect(toggleTop, greaterThanOrEqualTo(courtBottom));
-      await _flush(tester);
-    },
-  );
-
-  testWidgets(
-    'TC-RACKET-TIER-04 a scheduled tennis match can still pick the tier before the first point',
-    (tester) async {
-      final c = await _pump(tester, _tennis(), doubles: false, scheduled: true);
-      await tester.tap(find.text('Chuyên nghiệp (Chuẩn giải)'));
-      await tester.pump();
-      expect(_read(c).refereeTier, RefereeScoringTier.professional);
-      await _flush(tester);
-    },
-  );
 
   testWidgets('TC-RACKET-P-02 plus adds a point and moves the call', (
     tester,
@@ -253,29 +239,31 @@ void main() {
       await tester.tap(find.byTooltip('Add point for team 1'));
       await tester.pump();
 
-      final redo = find.widgetWithText(LavishButton, 'Redo');
-      expect(tester.widget<LavishButton>(redo).onPressed, isNull);
+      final redo = find.byTooltip('Redo');
+      expect(_onTap(tester, 'Redo'), isNull);
 
       await tester.tap(find.byTooltip('Undo'));
       await tester.pump();
       expect(_read(c).tennis!.team1GamePoints, 0);
-      expect(tester.widget<LavishButton>(redo).onPressed, isNotNull);
+      expect(_onTap(tester, 'Redo'), isNotNull);
 
       await tester.tap(redo);
       await tester.pump();
       expect(_read(c).tennis!.team1GamePoints, 1);
       expect(find.text('15-0'), findsOneWidget);
-      expect(tester.widget<LavishButton>(redo).onPressed, isNull);
+      expect(_onTap(tester, 'Redo'), isNull);
       await _flush(tester);
     },
   );
 
   testWidgets(
-    'TC-RACKET-REDO-UI-02 undo and redo are Lavish buttons with words',
+    'TC-RACKET-REDO-UI-02 undo and redo are round icon buttons without words',
     (tester) async {
       await _pump(tester, _tennis(), doubles: false);
-      expect(find.widgetWithText(LavishButton, 'Undo'), findsOneWidget);
-      expect(find.widgetWithText(LavishButton, 'Redo'), findsOneWidget);
+      expect(find.byTooltip('Undo'), findsOneWidget);
+      expect(find.byTooltip('Redo'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+      expect(find.text('Redo'), findsNothing);
     },
   );
 
@@ -287,7 +275,7 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await _pump(tester, _tennis(), doubles: true);
-        expect(find.widgetWithText(LavishButton, 'Redo'), findsOneWidget);
+        expect(find.byTooltip('Redo'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -413,6 +401,24 @@ void main() {
     await _flush(tester);
   });
 
+  testWidgets(
+    'TC-RACKET-P-13 both pairs get a swap button; the serving one hands the serve to the partner',
+    (tester) async {
+      final c = await _pump(tester, _tennisDoubles(), doubles: true);
+      await tester.tap(find.text('Binh'));
+      await tester.pump();
+      expect(_read(c).racketServerPlayerIndex(doubles: true), 1);
+      final swaps = find.byTooltip('Swap left and right');
+      expect(swaps, findsNWidgets(2));
+      // Team 1 serves and plays the first (left) half.
+      await tester.tap(swaps.first);
+      await tester.pumpAndSettle();
+      expect(_read(c).racketServerTeam, 1);
+      expect(_read(c).racketServerPlayerIndex(doubles: true), 0);
+      await _flush(tester);
+    },
+  );
+
   testWidgets('TC-RACKET-P-12 picking the server twice moves nobody', (
     tester,
   ) async {
@@ -485,8 +491,8 @@ void main() {
     'TC-RACKET-TB-UI-01 the Tiebreak switch on top, taken back by Undo / Redo',
     (tester) async {
       final c = await _pump(tester, _tennis(), doubles: false);
-      final tiebreak = find.widgetWithText(LavishButton, 'Tiebreak');
-      expect(tester.widget<LavishButton>(tiebreak).onPressed, isNotNull);
+      final tiebreak = find.byTooltip('Tiebreak');
+      expect(_onTap(tester, 'Tiebreak'), isNotNull);
 
       await tester.tap(tiebreak);
       await tester.pump();
@@ -496,7 +502,7 @@ void main() {
       await tester.pump();
       expect(_read(c).tennisInTiebreak, isFalse);
 
-      await tester.tap(find.widgetWithText(LavishButton, 'Redo'));
+      await tester.tap(find.byTooltip('Redo'));
       await tester.pump();
       expect(_read(c).tennisInTiebreak, isTrue);
       await _flush(tester);
@@ -511,8 +517,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('Add point for team 1'));
       await tester.pump();
-      final tiebreak = find.widgetWithText(LavishButton, 'Tiebreak');
-      expect(tester.widget<LavishButton>(tiebreak).onPressed, isNull);
+      expect(_onTap(tester, 'Tiebreak'), isNull);
       await _flush(tester);
     },
   );
@@ -521,7 +526,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _badminton(), doubles: false);
-    expect(find.widgetWithText(LavishButton, 'Tiebreak'), findsNothing);
+    expect(find.byTooltip('Tiebreak'), findsNothing);
   });
 
   for (final size in const [Size(320, 568), Size(568, 320)]) {
@@ -529,7 +534,7 @@ void main() {
       'TC-RACKET-TB-UI-04 the switch fits at ${size.width.toInt()}x${size.height.toInt()}',
       (tester) async {
         await _pump(tester, _tennisDoubles(), doubles: true, size: size);
-        expect(find.widgetWithText(LavishButton, 'Tiebreak'), findsOneWidget);
+        expect(find.byTooltip('Tiebreak'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

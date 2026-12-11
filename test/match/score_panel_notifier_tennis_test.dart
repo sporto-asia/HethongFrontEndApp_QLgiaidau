@@ -218,22 +218,25 @@ void main() {
   });
 
   group('Temporary Tennis referee rules (1 set + No-Ad)', () {
-    test('overrides Tennis to 1 set and No-Ad without affecting other sports', () {
-      final tennis = applyTemporaryTennisRefereeRules(_config());
-      expect(tennis.setsToWin, 1);
-      expect(tennis.bestOf, 1);
-      expect(tennis.noAd, isTrue);
+    test(
+      'overrides Tennis to 1 set and No-Ad without affecting other sports',
+      () {
+        final tennis = applyTemporaryTennisRefereeRules(_config());
+        expect(tennis.setsToWin, 1);
+        expect(tennis.bestOf, 1);
+        expect(tennis.noAd, isTrue);
 
-      final badminton = applyTemporaryTennisRefereeRules(
-        resolveSportConfig({
-          'kind': 'BADMINTON',
-          'setsToWin': 2,
-          'pointsPerSet': 21,
-        }, SportRuleKind.badminton),
-      );
-      expect(badminton.setsToWin, 2);
-      expect(badminton.noAd, isFalse);
-    });
+        final badminton = applyTemporaryTennisRefereeRules(
+          resolveSportConfig({
+            'kind': 'BADMINTON',
+            'setsToWin': 2,
+            'pointsPerSet': 21,
+          }, SportRuleKind.badminton),
+        );
+        expect(badminton.setsToWin, 2);
+        expect(badminton.noAd, isFalse);
+      },
+    );
 
     test('at 40-40 next point wins the game and 1 set wins the match', () {
       final tempTennis = applyTemporaryTennisRefereeRules(_config());
@@ -254,24 +257,22 @@ void main() {
       expect(_state(c).winnerTeam, 1);
     });
 
-    test('setRefereeScoringTier switches Amateur <-> Professional only before first point', () {
-      final c = _container(applyTemporaryTennisRefereeRules(_config()));
-      expect(_state(c).refereeTier, RefereeScoringTier.amateur);
-      expect(_state(c).config.setsToWin, 1);
-      expect(_state(c).config.noAd, isTrue);
+    test(
+      'the tournament rules apply by default; the tier only switches before the first point',
+      () {
+        final c = _container(_config());
+        expect(_state(c).refereeTier, RefereeScoringTier.professional);
+        expect(_state(c).config.setsToWin, 2);
+        expect(_state(c).config.noAd, isFalse);
 
-      _panel(c).setRefereeScoringTier(RefereeScoringTier.professional);
-      expect(_state(c).refereeTier, RefereeScoringTier.professional);
-      expect(_state(c).config.setsToWin, 2);
-      expect(_state(c).config.noAd, isFalse);
-
-      // Score 1 point -> tier becomes locked
-      _points(c, true, 1);
-      expect(_state(c).hasNoPoints, isFalse);
-      _panel(c).setRefereeScoringTier(RefereeScoringTier.amateur);
-      expect(_state(c).refereeTier, RefereeScoringTier.professional);
-      expect(_state(c).config.setsToWin, 2);
-      expect(_state(c).config.noAd, isFalse);
-    });
+        // Score 1 point -> tier becomes locked
+        _points(c, true, 1);
+        expect(_state(c).hasNoPoints, isFalse);
+        _panel(c).setRefereeScoringTier(RefereeScoringTier.amateur);
+        expect(_state(c).refereeTier, RefereeScoringTier.professional);
+        expect(_state(c).config.setsToWin, 2);
+        expect(_state(c).config.noAd, isFalse);
+      },
+    );
   });
 }

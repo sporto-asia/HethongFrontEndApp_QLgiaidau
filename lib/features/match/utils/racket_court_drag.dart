@@ -8,8 +8,8 @@ import 'court_drag.dart';
 /// must do nothing.
 ///
 /// Blocked on top of [resolveCourtDrop]: any drop once the match is
-/// [finished]; swapping cells in singles; swapping the serving pair in tennis
-/// doubles (the serve order is fixed, only the receiving pair may swap).
+/// [finished]; swapping cells in singles. In tennis doubles the panel turns a
+/// swap of the serving pair into handing the serve to the partner.
 CourtDropAction? racketResolveDrop({
   required CourtDragSource source,
   required CourtDropTarget target,
@@ -21,7 +21,5 @@ CourtDropAction? racketResolveDrop({
   if (finished) return null;
   final action = resolveCourtDrop(source, target, servingTeam);
   if (action is! SwapPlaces) return action;
-  if (!isDoubles) return null;
-  if (isTennis && action.team == servingTeam) return null;
-  return action;
+  return isDoubles ? action : null;
 }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
-import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
@@ -133,9 +132,7 @@ class TennisScorePanel extends ConsumerWidget {
             decoration: BoxDecoration(
               color: colors.warning.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: colors.warning.withValues(alpha: 0.45),
-              ),
+              border: Border.all(color: colors.warning.withValues(alpha: 0.45)),
             ),
             child: Row(
               children: [
@@ -160,20 +157,10 @@ class TennisScorePanel extends ConsumerWidget {
         ? _buildCenterState(colors, isDeuce, inTiebreak, l10n)
         : null;
 
-    final tierToggle = !isReadOnly
-        ? RefereeTierToggle(
-            tier: state.refereeTier,
-            canChange: state.hasNoPoints,
-            colors: colors,
-            onSelect: notifier.setRefereeScoringTier,
-          )
-        : null;
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Column(
         children: [
-          ?tierToggle,
           ?tiebreakBanner,
           ?nearEndBanner,
           Expanded(
@@ -401,115 +388,6 @@ class TennisScorePanel extends ConsumerWidget {
           fontWeight: FontWeight.w700,
           color: isTiebreak ? const Color(0xFFFF7A00) : Colors.amber.shade700,
           letterSpacing: 0.6,
-        ),
-      ),
-    );
-  }
-}
-
-class RefereeTierToggle extends StatelessWidget {
-  const RefereeTierToggle({
-    super.key,
-    required this.tier,
-    required this.canChange,
-    required this.colors,
-    required this.onSelect,
-  });
-
-  final RefereeScoringTier tier;
-  final bool canChange;
-  final AppColorsExtension colors;
-  final ValueChanged<RefereeScoringTier> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.bgSurface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
-        border: Border.all(color: colors.border),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _TierOption(
-              label: 'Nghiệp dư (1 set · No-Ad)',
-              selected: tier == RefereeScoringTier.amateur,
-              enabled: canChange,
-              colors: colors,
-              onTap: () => onSelect(RefereeScoringTier.amateur),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _TierOption(
-              label: 'Chuyên nghiệp (Chuẩn giải)',
-              selected: tier == RefereeScoringTier.professional,
-              enabled: canChange,
-              colors: colors,
-              onTap: () => onSelect(RefereeScoringTier.professional),
-            ),
-          ),
-          if (!canChange)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Icon(
-                Icons.lock_outline_rounded,
-                size: 16,
-                color: colors.textMuted,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TierOption extends StatelessWidget {
-  const _TierOption({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.colors,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final AppColorsExtension colors;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const activeColor = Color(0xFF2979FF);
-    return InkWell(
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? colors.bgCard : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-          border: selected ? Border.all(color: activeColor) : null,
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected
-                  ? activeColor
-                  : (enabled ? colors.textSecondary : colors.textMuted),
-            ),
-          ),
         ),
       ),
     );

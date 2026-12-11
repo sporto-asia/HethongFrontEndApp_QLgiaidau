@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
@@ -455,6 +456,19 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     unawaited(_apply((state, ctx) => setServerTurn(state, ctx, 1 - server)));
   }
 
+  /// Photo of the named player on the court: looked up by name, since the
+  /// court lists names from `team1Members` and the photos live on the side.
+  static String? _avatarOf(MatchModel match, int team, int index) {
+    final names =
+        (team == 1 ? match.team1Members : match.team2Members) ??
+        const <String>[];
+    if (index >= names.length) return null;
+    for (final p in matchSidePlayers(match, team)) {
+      if (p.fullName == names[index]) return p.avatarUrl;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(pickleballCourtContextProvider(widget.params), (previous, next) {
@@ -495,6 +509,7 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
       layout: resolveCourtLayout(court, courtContext),
       team1Players: match?.team1Members ?? const <String>[],
       team2Players: match?.team2Members ?? const <String>[],
+      avatarOf: match == null ? null : (team, i) => _avatarOf(match, team, i),
       team1Score: courtContext.score1,
       team2Score: courtContext.score2,
       isSideOut: isSideOut,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
+import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/domain/services/rally_serve_rules.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/domain/services/tennis_serve_state.dart';
@@ -8,11 +9,10 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
+import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/utils/racket_court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
-import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
-import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -316,12 +316,14 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     final state = ref.watch(scorePanelNotifierProvider(widget.params));
     final match = ref.watch(singleMatchProvider(widget.params)).value;
     final tennis = state.config.kind == SportRuleKind.tennis;
-    final players1 = match == null
-        ? const <String>[]
-        : [for (final p in matchSidePlayers(match, 1)) p.fullName];
-    final players2 = match == null
-        ? const <String>[]
-        : [for (final p in matchSidePlayers(match, 2)) p.fullName];
+    final side1 = match == null
+        ? const <ParticipantPlayer>[]
+        : matchSidePlayers(match, 1);
+    final side2 = match == null
+        ? const <ParticipantPlayer>[]
+        : matchSidePlayers(match, 2);
+    final players1 = [for (final p in side1) p.fullName];
+    final players2 = [for (final p in side2) p.fullName];
     final name1 =
         (match == null ? null : matchSideTeamName(match, 1)) ??
         l10n.pickleballTeam1;
@@ -368,6 +370,8 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         ),
         team1Players: players1,
         team2Players: players2,
+        team1Avatars: [for (final p in side1) p.avatarUrl],
+        team2Avatars: [for (final p in side2) p.avatarUrl],
         team1Name: name1,
         team2Name: name2,
         endsFlipped: state.racketEndsFlipped,
@@ -414,25 +418,44 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
           isTennis: tennis,
           finished: finished,
         ),
-        onDrop: _notifier.racketApplyDrop,
+        onDrop: (action) {
+          if (tennisDoubles && action is SwapPlaces && action.team == server) {
+            _swapServingPair(action.team);
+            return;
+          }
+          _notifier.racketApplyDrop(action);
+        },
       ),
     );
-    if (!tennis || readOnly) return courtView;
-    // Tennis tier (amateur 1 set No-Ad / professional) is picked before the
-    // first point, as the score notifier defaults to amateur. It sits below
-    // the court: in landscape the scoring modal lays its tab row over the top.
-    // A scheduled match may pick it too; the first point starts the match.
-    return Column(
-      children: [
-        Expanded(child: courtView),
-        RefereeTierToggle(
-          tier: state.refereeTier,
-          canChange: state.hasNoPoints,
-          colors: context.colors,
-          onSelect: _notifier.setRefereeScoringTier,
+    return courtView;
+  }
+
+  /// Tennis doubles: the swap button of the serving pair hands the serve to
+  /// the partner, through the same rule check as tapping that partner.
+  void _swapServingPair(int team) {
+    final state = ref.read(scorePanelNotifierProvider(widget.params));
+    final server = state.racketServerPlayerIndex(doubles: true);
+    if (server == null) return;
+    final partner = 1 - server;
+    if (state.racketTennisQuickPick(team)) {
+      _applyTennis(
+        TennisCellAction(
+          TennisCellActionKind.pickServer,
+          team: team,
+          playerIndex: partner,
         ),
-      ],
-    );
+      );
+      return;
+    }
+    final action = state
+        .racketTennisActions(team, partner)
+        .where(
+          (a) =>
+              a.kind == TennisCellActionKind.pickServer ||
+              a.kind == TennisCellActionKind.correctServer,
+        )
+        .firstOrNull;
+    if (action != null) _applyTennis(action);
   }
 }
 
