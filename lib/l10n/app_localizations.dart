@@ -2573,7 +2573,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabTeams.
   ///
   /// In vi, this message translates to:
-  /// **'Danh sách đội'**
+  /// **'Vận động viên'**
   String get tabTeams;
 
   /// No description provided for @tabSchedule.
@@ -34534,7 +34534,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupStage_statusDone.
   ///
   /// In vi, this message translates to:
-  /// **'Đã xong'**
+  /// **'Đã kết thúc'**
   String get groupStage_statusDone;
 
   /// No description provided for @groupStage_statusLive.
@@ -37758,6 +37758,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Cấu hình sân'**
   String get courtOpsConfigureCourts;
+
+  /// No description provided for @tournamentManagementTabCheckIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm danh'**
+  String get tournamentManagementTabCheckIn;
+
+  /// No description provided for @tournamentManagementTabReferee.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trọng tài'**
+  String get tournamentManagementTabReferee;
+
+  /// No description provided for @tournamentManagementTabCourtOps.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vận hành sân'**
+  String get tournamentManagementTabCourtOps;
+
+  /// No description provided for @checkInRemainingAbsent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {count} VĐV chưa có mặt'**
+  String checkInRemainingAbsent(int count);
+
+  /// No description provided for @checkInAllPresent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả VĐV đã có mặt'**
+  String get checkInAllPresent;
+
+  /// No description provided for @checkInUpcomingByCourtTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'VĐV trận sắp tới theo sân'**
+  String get checkInUpcomingByCourtTitle;
+
+  /// No description provided for @courtOpsSuggestSameGroup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất cùng bảng {group}'**
+  String courtOpsSuggestSameGroup(String group);
+
+  /// No description provided for @courtOpsSuggestGroup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất · Bảng {group}'**
+  String courtOpsSuggestGroup(String group);
+
+  /// No description provided for @courtOpsSuggestKnockoutRound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất · Vòng {round}'**
+  String courtOpsSuggestKnockoutRound(int round);
+
+  /// No description provided for @courtOpsSuggestAllReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ VĐV'**
+  String get courtOpsSuggestAllReady;
+
+  /// No description provided for @courtOpsAssignSuggested.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa vào sân'**
+  String get courtOpsAssignSuggested;
+
+  /// No description provided for @tennisNearEndBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp kết thúc'**
+  String get tennisNearEndBadge;
+
+  /// No description provided for @tennisNearEndPanelHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trận sắp kết thúc · Chuẩn bị gọi cặp tiếp theo'**
+  String get tennisNearEndPanelHint;
+
+  /// No description provided for @checkInReadyShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ người'**
+  String get checkInReadyShort;
+
+  /// No description provided for @checkInManageAthletesToggle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quản lý VĐV & Ghép cặp'**
+  String get checkInManageAthletesToggle;
 }
 
 class _AppLocalizationsDelegate

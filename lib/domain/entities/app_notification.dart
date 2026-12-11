@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -38,14 +39,20 @@ class AppNotification {
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     return AppNotification(
-      id: json['id'] ?? '',
-      type: json['type'] ?? 'SYSTEM',
-      title: json['title'] ?? '',
-      body: json['content'] ?? json['body'],
-      redirectUrl: json['redirectUrl'],
-      isRead: json['isRead'] ?? json['is_read'] ?? false,
+      id: JsonParser.parseString(json['id']) ?? '',
+      type: JsonParser.parseString(json['type']) ?? 'SYSTEM',
+      title: JsonParser.parseString(json['title']) ?? '',
+      body:
+          JsonParser.parseString(json['content']) ??
+          JsonParser.parseString(json['body']),
+      redirectUrl: JsonParser.parseString(json['redirectUrl']),
+      isRead:
+          JsonParser.parseBool(json['isRead']) ??
+          JsonParser.parseBool(json['is_read']) ??
+          false,
       createdAt:
-          DateTime.tryParse(json['createdAt'] ?? json['created_at'] ?? '') ??
+          JsonParser.parseDateTime(json['createdAt']) ??
+          JsonParser.parseDateTime(json['created_at']) ??
           DateTime.now(),
       data: (json['data'] is Map<String, dynamic>)
           ? json['data'] as Map<String, dynamic>

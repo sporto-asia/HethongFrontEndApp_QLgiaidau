@@ -1,5 +1,6 @@
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/core/services/dio_client.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/data/models/payment_model.dart';
 
 class PaymentRepository {
@@ -12,8 +13,12 @@ class PaymentRepository {
     try {
       final response = await _dioClient.dio.get('/payments/me');
       if (response.statusCode == 200) {
-        final List<dynamic> list = response.data['data'] ?? [];
-        return list.map((json) => PaymentModel.fromJson(json)).toList();
+        final list = JsonParser.parseMap(response.data)?['data'];
+        if (list is! List) return [];
+        return list
+            .whereType<Map<String, dynamic>>()
+            .map(PaymentModel.fromJson)
+            .toList();
       }
       return [];
     } catch (e, stack) {
@@ -26,7 +31,9 @@ class PaymentRepository {
     try {
       final response = await _dioClient.dio.get('/payments/$id');
       if (response.statusCode == 200) {
-        final data = response.data['data'];
+        final data = JsonParser.parseMap(
+          JsonParser.parseMap(response.data)?['data'],
+        );
         if (data != null) return PaymentModel.fromJson(data);
       }
       return null;
@@ -43,7 +50,9 @@ class PaymentRepository {
         data: dto.toJson(),
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return response.data['data'];
+        return JsonParser.parseMap(
+          JsonParser.parseMap(response.data)?['data'],
+        );
       }
       return null;
     } catch (e, stack) {

@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/core/di/core_di_providers.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/providers/user_provider.dart';
 import 'package:app_quanly_giaidau/core/widgets/skeleton/list_skeletons.dart';
 import 'package:intl/intl.dart';
@@ -27,15 +28,27 @@ class SeriesItem {
     this.participantCount = 0, this.startDate, this.endDate, this.bannerUrl,
   });
 
-  factory SeriesItem.fromJson(Map<String, dynamic> json) => SeriesItem(
-    id: json['id'] ?? '', name: json['name'] ?? '', slug: json['slug'] ?? '',
-    description: json['description'], status: json['status'] ?? 'UPCOMING',
-    legCount: json['_count']?['legs'] ?? json['legCount'] ?? 0,
-    participantCount: json['_count']?['participants'] ?? json['participantCount'] ?? 0,
-    startDate: json['startDate'] != null ? DateTime.parse(json['startDate']).toLocal() : null,
-    endDate: json['endDate'] != null ? DateTime.parse(json['endDate']).toLocal() : null,
-    bannerUrl: json['bannerUrl'],
-  );
+  factory SeriesItem.fromJson(Map<String, dynamic> json) {
+    final count = JsonParser.parseMap(json['_count']);
+    return SeriesItem(
+      id: JsonParser.parseString(json['id']) ?? '',
+      name: JsonParser.parseString(json['name']) ?? '',
+      slug: JsonParser.parseString(json['slug']) ?? '',
+      description: JsonParser.parseString(json['description']),
+      status: JsonParser.parseString(json['status']) ?? 'UPCOMING',
+      legCount:
+          JsonParser.parseInt(count?['legs']) ??
+          JsonParser.parseInt(json['legCount']) ??
+          0,
+      participantCount:
+          JsonParser.parseInt(count?['participants']) ??
+          JsonParser.parseInt(json['participantCount']) ??
+          0,
+      startDate: JsonParser.parseDateTime(json['startDate'])?.toLocal(),
+      endDate: JsonParser.parseDateTime(json['endDate'])?.toLocal(),
+      bannerUrl: JsonParser.parseString(json['bannerUrl']),
+    );
+  }
 }
 
 final seriesListProvider = FutureProvider.autoDispose<List<SeriesItem>>((ref) async {
@@ -43,8 +56,12 @@ final seriesListProvider = FutureProvider.autoDispose<List<SeriesItem>>((ref) as
     final dio = ref.read(dioClientProvider).dio;
     final response = await dio.get('/series');
     if (response.statusCode == 200) {
-      final List<dynamic> list = response.data['data'] ?? [];
-      return list.map((j) => SeriesItem.fromJson(j as Map<String, dynamic>)).toList();
+      final list = JsonParser.parseMap(response.data)?['data'];
+      if (list is! List) return [];
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(SeriesItem.fromJson)
+          .toList();
     }
     return [];
   } catch (_) { return []; }

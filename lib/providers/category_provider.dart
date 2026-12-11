@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/di/di.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 
 class CategoryModel {
   final String id;
@@ -18,10 +19,10 @@ class CategoryModel {
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      slug: json['slug'] ?? '',
-      description: json['description'] ?? '',
+      id: JsonParser.parseString(json['id']) ?? '',
+      name: JsonParser.parseString(json['name']) ?? '',
+      slug: JsonParser.parseString(json['slug']) ?? '',
+      description: JsonParser.parseString(json['description']) ?? '',
       isActive: json['isActive'] == true || json['is_active'] == true,
     );
   }
@@ -32,11 +33,11 @@ final categoriesProvider = FutureProvider<List<CategoryModel>>((ref) async {
   final response = await dio.get('/categories');
   final raw = response.data;
   // NestJS standard transform payload: { data: [...] } or direct list
-  final List<dynamic> dataList = raw is Map<String, dynamic>
-      ? (raw['data'] as List<dynamic>? ?? [])
-      : (raw as List<dynamic>? ?? []);
+  final data = raw is Map ? raw['data'] : raw;
+  final dataList = data is List ? data : const <dynamic>[];
   return dataList
-      .map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
+      .whereType<Map<String, dynamic>>()
+      .map(CategoryModel.fromJson)
       .where((category) => category.isActive)
       .toList(growable: false);
 });

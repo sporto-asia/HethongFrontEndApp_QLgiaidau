@@ -1311,7 +1311,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tabAbout => 'Giới thiệu';
 
   @override
-  String get tabTeams => 'Danh sách đội';
+  String get tabTeams => 'Vận động viên';
 
   @override
   String get tabSchedule => 'Sân & Trận Đấu';
@@ -19202,7 +19202,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get groupStage_wl => 'T / B';
 
   @override
-  String get groupStage_statusDone => 'Đã xong';
+  String get groupStage_statusDone => 'Đã kết thúc';
 
   @override
   String get groupStage_statusLive => 'Đang đấu';
@@ -21019,4 +21019,58 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get courtOpsConfigureCourts => 'Cấu hình sân';
+
+  @override
+  String get tournamentManagementTabCheckIn => 'Điểm danh';
+
+  @override
+  String get tournamentManagementTabReferee => 'Trọng tài';
+
+  @override
+  String get tournamentManagementTabCourtOps => 'Vận hành sân';
+
+  @override
+  String checkInRemainingAbsent(int count) {
+    return 'Còn $count VĐV chưa có mặt';
+  }
+
+  @override
+  String get checkInAllPresent => 'Tất cả VĐV đã có mặt';
+
+  @override
+  String get checkInUpcomingByCourtTitle => 'VĐV trận sắp tới theo sân';
+
+  @override
+  String courtOpsSuggestSameGroup(String group) {
+    return 'Đề xuất cùng bảng $group';
+  }
+
+  @override
+  String courtOpsSuggestGroup(String group) {
+    return 'Đề xuất · Bảng $group';
+  }
+
+  @override
+  String courtOpsSuggestKnockoutRound(int round) {
+    return 'Đề xuất · Vòng $round';
+  }
+
+  @override
+  String get courtOpsSuggestAllReady => 'Đủ VĐV';
+
+  @override
+  String get courtOpsAssignSuggested => 'Đưa vào sân';
+
+  @override
+  String get tennisNearEndBadge => 'Sắp kết thúc';
+
+  @override
+  String get tennisNearEndPanelHint =>
+      'Trận sắp kết thúc · Chuẩn bị gọi cặp tiếp theo';
+
+  @override
+  String get checkInReadyShort => 'Đủ người';
+
+  @override
+  String get checkInManageAthletesToggle => 'Quản lý VĐV & Ghép cặp';
 }

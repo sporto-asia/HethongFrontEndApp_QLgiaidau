@@ -148,12 +148,12 @@ void main() {
 
     expect(find.byType(Tab), findsNWidgets(6));
     for (final label in [
-      l10n.tournamentManagementOverview,
-      l10n.tournamentManagementTabDivisions,
-      l10n.tournamentManagementTabAthletes,
+      l10n.tournamentManagementTabCourtOps,
+      l10n.tournamentManagementTabReferee,
+      l10n.tournamentManagementTabCheckIn,
       l10n.tournamentManagementTabBracket,
-      l10n.tournamentManagementSchedule,
       l10n.tournamentManagementTabResults,
+      l10n.tournamentManagementOverview,
     ]) {
       expect(find.widgetWithText(Tab, label), findsOneWidget, reason: label);
     }
@@ -193,7 +193,7 @@ void main() {
   ) async {
     final l10n = await _pumpHub(tester, ManageRole.manager);
 
-    expect(find.byType(Tab), findsNWidgets(8));
+    expect(find.byType(Tab), findsNWidgets(9));
     expect(find.byKey(const ValueKey('referee-mode-banner')), findsNothing);
     expect(
       find.byTooltip(l10n.tournamentManagementSystemGroup),
@@ -206,19 +206,11 @@ void main() {
   });
 
   testWidgets(
-    'TC-REF-MODE-APP-16 divisions and athletes tabs are read-only for referee',
+    'TC-REF-MODE-APP-16 athletes tab is read-only for referee',
     (tester) async {
       final l10n = await _pumpHub(tester, ManageRole.referee);
 
-      await _openTab(tester, l10n.tournamentManagementTabDivisions);
-      expect(find.text('Đôi Nam Nữ'), findsWidgets);
-      expect(find.text(l10n.tournamentManagementAddDivision), findsNothing);
-      expect(
-        find.byKey(const ValueKey('division-edit-div-mixed')),
-        findsNothing,
-      );
-
-      await _openTab(tester, l10n.tournamentManagementTabAthletes);
+      await _openTab(tester, l10n.tournamentManagementTabCheckIn);
       expect(find.text('Danh – Luân'), findsWidgets);
       expect(find.text(l10n.opsAddAthlete), findsNothing);
       expect(find.byKey(const ValueKey('athletes-import-excel')), findsNothing);
@@ -231,7 +223,10 @@ void main() {
         findsNothing,
       );
       final checkIn = tester.widget<GestureDetector>(
-        find.byKey(const ValueKey('participant-checkin-p-1')),
+        find.descendant(
+          of: find.byKey(const ValueKey('participant-checkin-p-1')),
+          matching: find.byType(GestureDetector),
+        ),
       );
       expect(checkIn.onTap, isNull);
     },
@@ -249,7 +244,7 @@ void main() {
       expect(bracket.canEditBracket, isFalse);
       expect(bracket.isReferee, isTrue);
 
-      await _openTab(tester, l10n.tournamentManagementSchedule);
+      await _openTab(tester, l10n.tournamentManagementTabCourtOps);
       final ops = tester.widget<OrganizerOpsScreen>(
         find.byType(OrganizerOpsScreen),
       );

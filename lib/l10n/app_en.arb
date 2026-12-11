@@ -466,7 +466,7 @@
   "locationNotUpdated": "Location not updated",
   "teamsUnit": "teams",
   "tabAbout": "About",
-  "tabTeams": "Teams",
+  "tabTeams": "Athletes",
   "tabSchedule": "Schedule",
   "tabBracket": "Bracket",
   "publicBracketTabStandings": "Standings",
@@ -8260,5 +8260,48 @@
   "courtOpsReturnToQueue": "Return to queue",
   "courtOpsNoCourtsTitle": "No courts configured",
   "courtOpsNoCourtsSubtitle": "Set up courts to start dispatching and calling matches.",
-  "courtOpsConfigureCourts": "Configure courts"
+  "courtOpsConfigureCourts": "Configure courts",
+  "tournamentManagementTabCheckIn": "Check-in",
+  "tournamentManagementTabReferee": "Referee",
+  "tournamentManagementTabCourtOps": "Courts",
+  "checkInRemainingAbsent": "{count} athletes not checked in",
+  "@checkInRemainingAbsent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkInAllPresent": "All athletes checked in",
+  "checkInUpcomingByCourtTitle": "Upcoming match athletes by court",
+  "courtOpsSuggestSameGroup": "Suggested · Group {group}",
+  "@courtOpsSuggestSameGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "courtOpsSuggestGroup": "Suggested · Group {group}",
+  "@courtOpsSuggestGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "courtOpsSuggestKnockoutRound": "Suggested · Round {round}",
+  "@courtOpsSuggestKnockoutRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "courtOpsSuggestAllReady": "All present",
+  "courtOpsAssignSuggested": "Assign to court",
+  "tennisNearEndBadge": "Near end",
+  "tennisNearEndPanelHint": "Match near end · Prepare next players",
+  "checkInReadyShort": "Ready",
+  "checkInManageAthletesToggle": "Manage athletes & pairing"
 }

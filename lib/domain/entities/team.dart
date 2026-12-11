@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/core/utils/date_parser.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'dart:ui';
 
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
@@ -57,29 +58,32 @@ class Team {
       return null;
     }
 
+    final user = JsonParser.parseMap(json['user']);
+    final captain = JsonParser.parseMap(json['captain']);
+
     final topElo = parseInt(
       json['eloPoints'] ??
           json['elo'] ??
           json['elo_points'] ??
           json['initialElo'] ??
           json['rating'] ??
-          json['user']?['eloPoints'] ??
-          json['user']?['elo'] ??
-          json['user']?['rating'] ??
-          json['captain']?['eloPoints'] ??
-          json['captain']?['elo'],
+          user?['eloPoints'] ??
+          user?['elo'] ??
+          user?['rating'] ??
+          captain?['eloPoints'] ??
+          captain?['elo'],
     );
 
     final singleUserId = json['userId']?.toString() ??
         json['registeredBy']?.toString() ??
-        json['user']?['id']?.toString() ??
-        json['captain']?['id']?.toString();
+        user?['id']?.toString() ??
+        captain?['id']?.toString();
     final singleAvatar = json['avatarUrl']?.toString() ??
-        json['user']?['avatarUrl']?.toString() ??
-        json['captain']?['avatarUrl']?.toString() ??
+        user?['avatarUrl']?.toString() ??
+        captain?['avatarUrl']?.toString() ??
         json['photoUrl']?.toString();
     final singleName = normalizeParticipantText(
-      json['user']?['fullName']?.toString(),
+      user?['fullName']?.toString(),
     );
 
     if (rawMembers is List) {
@@ -131,11 +135,11 @@ class Team {
       members: parsedMembers,
       memberInfos: parsedMemberInfos,
       players: players,
-      seed: json['seed'] ?? 0,
-      group: json['group'] ?? '',
+      seed: JsonParser.parseInt(json['seed']) ?? 0,
+      group: JsonParser.parseString(json['group']) ?? '',
       divisionId: json['divisionId']?.toString() ?? json['tournamentDivisionId']?.toString() ?? '',
-      photoUrl: json['photoUrl'] ?? singleAvatar ?? '',
-      qrCode: json['qrCode'] ?? '',
+      photoUrl: JsonParser.parseString(json['photoUrl']) ?? singleAvatar ?? '',
+      qrCode: JsonParser.parseString(json['qrCode']) ?? '',
       approvalStatus:
           json['approvalStatus']?.toString().toUpperCase() ??
           json['teamStatus']?.toString().toUpperCase() ??

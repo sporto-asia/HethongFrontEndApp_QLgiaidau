@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/core/utils/date_parser.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 
 class TokenModel {
   final String id;
@@ -20,10 +21,10 @@ class TokenModel {
   factory TokenModel.fromJson(Map<String, dynamic> json, String id) {
     return TokenModel(
       id: id,
-      code: json['code'] ?? '',
-      role: json['role'] ?? '',
-      tournamentId: json['tournamentId'] ?? '',
-      isActive: json['isActive'] ?? true,
+      code: JsonParser.parseString(json['code']) ?? '',
+      role: JsonParser.parseString(json['role']) ?? '',
+      tournamentId: JsonParser.parseString(json['tournamentId']) ?? '',
+      isActive: JsonParser.parseBool(json['isActive']) ?? true,
       createdAt: DateParser.parseDate(json['createdAt']),
     );
   }

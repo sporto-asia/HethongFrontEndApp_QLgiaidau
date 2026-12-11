@@ -10,8 +10,11 @@ import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match_schedule.dart';
+import 'package:app_quanly_giaidau/features/match/utils/tennis_near_end.dart';
+import 'package:app_quanly_giaidau/features/tournament/utils/court_match_suggestion.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_schedule_court_grid.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
+import 'package:app_quanly_giaidau/providers/step_summary_provider.dart';
 
 enum CourtOpsStatus { free, ready, live }
 
@@ -917,11 +920,49 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
     );
   }
 
+  Set<String> _presentParticipantIds() {
+    final participants =
+        ref.watch(organizerParticipantsProvider(widget.tournamentId)).value ??
+        const [];
+    if (participants.isEmpty) return const {};
+    return {
+      for (final p in participants)
+        if (p.isPresent) p.id,
+    };
+  }
+
+  bool? _sidePresent(String teamId, Set<String> presentIds) {
+    if (presentIds.isEmpty || teamId.isEmpty) return null;
+    return presentIds.contains(teamId);
+  }
+
+  String _suggestionReasonText(
+    AppLocalizations l10n,
+    CourtMatchSuggestion suggestion,
+  ) {
+    final base = switch (suggestion.reason) {
+      CourtSuggestionReason.sameGroup => l10n.courtOpsSuggestSameGroup(
+        suggestion.groupName ?? '',
+      ),
+      CourtSuggestionReason.otherGroup => l10n.courtOpsSuggestGroup(
+        suggestion.groupName ?? '',
+      ),
+      CourtSuggestionReason.knockoutEarliestRound =>
+        l10n.courtOpsSuggestKnockoutRound(suggestion.match.round),
+    };
+    if (suggestion.readyCount == 2) {
+      return '$base · ${l10n.courtOpsSuggestAllReady}';
+    }
+    return base;
+  }
+
   Widget _buildCourtCard(
     AppColorsExtension colors,
     AppLocalizations l10n,
     _CourtMatches item,
   ) {
+    final presentIds = _presentParticipantIds();
+    final isNearEnd = item.live != null && isTennisMatchNearEnd(item.live!);
     final (badgeLabel, badgeBg, badgeFg) = switch (item.status) {
       CourtOpsStatus.free => (
         l10n.courtOpsFilterFree,
@@ -978,6 +1019,41 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
                 ),
               ),
               const SizedBox(width: 8),
+              if (isNearEnd) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.timer_outlined,
+                        size: 11,
+                        color: Color(0xFFB45309),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        l10n.tennisNearEndBadge,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFB45309),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -998,7 +1074,7 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
           const SizedBox(height: 12),
 
           // Vị trí chính (PRIMARY)
-          _buildPrimarySlot(colors, l10n, item, primary),
+          _buildPrimarySlot(colors, l10n, item, primary, presentIds),
           const SizedBox(height: 10),
 
           // Hàng 2 nút hành động
@@ -1049,7 +1125,7 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
           // Vị trí phụ bên dưới (PREPARED)
           if (showPreparedArea) ...[
             const SizedBox(height: 10),
-            _buildPreparedSlot(colors, l10n, item, prepared),
+            _buildPreparedSlot(colors, l10n, item, prepared, presentIds),
           ],
         ],
       ),
@@ -1075,6 +1151,7 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
     AppLocalizations l10n,
     _CourtMatches item,
     MatchModel? primary,
+    Set<String> presentIds,
   ) {
     return DragTarget<_CourtDragPayload>(
       onWillAcceptWithDetails: (details) {
@@ -1093,22 +1170,176 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
       builder: (context, candidateData, _) {
         final isHovered = candidateData.isNotEmpty;
         if (primary == null) {
+          final suggestion = suggestNextMatchForCourt(
+            courtId: item.court.id,
+            allMatches: widget.matches,
+            presentParticipantIds: presentIds,
+          );
           return _DashedBox(
             color: isHovered ? AppTheme.primary : colors.border,
             fillColor: isHovered
                 ? AppTheme.primary.withValues(alpha: 0.08)
                 : Colors.transparent,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
-              child: Center(
-                child: Text(
-                  l10n.courtOpsEmptySlot,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isHovered ? AppTheme.primary : colors.textMuted,
-                    fontWeight: FontWeight.w500,
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Text(
+                      l10n.courtOpsEmptySlot,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isHovered ? AppTheme.primary : colors.textMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-                ),
+                  if (suggestion != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: colors.bgDark,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.primary.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.auto_awesome_rounded,
+                                size: 13,
+                                color: AppTheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  _suggestionReasonText(l10n, suggestion),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.bgSurface,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  _matchCodeLabel(suggestion.match),
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          _SuggestionSideLine(
+                            name: _sideLabel(suggestion.match, 1),
+                            isPresent: _sidePresent(
+                              suggestion.match.team1Id,
+                              presentIds,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: colors.border,
+                                  ),
+                                ),
+                                Container(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    'VS',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppTheme.primary,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Divider(
+                                    height: 1,
+                                    thickness: 1,
+                                    color: colors.border,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _SuggestionSideLine(
+                            name: _sideLabel(suggestion.match, 2),
+                            isPresent: _sidePresent(
+                              suggestion.match.team2Id,
+                              presentIds,
+                            ),
+                          ),
+                          if (widget.canOperate) ...[
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 34,
+                              child: FilledButton.tonal(
+                                onPressed: _isLocked
+                                    ? null
+                                    : () => _placeMatch(
+                                        suggestion.match,
+                                        item.court,
+                                        'PRIMARY',
+                                      ),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                child: Text(l10n.courtOpsAssignSuggested),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           );
@@ -1123,6 +1354,8 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
           codeLabel: _matchCodeLabel(primary),
           side1: _sideLabel(primary, 1),
           side2: _sideLabel(primary, 2),
+          side1Present: _sidePresent(primary.team1Id, presentIds),
+          side2Present: _sidePresent(primary.team2Id, presentIds),
           isBusy: _busyMatchId == primary.id,
           isHighlighted: isHovered,
           onDoubleTap:
@@ -1173,6 +1406,7 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
     AppLocalizations l10n,
     _CourtMatches item,
     MatchModel? prepared,
+    Set<String> presentIds,
   ) {
     return DragTarget<_CourtDragPayload>(
       onWillAcceptWithDetails: (details) {
@@ -1218,6 +1452,8 @@ class _CourtOperationsBoardState extends ConsumerState<CourtOperationsBoard> {
           codeLabel: _matchCodeLabel(prepared),
           side1: _sideLabel(prepared, 1),
           side2: _sideLabel(prepared, 2),
+          side1Present: _sidePresent(prepared.team1Id, presentIds),
+          side2Present: _sidePresent(prepared.team2Id, presentIds),
           isBusy: _busyMatchId == prepared.id,
           isHighlighted: isHovered,
           backgroundColor: const Color(0xFFFFF2C7),
@@ -1521,6 +1757,8 @@ class _AssignedMatchCard extends StatelessWidget {
     required this.codeLabel,
     required this.side1,
     required this.side2,
+    this.side1Present,
+    this.side2Present,
     this.isBusy = false,
     this.isHighlighted = false,
     this.backgroundColor,
@@ -1534,6 +1772,8 @@ class _AssignedMatchCard extends StatelessWidget {
   final String codeLabel;
   final String side1;
   final String side2;
+  final bool? side1Present;
+  final bool? side2Present;
   final bool isBusy;
   final bool isHighlighted;
   final Color? backgroundColor;
@@ -1609,26 +1849,62 @@ class _AssignedMatchCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 6),
-                Text(
-                  side1,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                  ),
+                Row(
+                  children: [
+                    if (side1Present != null) ...[
+                      Icon(
+                        side1Present!
+                            ? Icons.check_circle_rounded
+                            : Icons.schedule_rounded,
+                        size: 13,
+                        color: side1Present!
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFD97706),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Expanded(
+                      child: Text(
+                        side1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 Divider(height: 10, thickness: 1, color: colors.border),
-                Text(
-                  side2,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                  ),
+                Row(
+                  children: [
+                    if (side2Present != null) ...[
+                      Icon(
+                        side2Present!
+                            ? Icons.check_circle_rounded
+                            : Icons.schedule_rounded,
+                        size: 13,
+                        color: side2Present!
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFD97706),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Expanded(
+                      child: Text(
+                        side2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1707,9 +1983,13 @@ class _CallMatchDialogState extends State<_CallMatchDialog> {
     }
 
     return AlertDialog(
-      title: Text('${l10n.courtOpsCallModalTitle} · ${widget.court.name}'),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      title: Text(
+        '${l10n.courtOpsCallModalTitle} · ${widget.court.name}',
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+      ),
       content: SizedBox(
-        width: 440,
+        width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1720,6 +2000,7 @@ class _CallMatchDialogState extends State<_CallMatchDialog> {
                 _query = v;
                 _page = 1;
               }),
+              style: TextStyle(fontSize: 14, color: colors.textPrimary),
               decoration: InputDecoration(
                 hintText: l10n.courtOpsCallModalSearchHint,
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
@@ -1745,61 +2026,152 @@ class _CallMatchDialogState extends State<_CallMatchDialog> {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: paged.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (_, index) {
                     final match = paged[index];
                     final selected = match.id == _selectedMatchId;
+                    final side1 = widget.sideLabel(match, 1);
+                    final side2 = widget.sideLabel(match, 2);
+                    final courtHint = (match.courtName ?? '').trim();
+                    final groupHint = (match.groupName ?? '').trim();
                     return InkWell(
                       onTap: _submitting
                           ? null
                           : () => setState(() => _selectedMatchId = match.id),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       child: Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: selected
                               ? AppTheme.primary.withValues(alpha: 0.08)
                               : colors.bgSurface,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: selected ? AppTheme.primary : colors.border,
                             width: selected ? 1.5 : 1,
                           ),
                         ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Row(
                               children: [
-                                Text(
-                                  widget.matchCodeLabel(match),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: colors.textSecondary,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.bgDark,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    widget.matchCodeLabel(match),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.textSecondary,
+                                    ),
                                   ),
                                 ),
-                                if ((match.courtName ?? match.court)
-                                    .isNotEmpty) ...[
-                                  const SizedBox(width: 8),
+                                if (groupHint.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
                                   Text(
-                                    match.courtName ?? match.court,
+                                    groupHint,
                                     style: TextStyle(
-                                      fontSize: 11,
-                                      color: colors.textMuted,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.primary,
                                     ),
                                   ),
                                 ],
+                                if (courtHint.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      courtHint,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: colors.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ] else
+                                  const Spacer(),
+                                if (selected)
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                    color: AppTheme.primary,
+                                  ),
                               ],
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 8),
                             Text(
-                              '${widget.sideLabel(match, 1)}  vs  ${widget.sideLabel(match, 2)}',
+                              side1,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 14.5,
+                                height: 1.25,
+                                fontWeight: FontWeight.w700,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: colors.border,
+                                    ),
+                                  ),
+                                  Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primary.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      'VS',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: colors.border,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              side2,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                height: 1.25,
+                                fontWeight: FontWeight.w700,
                                 color: colors.textPrimary,
                               ),
                             ),
@@ -1858,6 +2230,52 @@ class _CallMatchDialogState extends State<_CallMatchDialog> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Text(l10n.courtOpsCallModalConfirm),
+        ),
+      ],
+    );
+  }
+}
+
+class _SuggestionSideLine extends StatelessWidget {
+  const _SuggestionSideLine({
+    required this.name,
+    this.isPresent,
+  });
+
+  final String name;
+  final bool? isPresent;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (isPresent != null) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Icon(
+              isPresent! ? Icons.check_circle_rounded : Icons.schedule_rounded,
+              size: 13,
+              color: isPresent!
+                  ? const Color(0xFF16A34A)
+                  : const Color(0xFFD97706),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Text(
+            name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.25,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+            ),
+          ),
         ),
       ],
     );

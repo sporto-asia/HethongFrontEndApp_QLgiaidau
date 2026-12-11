@@ -6,6 +6,7 @@ import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
+import 'package:app_quanly_giaidau/features/match/utils/tennis_near_end.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/app_providers.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
@@ -124,6 +125,37 @@ class TennisScorePanel extends ConsumerWidget {
           )
         : null;
 
+    final nearEndBanner = isTennisPanelNearEnd(state)
+        ? Container(
+            key: const ValueKey('tennis-near-end-banner'),
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: colors.warning.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: colors.warning.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.timer_outlined, color: colors.warning, size: 15),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.tennisNearEndPanelHint,
+                    style: TextStyle(
+                      color: colors.warning,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : null;
+
     final deuceWidget = (isDeuce || inTiebreak)
         ? _buildCenterState(colors, isDeuce, inTiebreak, l10n)
         : null;
@@ -143,6 +175,7 @@ class TennisScorePanel extends ConsumerWidget {
         children: [
           ?tierToggle,
           ?tiebreakBanner,
+          ?nearEndBanner,
           Expanded(
             child: isLandscape
                 ? Row(

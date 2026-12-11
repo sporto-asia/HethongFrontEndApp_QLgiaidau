@@ -6,6 +6,7 @@ import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/widgets/app_responsive.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/core/di/core_di_providers.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/core/widgets/skeleton/list_skeletons.dart';
 import 'package:app_quanly_giaidau/providers/auth_provider.dart';
 import 'package:app_quanly_giaidau/providers/user_provider.dart';
@@ -52,42 +53,39 @@ class SeriesDetail {
     // put the fields at the top level.
     final series = root['series'];
     final json = series is Map<String, dynamic> ? series : root;
-    final legsList =
-        (root['legs'] ?? json['legs'] ?? json['tournaments'] ?? [])
-            as List<dynamic>?;
-    final rankingsList =
-        (root['rankings'] ?? json['rankings']) as List<dynamic>?;
+    final legsList = _mapList(
+      root['legs'] ?? json['legs'] ?? json['tournaments'],
+    );
+    final rankingsList = _mapList(root['rankings'] ?? json['rankings']);
+    final count = JsonParser.parseMap(json['_count']);
 
     return SeriesDetail(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      slug: json['slug'] ?? '',
-      description: json['description'],
-      status: json['status'] ?? 'UPCOMING',
-      startDate: json['startDate'] != null
-          ? DateTime.tryParse(json['startDate'])?.toLocal()
-          : null,
-      endDate: json['endDate'] != null
-          ? DateTime.tryParse(json['endDate'])?.toLocal()
-          : null,
-      bannerUrl: json['bannerUrl'],
+      id: JsonParser.parseString(json['id']) ?? '',
+      name: JsonParser.parseString(json['name']) ?? '',
+      slug: JsonParser.parseString(json['slug']) ?? '',
+      description: JsonParser.parseString(json['description']),
+      status: JsonParser.parseString(json['status']) ?? 'UPCOMING',
+      startDate: JsonParser.parseDateTime(json['startDate'])?.toLocal(),
+      endDate: JsonParser.parseDateTime(json['endDate'])?.toLocal(),
+      bannerUrl: JsonParser.parseString(json['bannerUrl']),
       organizerId: json['organizerId']?.toString(),
       legCount:
-          json['_count']?['legs'] ?? json['legCount'] ?? legsList?.length ?? 0,
+          JsonParser.parseInt(count?['legs']) ??
+          JsonParser.parseInt(json['legCount']) ??
+          legsList?.length ??
+          0,
       participantCount:
-          json['_count']?['participants'] ?? json['participantCount'] ?? 0,
-      legs:
-          legsList
-              ?.map((j) => SeriesLeg.fromJson(j as Map<String, dynamic>))
-              .toList() ??
-          [],
-      rankings:
-          rankingsList
-              ?.map((j) => SeriesRanking.fromJson(j as Map<String, dynamic>))
-              .toList() ??
-          [],
+          JsonParser.parseInt(count?['participants']) ??
+          JsonParser.parseInt(json['participantCount']) ??
+          0,
+      legs: legsList?.map(SeriesLeg.fromJson).toList() ?? [],
+      rankings: rankingsList?.map(SeriesRanking.fromJson).toList() ?? [],
     );
   }
+
+  /// Phần tử Map của một danh sách JSON; `null` khi giá trị không phải List.
+  static List<Map<String, dynamic>>? _mapList(Object? value) =>
+      value is List ? value.whereType<Map<String, dynamic>>().toList() : null;
 }
 
 class SeriesLeg {
@@ -108,15 +106,20 @@ class SeriesLeg {
   });
 
   factory SeriesLeg.fromJson(Map<String, dynamic> json) => SeriesLeg(
-    id: json['id'] ?? '',
-    name: json['name'] ?? json['title'] ?? '',
-    slug: json['slug'],
-    status: json['status'] ?? 'UPCOMING',
-    startDate: json['startDate'] != null
-        ? DateTime.tryParse(json['startDate'])?.toLocal()
-        : null,
+    id: JsonParser.parseString(json['id']) ?? '',
+    name:
+        JsonParser.parseString(json['name']) ??
+        JsonParser.parseString(json['title']) ??
+        '',
+    slug: JsonParser.parseString(json['slug']),
+    status: JsonParser.parseString(json['status']) ?? 'UPCOMING',
+    startDate: JsonParser.parseDateTime(json['startDate'])?.toLocal(),
     participantCount:
-        json['_count']?['participants'] ?? json['participantCount'] ?? 0,
+        JsonParser.parseInt(
+          JsonParser.parseMap(json['_count'])?['participants'],
+        ) ??
+        JsonParser.parseInt(json['participantCount']) ??
+        0,
   );
 }
 
@@ -142,15 +145,33 @@ class SeriesRanking {
   });
 
   factory SeriesRanking.fromJson(Map<String, dynamic> json) => SeriesRanking(
-    position: json['position'] ?? json['rank'] ?? 0,
+    position: _firstInt(json, const ['position', 'rank']) ?? 0,
     participantName:
-        json['fullName'] ?? json['name'] ?? json['participantName'] ?? '',
-    avatarUrl: json['avatarUrl'] ?? json['avatar'],
+        _firstString(json, const ['fullName', 'name', 'participantName']) ??
+        '',
+    avatarUrl: _firstString(json, const ['avatarUrl', 'avatar']),
     userId: json['userId']?.toString(),
-    points: json['points'] ?? json['totalPoints'] ?? 0,
-    totalWins: json['totalWins'] ?? json['wins'] ?? 0,
-    totalLosses: json['totalLosses'] ?? json['losses'] ?? 0,
+    points: _firstInt(json, const ['points', 'totalPoints']) ?? 0,
+    totalWins: _firstInt(json, const ['totalWins', 'wins']) ?? 0,
+    totalLosses: _firstInt(json, const ['totalLosses', 'losses']) ?? 0,
   );
+
+  /// Giá trị đọc được đầu tiên theo thứ tự khoá dự phòng.
+  static int? _firstInt(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = JsonParser.parseInt(json[key]);
+      if (value != null) return value;
+    }
+    return null;
+  }
+
+  static String? _firstString(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = JsonParser.parseString(json[key]);
+      if (value != null) return value;
+    }
+    return null;
+  }
 }
 
 // ─── Provider ───

@@ -468,7 +468,7 @@
   "locationNotUpdated": "Chưa cập nhật địa điểm",
   "teamsUnit": "đội",
   "tabAbout": "Giới thiệu",
-  "tabTeams": "Danh sách đội",
+  "tabTeams": "Vận động viên",
   "tabSchedule": "Sân & Trận Đấu",
   "tabBracket": "Bảng thi đấu",
   "publicBracketTabStandings": "Bảng",
@@ -7620,7 +7620,7 @@
   "groupStage_stt": "STT",
   "groupStage_participantHeader": "VĐV / Đội",
   "groupStage_wl": "T / B",
-  "groupStage_statusDone": "Đã xong",
+  "groupStage_statusDone": "Đã kết thúc",
   "groupStage_statusLive": "Đang đấu",
   "groupStage_statusUpcoming": "Sắp diễn ra",
   "groupStage_noCourt": "Chưa xếp sân",
@@ -8290,5 +8290,48 @@
   "courtOpsReturnToQueue": "Trả về hàng đợi",
   "courtOpsNoCourtsTitle": "Chưa có sân thi đấu",
   "courtOpsNoCourtsSubtitle": "Thiết lập sân để bắt đầu điều phối và gọi trận lên sân.",
-  "courtOpsConfigureCourts": "Cấu hình sân"
+  "courtOpsConfigureCourts": "Cấu hình sân",
+  "tournamentManagementTabCheckIn": "Điểm danh",
+  "tournamentManagementTabReferee": "Trọng tài",
+  "tournamentManagementTabCourtOps": "Vận hành sân",
+  "checkInRemainingAbsent": "Còn {count} VĐV chưa có mặt",
+  "@checkInRemainingAbsent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkInAllPresent": "Tất cả VĐV đã có mặt",
+  "checkInUpcomingByCourtTitle": "VĐV trận sắp tới theo sân",
+  "courtOpsSuggestSameGroup": "Đề xuất cùng bảng {group}",
+  "@courtOpsSuggestSameGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "courtOpsSuggestGroup": "Đề xuất · Bảng {group}",
+  "@courtOpsSuggestGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "courtOpsSuggestKnockoutRound": "Đề xuất · Vòng {round}",
+  "@courtOpsSuggestKnockoutRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "courtOpsSuggestAllReady": "Đủ VĐV",
+  "courtOpsAssignSuggested": "Đưa vào sân",
+  "tennisNearEndBadge": "Sắp kết thúc",
+  "tennisNearEndPanelHint": "Trận sắp kết thúc · Chuẩn bị gọi cặp tiếp theo",
+  "checkInReadyShort": "Đủ người",
+  "checkInManageAthletesToggle": "Quản lý VĐV & Ghép cặp"
 }

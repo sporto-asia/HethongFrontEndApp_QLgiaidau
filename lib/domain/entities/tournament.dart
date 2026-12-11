@@ -3,6 +3,7 @@ import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament_registration.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament_sponsor.dart';
 import 'package:app_quanly_giaidau/core/utils/date_parser.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/core/utils/status_helpers.dart';
 
 /// Maps a raw backend value to 'DIRECT' or 'PAYOS'; missing/unknown -> PAYOS.
@@ -283,7 +284,9 @@ class Tournament {
         parsedDivMax ??
         16;
     int roundCountVal =
-        _toInt(config['roundRobinLegs']) ?? json['roundCount'] ?? 1;
+        _toInt(config['roundRobinLegs']) ??
+        JsonParser.parseInt(json['roundCount']) ??
+        1;
 
     final mappedStatus = StatusHelper.normalizeTournamentStatus(
       json['status']?.toString(),
@@ -400,9 +403,14 @@ class Tournament {
       }
     }
 
+    final creator = JsonParser.parseMap(json['creator']);
+    final organizer = JsonParser.parseMap(json['organizer']);
+    final community = JsonParser.parseMap(json['community']);
+    final inviteCode = JsonParser.parseString(json['inviteCode']);
+
     return Tournament(
       id: id,
-      name: json['name'] ?? '',
+      name: JsonParser.parseString(json['name']) ?? '',
       sport: sportVal,
       format: formatVal,
       genderRestriction: json['genderRestriction']?.toString(),
@@ -412,19 +420,24 @@ class Tournament {
       status: mappedStatus,
       rawStatus: json['status']?.toString(),
       visibility: parsedVisibility == 'PRIVATE' ? 'PRIVATE' : 'PUBLIC',
-      adminToken: json['adminToken'] ?? json['inviteCode'] ?? '',
-      refereeToken: json['refereeToken'] ?? json['inviteCode'] ?? '',
-      viewerToken: json['viewerToken'] ?? json['inviteCode'] ?? '',
+      adminToken:
+          JsonParser.parseString(json['adminToken']) ?? inviteCode ?? '',
+      refereeToken:
+          JsonParser.parseString(json['refereeToken']) ?? inviteCode ?? '',
+      viewerToken:
+          JsonParser.parseString(json['viewerToken']) ?? inviteCode ?? '',
       creatorId:
-          json['creatorId'] ??
-          json['createdBy'] ??
-          json['creator']?['id'] ??
-          json['organizer']?['id'] ??
+          JsonParser.parseString(json['creatorId']) ??
+          JsonParser.parseString(json['createdBy']) ??
+          JsonParser.parseString(creator?['id']) ??
+          JsonParser.parseString(organizer?['id']) ??
           '',
       creatorFullName:
-          json['creator']?['fullName'] ?? json['organizer']?['fullName'],
+          JsonParser.parseString(creator?['fullName']) ??
+          JsonParser.parseString(organizer?['fullName']),
       creatorAvatarUrl:
-          json['creator']?['avatarUrl'] ?? json['organizer']?['avatarUrl'],
+          JsonParser.parseString(creator?['avatarUrl']) ??
+          JsonParser.parseString(organizer?['avatarUrl']),
       maxTeams: maxTeamsVal,
       // Projection cấp giải: cùng shape với projection cấp nội dung nên
       // nội dung chính tự dựng cho giải không có nội dung con dùng lại được.
@@ -433,15 +446,19 @@ class Tournament {
               Map<String, dynamic>.from(json['capacity'] as Map),
             )
           : null,
-      maxPlayersPerTeam: json['maxPlayersPerTeam'],
-      description: json['description'] ?? '',
+      maxPlayersPerTeam: JsonParser.parseInt(json['maxPlayersPerTeam']),
+      description: JsonParser.parseString(json['description']) ?? '',
       roundCount: roundCountVal,
       createdAt: DateParser.parseDate(json['createdAt'] ?? json['created_at']),
       updatedAt: DateParser.parseDate(json['updatedAt'] ?? json['updated_at']),
       entryFee: parsedEntryFee,
       feeCollectionMode: normalizeFeeCollectionMode(json['feeCollectionMode']),
-      logoUrl: json['logoUrl'] ?? json['logo_url'],
-      bannerUrl: json['bannerUrl'] ?? json['banner_url'],
+      logoUrl:
+          JsonParser.parseString(json['logoUrl']) ??
+          JsonParser.parseString(json['logo_url']),
+      bannerUrl:
+          JsonParser.parseString(json['bannerUrl']) ??
+          JsonParser.parseString(json['banner_url']),
       galleryImages:
           (json['galleryImages'] as List<dynamic>? ??
                   json['gallery_images'] as List<dynamic>?)
@@ -470,7 +487,9 @@ class Tournament {
           : null,
       scheduleSettings: scheduleSettings,
       tournamentConfig: Map<String, dynamic>.from(config),
-      prizeDescription: json['prizeDescription'] ?? json['prize_description'],
+      prizeDescription:
+          JsonParser.parseString(json['prizeDescription']) ??
+          JsonParser.parseString(json['prize_description']),
       contactInfo: parsedContactInfo,
       divisions: parsedDivisions,
       isRanked: json['isRanked'] == true || json['is_ranked'] == true,
@@ -479,18 +498,16 @@ class Tournament {
       hideFeaturedCardText: config['hideFeaturedCardText'] == true,
       inviteCode: json['inviteCode']?.toString(),
       communityId:
-          (json['communityId'] ??
-                  json['community_id'] ??
-                  json['community']?['id'])
+          (json['communityId'] ?? json['community_id'] ?? community?['id'])
               ?.toString(),
       communityName:
-          (json['community'] is Map
-                  ? json['community']['name']
+          (community != null
+                  ? community['name']
                   : json['communityName'] ?? json['community_name'])
               ?.toString(),
       communityLogoUrl:
-          (json['community'] is Map
-                  ? json['community']['logoUrl']
+          (community != null
+                  ? community['logoUrl']
                   : json['communityLogoUrl'] ?? json['community_logo_url'])
               ?.toString(),
       sportRules: json['sportRules'] is Map

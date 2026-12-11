@@ -1,3 +1,5 @@
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
+
 /// Model cho lời mời tham gia câu lạc bộ.
 class CommunityInviteModel {
   final String id;
@@ -24,32 +26,30 @@ class CommunityInviteModel {
 
   factory CommunityInviteModel.fromJson(Map<String, dynamic> json) {
     // Hỗ trợ cả cấu trúc lồng (community { name, logoUrl }) và phẳng
-    String communityName = json['communityName'] ?? '';
-    String? communityLogoUrl = json['communityLogoUrl'];
-    String? communityBannerUrl = json['communityBannerUrl'];
+    final community = JsonParser.parseMap(json['community']);
+    final inviter = JsonParser.parseMap(json['inviter']);
 
-    if (json['community'] is Map) {
-      final c = json['community'] as Map<String, dynamic>;
-      communityName = c['name'] ?? communityName;
-      communityLogoUrl = c['logoUrl'] ?? communityLogoUrl;
-      communityBannerUrl = c['bannerUrl'] ?? communityBannerUrl;
-    }
-
-    String inviterName = json['inviterName'] ?? '';
-    if (json['inviter'] is Map) {
-      inviterName = (json['inviter'] as Map)['fullName'] ?? inviterName;
-    }
+    final flatName = JsonParser.parseString(json['communityName']) ?? '';
+    final flatLogoUrl = JsonParser.parseString(json['communityLogoUrl']);
+    final flatBannerUrl = JsonParser.parseString(json['communityBannerUrl']);
+    final flatInviterName = JsonParser.parseString(json['inviterName']) ?? '';
 
     return CommunityInviteModel(
-      id: json['id'] ?? '',
-      communityId: json['communityId'] ?? json['community']?['id'] ?? '',
-      communityName: communityName,
-      communityLogoUrl: communityLogoUrl,
-      communityBannerUrl: communityBannerUrl,
-      inviterName: inviterName,
-      role: json['role'] ?? 'MEMBER',
-      status: json['status'] ?? 'PENDING',
-      createdAt: json['createdAt'] ?? '',
+      id: JsonParser.parseString(json['id']) ?? '',
+      communityId:
+          JsonParser.parseString(json['communityId']) ??
+          JsonParser.parseString(community?['id']) ??
+          '',
+      communityName: JsonParser.parseString(community?['name']) ?? flatName,
+      communityLogoUrl:
+          JsonParser.parseString(community?['logoUrl']) ?? flatLogoUrl,
+      communityBannerUrl:
+          JsonParser.parseString(community?['bannerUrl']) ?? flatBannerUrl,
+      inviterName:
+          JsonParser.parseString(inviter?['fullName']) ?? flatInviterName,
+      role: JsonParser.parseString(json['role']) ?? 'MEMBER',
+      status: JsonParser.parseString(json['status']) ?? 'PENDING',
+      createdAt: JsonParser.parseString(json['createdAt']) ?? '',
     );
   }
 

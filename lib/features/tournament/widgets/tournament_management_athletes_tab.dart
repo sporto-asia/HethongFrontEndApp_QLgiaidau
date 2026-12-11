@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/di/di.dart';
+import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/services/roster_template_service.dart';
+import 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart';
+import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/organizer_ops.dart';
 import 'package:app_quanly_giaidau/domain/entities/pairing.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
@@ -21,6 +24,7 @@ import 'package:app_quanly_giaidau/features/tournament/widgets/pairing_strategy_
 import 'package:app_quanly_giaidau/features/tournament/widgets/wildcard_sheet.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
+import 'package:app_quanly_giaidau/providers/step_summary_provider.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_bone_loading.dart';
 
 /// Tab VĐV của hub quản lý: chọn nội dung thi đấu bằng `DivisionStrip` dùng
@@ -406,68 +410,39 @@ class _DivisionBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = context.colors;
-    final count = participants.length;
     final pending = participants.where(_isPending).length;
-    final present = participants
-        .where((item) => presence[item.id] ?? item.isPresent)
-        .length;
     final waitingPartner = participants
         .where((item) => item.teamStatus.toUpperCase() == 'PENDING_PARTNER')
         .length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${l10n.athletesPresentCount} $present/$count',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 11.5),
-                ),
-              ),
-              if (pending > 0)
-                Tooltip(
-                  message: l10n.tournamentManagementPendingApplications,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.warning.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$pending',
-                      style: TextStyle(
-                        color: colors.warning,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+        _CheckInSummaryCard(
+          tournamentId: tournament.id,
+          divisionId: division.id,
+          participants: participants,
+          presence: presence,
+          pendingCount: pending,
+          readOnly: readOnly,
+          onPresenceChanged: onPresenceChanged,
         ),
         if (!readOnly)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-            child: _AthleteActionRow(
-              showPairing: division.isDoubles,
+            child: _CollapsibleAthleteActions(
               waitingPartner: waitingPartner,
-              onImportExcel: onImportExcel,
-              onOpenPairing: onOpenPairing,
-              onAutoPair: onAutoPair,
-              onOpenPairMove: onOpenPairMove,
-              onAddAthlete: () => onAddAthlete(participants),
-              onDownloadTemplate: onDownloadTemplate,
-              onOpenWildcard: onOpenWildcard,
-              onOpenMockParticipants: onOpenMockParticipants,
+              child: _AthleteActionRow(
+                showPairing: division.isDoubles,
+                waitingPartner: waitingPartner,
+                onImportExcel: onImportExcel,
+                onOpenPairing: onOpenPairing,
+                onAutoPair: onAutoPair,
+                onOpenPairMove: onOpenPairMove,
+                onAddAthlete: () => onAddAthlete(participants),
+                onDownloadTemplate: onDownloadTemplate,
+                onOpenWildcard: onOpenWildcard,
+                onOpenMockParticipants: onOpenMockParticipants,
+              ),
             ),
           ),
         TournamentManagementPeopleSection(
@@ -788,6 +763,490 @@ class _AutoPairDialogState extends State<_AutoPairDialog> {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _CheckInSummaryCard extends ConsumerStatefulWidget {
+  const _CheckInSummaryCard({
+    required this.tournamentId,
+    required this.divisionId,
+    required this.participants,
+    required this.presence,
+    required this.pendingCount,
+    required this.readOnly,
+    required this.onPresenceChanged,
+  });
+
+  final String tournamentId;
+  final String divisionId;
+  final List<OrganizerOpsParticipant> participants;
+  final Map<String, bool> presence;
+  final int pendingCount;
+  final bool readOnly;
+  final void Function(String participantId, bool present) onPresenceChanged;
+
+  @override
+  ConsumerState<_CheckInSummaryCard> createState() =>
+      _CheckInSummaryCardState();
+}
+
+class _CheckInSummaryCardState extends ConsumerState<_CheckInSummaryCard> {
+  String? _selectedCourt;
+  final Set<String> _busyIds = {};
+
+  Future<void> _toggleCheckIn(OrganizerOpsParticipant participant) async {
+    if (widget.readOnly || _busyIds.contains(participant.id)) return;
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final current = widget.presence[participant.id] ?? participant.isPresent;
+    final next = !current;
+    setState(() => _busyIds.add(participant.id));
+    widget.onPresenceChanged(participant.id, next);
+    try {
+      await ref
+          .read(tournamentManagementRepositoryProvider)
+          .setParticipantPresent(widget.tournamentId, participant.id, next);
+      if (!mounted) return;
+      ref.invalidate(organizerParticipantsProvider(widget.tournamentId));
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              next ? l10n.athletePresenceMarked : l10n.athletePresenceCleared,
+            ),
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      widget.onPresenceChanged(participant.id, current);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.athletePresenceFailed)));
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(participant.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
+    final count = widget.participants.length;
+    final present = widget.participants
+        .where((item) => widget.presence[item.id] ?? item.isPresent)
+        .length;
+    final absent = (count - present).clamp(0, count);
+    final progress = count > 0 ? present / count : 0.0;
+
+    final matchesAsync = ref.watch(
+      managedMatchesWithDivisionProvider((
+        tournamentId: widget.tournamentId,
+        divisionId: widget.divisionId,
+      )),
+    );
+    final matches = matchesAsync.value ?? const <MatchModel>[];
+    final upcomingByCourt = <String, MatchModel>{};
+    final upcomingMatches =
+        matches
+            .where(
+              (m) =>
+                  !m.isCompleted &&
+                  !m.isBye &&
+                  (normalizedCourtName(m) ?? '').isNotEmpty,
+            )
+            .toList()
+          ..sort(compareUpcomingRefereeMatches);
+    for (final m in upcomingMatches) {
+      final court = normalizedCourtName(m)!;
+      upcomingByCourt.putIfAbsent(court, () => m);
+    }
+    final courtNames = upcomingByCourt.keys.toList()
+      ..sort(compareNaturalCourtNames);
+    final activeCourt =
+        _selectedCourt != null && upcomingByCourt.containsKey(_selectedCourt)
+        ? _selectedCourt
+        : (courtNames.isNotEmpty ? courtNames.first : null);
+    final activeMatch = activeCourt != null
+        ? upcomingByCourt[activeCourt]
+        : null;
+
+    final byId = <String, OrganizerOpsParticipant>{
+      for (final p in widget.participants) p.id: p,
+    };
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.bgCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color:
+                      (absent > 0 ? colors.warning : colors.success).withValues(
+                        alpha: 0.14,
+                      ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  absent > 0
+                      ? l10n.checkInRemainingAbsent(absent)
+                      : l10n.checkInAllPresent,
+                  style: TextStyle(
+                    color: absent > 0 ? colors.warning : colors.success,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${l10n.athletesPresentCount} $present/$count',
+                style: TextStyle(
+                  color: colors.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (widget.pendingCount > 0) ...[
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: l10n.tournamentManagementPendingApplications,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.warning.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${widget.pendingCount}',
+                      style: TextStyle(
+                        color: colors.warning,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 5,
+              backgroundColor: colors.bgDark,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                absent == 0 && count > 0 ? colors.success : AppTheme.primary,
+              ),
+            ),
+          ),
+          if (courtNames.isNotEmpty && activeMatch != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              l10n.checkInUpcomingByCourtTitle,
+              style: TextStyle(
+                color: colors.textSecondary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 30,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: courtNames.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 6),
+                itemBuilder: (context, index) {
+                  final court = courtNames[index];
+                  final selected = court == activeCourt;
+                  return ChoiceChip(
+                    label: Text(court),
+                    selected: selected,
+                    visualDensity: VisualDensity.compact,
+                    labelStyle: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : colors.textPrimary,
+                    ),
+                    selectedColor: AppTheme.primary,
+                    onSelected: (_) => setState(() => _selectedCourt = court),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.bgDark,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: colors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.sports_tennis_rounded,
+                        size: 14,
+                        color: AppTheme.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '$activeCourt · ${(activeMatch.matchCode ?? '').isNotEmpty ? activeMatch.matchCode : '#${activeMatch.matchNumber}'}',
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: (activeMatch.isLive
+                                  ? colors.error
+                                  : AppTheme.primary)
+                              .withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          activeMatch.isLive
+                              ? l10n.refereeDeskFilterLive
+                              : l10n.refereeDeskFilterUpcoming,
+                          style: TextStyle(
+                            color: activeMatch.isLive
+                                ? colors.error
+                                : AppTheme.primary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _CourtSideCheckInRow(
+                    label: matchSideLabel(activeMatch, 1),
+                    participant: byId[activeMatch.team1Id],
+                    presence: widget.presence,
+                    busy: _busyIds.contains(activeMatch.team1Id),
+                    readOnly: widget.readOnly,
+                    onToggle: _toggleCheckIn,
+                  ),
+                  const SizedBox(height: 6),
+                  _CourtSideCheckInRow(
+                    label: matchSideLabel(activeMatch, 2),
+                    participant: byId[activeMatch.team2Id],
+                    presence: widget.presence,
+                    busy: _busyIds.contains(activeMatch.team2Id),
+                    readOnly: widget.readOnly,
+                    onToggle: _toggleCheckIn,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CourtSideCheckInRow extends StatelessWidget {
+  const _CourtSideCheckInRow({
+    required this.label,
+    required this.participant,
+    required this.presence,
+    required this.busy,
+    required this.readOnly,
+    required this.onToggle,
+  });
+
+  final String label;
+  final OrganizerOpsParticipant? participant;
+  final Map<String, bool> presence;
+  final bool busy;
+  final bool readOnly;
+  final Future<void> Function(OrganizerOpsParticipant) onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
+    final p = participant;
+    final isPresent = p != null && (presence[p.id] ?? p.isPresent);
+    return Row(
+      children: [
+        Icon(
+          isPresent ? Icons.check_circle_rounded : Icons.schedule_rounded,
+          size: 16,
+          color: isPresent ? colors.success : colors.warning,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label.isNotEmpty ? label : 'TBD',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        if (p != null)
+          TextButton.icon(
+            onPressed: (readOnly || busy) ? null : () => onToggle(p),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              backgroundColor:
+                  (isPresent ? colors.success : AppTheme.primary).withValues(
+                    alpha: 0.12,
+                  ),
+              foregroundColor: isPresent ? colors.success : AppTheme.primary,
+            ),
+            icon: busy
+                ? const SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    isPresent ? Icons.done_rounded : Icons.how_to_reg_rounded,
+                    size: 14,
+                  ),
+            label: Text(
+              isPresent
+                  ? l10n.checkInReadyShort
+                  : l10n.participantDetailCheckIn,
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CollapsibleAthleteActions extends StatefulWidget {
+  const _CollapsibleAthleteActions({
+    required this.waitingPartner,
+    required this.child,
+  });
+
+  final int waitingPartner;
+  final Widget child;
+
+  @override
+  State<_CollapsibleAthleteActions> createState() =>
+      _CollapsibleAthleteActionsState();
+}
+
+class _CollapsibleAthleteActionsState
+    extends State<_CollapsibleAthleteActions> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          key: const ValueKey('athletes-actions-toggle'),
+          onTap: () => setState(() => _expanded = !_expanded),
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: colors.bgCard,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colors.border),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.tune_rounded,
+                  size: 16,
+                  color: colors.textSecondary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.checkInManageAthletesToggle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (widget.waitingPartner > 0) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${widget.waitingPartner}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Icon(
+                  _expanded
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: colors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_expanded) ...[
+          const SizedBox(height: 6),
+          widget.child,
+        ],
       ],
     );
   }

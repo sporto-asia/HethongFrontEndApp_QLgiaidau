@@ -6,6 +6,7 @@ import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/core/services/dio_client.dart';
 import 'package:app_quanly_giaidau/core/services/match_socket_service.dart';
 import 'package:app_quanly_giaidau/core/utils/date_parser.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/data/models/match_event_model.dart';
 import 'package:app_quanly_giaidau/data/models/penalty_model.dart';
@@ -586,6 +587,13 @@ class ApiMatchRepository implements IMatchRepository {
               ?.toString()
         : rawStage?.toString();
 
+    final roundNumber =
+        JsonParser.parseInt(json['roundNumber']) ??
+        JsonParser.parseInt(json['round']) ??
+        1;
+    final matchOrder =
+        JsonParser.parseInt(json['matchOrder']) ??
+        JsonParser.parseInt(json['matchNumber']);
     final nextMatchId = (json['nextMatchId'] ?? '').toString();
     final loserNextMatchId = (json['loserNextMatchId'] ?? '').toString();
     final hasBracketChain =
@@ -602,7 +610,9 @@ class ApiMatchRepository implements IMatchRepository {
 
     String bracketName = 'winners';
     if (json['bracketBranch'] != null) {
-      bracketName = _mapBracketBranch(json['bracketBranch'] as String?);
+      bracketName = _mapBracketBranch(
+        JsonParser.parseString(json['bracketBranch']),
+      );
     } else if (hasBracketChain) {
       bracketName = 'winners';
     } else if (stageType != null &&
@@ -641,11 +651,11 @@ class ApiMatchRepository implements IMatchRepository {
           (json['tournament'] is Map
               ? (json['tournament'] as Map)['name']?.toString()
               : null),
-      round: json['roundNumber'] ?? json['round'] ?? 1,
+      round: roundNumber,
       leg: json['leg'] is num
           ? (json['leg'] as num).toInt()
           : int.tryParse(json['leg']?.toString() ?? ''),
-      matchNumber: json['matchOrder'] ?? json['matchNumber'] ?? 1,
+      matchNumber: matchOrder ?? 1,
       matchCode: json['matchCode']?.toString(),
 
       team1Id:
@@ -667,17 +677,20 @@ class ApiMatchRepository implements IMatchRepository {
       score1: score1,
       score2: score2,
       sets: parsedSets,
-      status: _mapMatchStatus(json['status'] as String?),
+      status: _mapMatchStatus(JsonParser.parseString(json['status'])),
       bracketPosition: BracketPosition(
         bracket: bracketName,
-        round: json['roundNumber'] ?? json['round'] ?? 1,
-        position: json['matchOrder'] ?? json['matchNumber'] ?? 0,
+        round: roundNumber,
+        position: matchOrder ?? 0,
       ),
-      nextMatchId: json['nextMatchId'] ?? '',
-      loserNextMatchId: json['loserNextMatchId'] ?? '',
-      winnerId: json['winnerId'] ?? '',
-      loserId: json['loserId'] ?? '',
-      isBye: json['isBye'] ?? json['is_bye'] ?? false,
+      nextMatchId: nextMatchId,
+      loserNextMatchId: loserNextMatchId,
+      winnerId: JsonParser.parseString(json['winnerId']) ?? '',
+      loserId: JsonParser.parseString(json['loserId']) ?? '',
+      isBye:
+          JsonParser.parseBool(json['isBye']) ??
+          JsonParser.parseBool(json['is_bye']) ??
+          false,
       court: _buildCourtDisplay(
         court: json['court']?.toString(),
         courtName: json['courtName']?.toString(),
@@ -705,7 +718,7 @@ class ApiMatchRepository implements IMatchRepository {
           DateTime.now(),
       isStaleLive: json['isStaleLive'] == true,
       lastActivityAt: DateParser.parseDateOptional(json['lastActivityAt']),
-      revision: json['revision'] as int?,
+      revision: JsonParser.parseInt(json['revision']),
       refereeId: json['refereeId']?.toString(),
       refereeName: json['refereeName']?.toString(),
       sportRules: _readSportRules(json),
@@ -726,7 +739,7 @@ class ApiMatchRepository implements IMatchRepository {
           (json['tournament'] is Map
               ? (json['tournament'] as Map)['sport']?.toString()
               : null),
-      setsToWin: json['setsToWin'] as int?,
+      setsToWin: JsonParser.parseInt(json['setsToWin']),
       team1Members: team1Members,
       team2Members: team2Members,
       team1MemberInfos: team1MemberInfos,

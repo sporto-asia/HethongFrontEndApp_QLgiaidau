@@ -24,7 +24,6 @@ import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_regist
 import 'package:app_quanly_giaidau/shared/widgets/report_sheet.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/public_bracket_view.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/sponsors_tab.dart';
-import 'package:app_quanly_giaidau/features/tournament/widgets/matches_tab.dart';
 import 'package:app_quanly_giaidau/domain/repositories/tournament_repository.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/division_accordion.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_tab_bar_delegate.dart';
@@ -716,17 +715,13 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
     tabHeaders.add(const Tab(height: 28, text: 'Giới thiệu'));
     tabIds.add('intro');
 
-    // 3. Tab [Đội tham gia]
-    tabHeaders.add(Tab(height: 28, text: l10n.tabTeams));
-    tabIds.add('teams');
-
-    // 4. Tab [Bảng đấu]
+    // 3. Tab [Bảng đấu]
     tabHeaders.add(const Tab(height: 28, text: 'Bảng đấu'));
     tabIds.add('bracket');
 
-    // 5. Lịch thi đấu.
-    tabHeaders.add(Tab(height: 28, text: l10n.tabSchedule));
-    tabIds.add('schedule');
+    // 4. Tab [Vận động viên]
+    tabHeaders.add(Tab(height: 28, text: l10n.tabTeams));
+    tabIds.add('teams');
 
     // 6. Tab [Tài trợ] (nếu có).
     if (hasSponsors) {
@@ -767,7 +762,38 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
       IntroTab(tournament: tournament, resolveImageUrl: _resolveImageUrl),
     );
 
-    // Đội tham gia
+    // Bảng đấu: sơ đồ bracket nằm ngay trong row nội dung (như tab VĐV), chỉ
+    // sơ đồ, cuộn dọc hoặc ngang không chéo.
+    PublicBracketLoader bracketFor(TournamentDivision? division) =>
+        PublicBracketLoader(
+          key: ValueKey('bracket-${division?.id ?? _selectedDivisionId}'),
+          tournamentId: widget.tournamentId,
+          divisionId: division?.id ?? _selectedDivisionId,
+          bracketType: division?.bracketType ?? tournament.bracketType,
+          // Only the organizers and invited referees of this tournament score
+          // from the bracket; a global ADMIN role alone must not grant it.
+          canScoreMatch:
+              canManage ||
+              scoringStaffTournamentIds(workspace).contains(tournament.id),
+          canEditSeeds: canManage,
+          canEditBracket: canManage,
+        );
+    tabViews.add(
+      SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 160),
+        child: tournament.divisions.length > 1
+            ? _buildDivisionsSelectorList(
+                tournament,
+                colors,
+                selectedContentBuilder: bracketFor,
+                fullBleedContent: true,
+              )
+            : bracketFor(tournament.divisions.firstOrNull),
+      ),
+    );
+
+    // Vận động viên
     tabViews.add(
       tournament.isClubLite
           ? SingleChildScrollView(
@@ -805,57 +831,6 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
                     isDoublesDivision:
                         tournament.divisions.firstOrNull?.isDoubles ?? false,
                   )),
-    );
-
-    // Bảng đấu: sơ đồ bracket nằm ngay trong row nội dung (như tab Đội), chỉ
-    // sơ đồ, cuộn dọc hoặc ngang không chéo.
-    PublicBracketLoader bracketFor(TournamentDivision? division) =>
-        PublicBracketLoader(
-          key: ValueKey('bracket-${division?.id ?? _selectedDivisionId}'),
-          tournamentId: widget.tournamentId,
-          divisionId: division?.id ?? _selectedDivisionId,
-          bracketType: division?.bracketType ?? tournament.bracketType,
-          // Only the organizers and invited referees of this tournament score
-          // from the bracket; a global ADMIN role alone must not grant it.
-          canScoreMatch:
-              canManage ||
-              scoringStaffTournamentIds(workspace).contains(tournament.id),
-          canEditSeeds: canManage,
-          canEditBracket: canManage,
-        );
-    tabViews.add(
-      SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 160),
-        child: tournament.divisions.length > 1
-            ? _buildDivisionsSelectorList(
-                tournament,
-                colors,
-                selectedContentBuilder: bracketFor,
-                fullBleedContent: true,
-              )
-            : bracketFor(tournament.divisions.firstOrNull),
-      ),
-    );
-
-    // Lịch thi đấu: một lưới chung cho mọi division, không lọc theo division.
-    tabViews.add(
-      MatchesTab(
-        key: const ValueKey('matches-tab'),
-        tournamentId: widget.tournamentId,
-        isLite: tournament.isLite,
-        scheduleSettings: tournament.scheduleSettings,
-        venueIds: tournament.venueIds,
-        tournamentVenueName: tournament.venueName,
-        tournamentLocationAddress: tournament.locationAddress,
-        divisionNameById: {
-          for (final division in tournament.divisions)
-            division.id: division.name,
-        },
-        divisionMetadataById: {
-          for (final division in tournament.divisions) division.id: division,
-        },
-      ),
     );
 
     // Tài trợ

@@ -15,9 +15,11 @@ class SharedPrefsLocalSessionRepository implements ILocalSessionRepository {
       final jsonString = prefs.getString(_key);
       if (jsonString == null) return [];
 
-      final List<dynamic> list = jsonDecode(jsonString);
-      return list
-          .map((e) => SavedTournament.fromJson(e as Map<String, dynamic>))
+      final decoded = jsonDecode(jsonString);
+      if (decoded is! List) return [];
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(SavedTournament.fromJson)
           .toList();
     } catch (e, stack) {
       _log.error('Lỗi khi get saved tournaments', e, stack);

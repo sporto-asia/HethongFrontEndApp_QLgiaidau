@@ -1,3 +1,5 @@
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
+
 /// Entity cho câu lạc bộ / cộng đồng
 class Community {
   final String id;
@@ -142,11 +144,9 @@ class Community {
     final ownerId = json['creatorId'] ?? json['ownerId'] ?? rawJson['ownerId'];
 
     // 5. Vai trò user hiện tại — từ member row (rawJson['role']) hoặc community object
-    String? myRole =
+    final Object? rawRole =
         rawJson['role'] ?? rawJson['myRole'] ?? json['myRole'] ?? json['role'];
-    if (myRole != null) {
-      myRole = myRole.toString().toUpperCase();
-    }
+    String? myRole = rawRole?.toString().toUpperCase();
 
     if (myRole == 'OWNER' ||
         myRole == 'OWNER_ROLE' ||
@@ -178,7 +178,9 @@ class Community {
     return Community(
       id: json['id']?.toString() ?? rawJson['id']?.toString() ?? '',
       name: json['name']?.toString() ?? rawJson['name']?.toString() ?? '',
-      description: json['description'] ?? rawJson['description'],
+      description:
+          JsonParser.parseString(json['description']) ??
+          JsonParser.parseString(rawJson['description']),
       logoUrl: firstNonBlank([
         json['logoUrl'],
         json['logo_url'],
@@ -203,20 +205,26 @@ class Community {
         rawJson['cover_url'],
       ]),
       locationAddress:
-          json['locationAddress'] ??
-          json['location_address'] ??
-          rawJson['locationAddress'],
+          JsonParser.parseString(json['locationAddress']) ??
+          JsonParser.parseString(json['location_address']) ??
+          JsonParser.parseString(rawJson['locationAddress']),
       provinceCode:
-          json['provinceCode'] ??
-          json['province_code'] ??
-          rawJson['provinceCode'],
-      districtCode: json['districtCode'] ?? rawJson['districtCode'],
-      wardCode: json['wardCode'] ?? rawJson['wardCode'],
+          JsonParser.parseString(json['provinceCode']) ??
+          JsonParser.parseString(json['province_code']) ??
+          JsonParser.parseString(rawJson['provinceCode']),
+      districtCode:
+          JsonParser.parseString(json['districtCode']) ??
+          JsonParser.parseString(rawJson['districtCode']),
+      wardCode:
+          JsonParser.parseString(json['wardCode']) ??
+          JsonParser.parseString(rawJson['wardCode']),
       ownerId: ownerId?.toString(),
       myRole: myRole,
       memberCount: memberCount,
       tournamentCount: tournamentCount,
-      maxMembers: json['maxMembers'] ?? rawJson['maxMembers'],
+      maxMembers:
+          JsonParser.parseInt(json['maxMembers']) ??
+          JsonParser.parseInt(rawJson['maxMembers']),
       sports: parsedSports,
       sportCategoryIds: parsedSportCategoryIds,
       status:
@@ -235,7 +243,9 @@ class Community {
           json['visibility']?.toString() ??
           rawJson['visibility']?.toString() ??
           'PUBLIC',
-      rules: json['rules'] ?? rawJson['rules'],
+      rules:
+          JsonParser.parseString(json['rules']) ??
+          JsonParser.parseString(rawJson['rules']),
       joinQuestions: joinQuestions,
       socialLinks: socialLinks,
       createdAt:

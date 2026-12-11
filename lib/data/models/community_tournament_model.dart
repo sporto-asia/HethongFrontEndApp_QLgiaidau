@@ -140,7 +140,7 @@ class CommunityTournamentModel {
 
     return CommunityTournamentModel(
       id: json['id']?.toString() ?? '',
-      name: json['name'] ?? '',
+      name: json['name']?.toString() ?? '',
       sport: sport,
       format: json['format']?.toString() ?? json['matchType']?.toString() ?? '',
       status: json['status']?.toString() ?? 'draft',

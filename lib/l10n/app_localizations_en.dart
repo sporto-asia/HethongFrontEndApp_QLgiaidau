@@ -1320,7 +1320,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabAbout => 'About';
 
   @override
-  String get tabTeams => 'Teams';
+  String get tabTeams => 'Athletes';
 
   @override
   String get tabSchedule => 'Schedule';
@@ -21108,4 +21108,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get courtOpsConfigureCourts => 'Configure courts';
+
+  @override
+  String get tournamentManagementTabCheckIn => 'Check-in';
+
+  @override
+  String get tournamentManagementTabReferee => 'Referee';
+
+  @override
+  String get tournamentManagementTabCourtOps => 'Courts';
+
+  @override
+  String checkInRemainingAbsent(int count) {
+    return '$count athletes not checked in';
+  }
+
+  @override
+  String get checkInAllPresent => 'All athletes checked in';
+
+  @override
+  String get checkInUpcomingByCourtTitle => 'Upcoming match athletes by court';
+
+  @override
+  String courtOpsSuggestSameGroup(String group) {
+    return 'Suggested · Group $group';
+  }
+
+  @override
+  String courtOpsSuggestGroup(String group) {
+    return 'Suggested · Group $group';
+  }
+
+  @override
+  String courtOpsSuggestKnockoutRound(int round) {
+    return 'Suggested · Round $round';
+  }
+
+  @override
+  String get courtOpsSuggestAllReady => 'All present';
+
+  @override
+  String get courtOpsAssignSuggested => 'Assign to court';
+
+  @override
+  String get tennisNearEndBadge => 'Near end';
+
+  @override
+  String get tennisNearEndPanelHint => 'Match near end · Prepare next players';
+
+  @override
+  String get checkInReadyShort => 'Ready';
+
+  @override
+  String get checkInManageAthletesToggle => 'Manage athletes & pairing';
 }

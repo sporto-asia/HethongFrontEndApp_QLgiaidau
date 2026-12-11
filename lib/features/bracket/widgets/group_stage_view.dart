@@ -2,12 +2,14 @@ import 'package:app_quanly_giaidau/core/config/app_constants.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
+import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/standing.dart';
 import 'package:app_quanly_giaidau/features/bracket/models/bracket_slot_drag.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/group_stage_config.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_match_sheet.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_stage_data.dart';
+import 'package:app_quanly_giaidau/features/tournament/utils/results_rounds.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_bone_loading.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -15,6 +17,8 @@ import 'package:app_quanly_giaidau/providers/standings_provider.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 enum _Mode { matrix, standings, rounds }
 
@@ -284,7 +288,13 @@ class _GroupStageViewState extends ConsumerState<GroupStageView> {
                 advancingCount: isGsknockout
                     ? (grouped[name]!.length / 2).ceil()
                     : 0,
-                mode: _modes[name] ?? _Mode.matrix,
+                mode:
+                    _modes[name] ??
+                    (editing ||
+                            (widget.editableConfig != null &&
+                                matchSnapshot.isEmpty)
+                        ? _Mode.matrix
+                        : _Mode.rounds),
                 leg: _legs[name] ?? 1,
                 onMode: (mode) => setState(() => _modes[name] = mode),
                 onLeg: (leg) => setState(() => _legs[name] = leg),
@@ -453,6 +463,11 @@ class _GroupCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 ModeChip(
+                  label: l10n.groupStage_modeRounds,
+                  selected: mode == _Mode.rounds,
+                  onTap: () => onMode(_Mode.rounds),
+                ),
+                ModeChip(
                   label: l10n.groupStage_modeMatrix,
                   selected: mode == _Mode.matrix,
                   onTap: () => onMode(_Mode.matrix),
@@ -461,11 +476,6 @@ class _GroupCard extends StatelessWidget {
                   label: l10n.groupStage_modeStandings,
                   selected: mode == _Mode.standings,
                   onTap: () => onMode(_Mode.standings),
-                ),
-                ModeChip(
-                  label: l10n.groupStage_modeRounds,
-                  selected: mode == _Mode.rounds,
-                  onTap: () => onMode(_Mode.rounds),
                 ),
               ],
             ),
@@ -1224,7 +1234,6 @@ class _LegMatchList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       child: Column(
@@ -1232,13 +1241,27 @@ class _LegMatchList extends StatelessWidget {
           for (final m in matches)
             RoundMatchCard(
               match: m,
-              onTap: () => showGroupMatchSheet(
-                context,
-                match: m,
-                tournamentId: tournamentId,
-                canScore: canScoreMatch,
-                title: l10n.groupStage_sheetTitle(title, leg),
-              ),
+              onTap: () {
+                final route = NavigationHelper.getLiveMatchRoute(
+                  tournamentId,
+                  m.id,
+                );
+                if (canScoreMatch && canEnterScore(m)) {
+                  final uri = Uri.parse(route);
+                  context.push(
+                    uri
+                        .replace(
+                          queryParameters: {
+                            ...uri.queryParameters,
+                            'viewer': 'false',
+                          },
+                        )
+                        .toString(),
+                  );
+                } else {
+                  context.push(route);
+                }
+              },
             ),
         ],
       ),
@@ -1254,8 +1277,14 @@ class RoundMatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
     final status = groupMatchStatus(context, match);
+    final court = (match.courtName ?? '').trim();
+    final time = match.scheduledTime;
+    final timeText = time == null
+        ? ''
+        : DateFormat('HH:mm · dd/MM').format(time.toLocal());
 
     Widget side(int s) {
       final scores = groupSideScores(match, s);
@@ -1264,7 +1293,7 @@ class RoundMatchCard extends StatelessWidget {
           match.winnerId.isNotEmpty &&
           match.winnerId == (s == 1 ? match.team1Id : match.team2Id);
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
             Expanded(
@@ -1275,25 +1304,28 @@ class RoundMatchCard extends StatelessWidget {
                   players: matchSidePlayers(match, s),
                   teamOnly: isFootballMatch(match),
                   won: won,
+                  fontSize: 15,
                 ),
               ),
             ),
-            if (scores.isNotEmpty)
+            if (scores.isNotEmpty) ...[
+              const SizedBox(width: 8),
               Text(
                 scores.join('  '),
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: won ? AppTheme.primary : colors.textPrimary,
                 ),
               ),
+            ],
           ],
         ),
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -1304,6 +1336,7 @@ class RoundMatchCard extends StatelessWidget {
             border: Border.all(color: colors.border),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
@@ -1319,25 +1352,95 @@ class RoundMatchCard extends StatelessWidget {
                   Text(
                     status.label,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: status.color,
                     ),
                   ),
                   const Spacer(),
-                  Flexible(
-                    child: Text(
-                      groupMatchPlace(context, match),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: colors.textMuted),
-                    ),
+                  Icon(
+                    Icons.play_circle_outline_rounded,
+                    size: 16,
+                    color: colors.textMuted,
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               side(1),
               side(2),
+              const SizedBox(height: 8),
+              Divider(
+                height: 1,
+                color: colors.border.withValues(alpha: 0.6),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (court.isEmpty && timeText.isEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 13,
+                          color: colors.textMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          l10n.groupStage_noCourt,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    if (court.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 13,
+                            color: colors.textMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            court,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (timeText.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 13,
+                            color: colors.textMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            timeText,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),

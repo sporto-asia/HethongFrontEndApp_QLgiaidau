@@ -2,6 +2,7 @@ import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'dart:ui';
 
 import 'package:app_quanly_giaidau/core/services/dio_client.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/data/models/token_model.dart';
 import 'package:app_quanly_giaidau/domain/repositories/token_repository.dart';
@@ -51,11 +52,11 @@ class ApiTokenRepository implements ITokenRepository {
 
       final response = await _dioClient.dio.get('/tournaments/join/$cleanCode');
       if (response.statusCode == 200) {
-        final data = response.data['data'];
-        if (data != null) {
+        final data = _responseData(response.data);
+        final tournamentId = JsonParser.parseString(data?['id']);
+        if (data != null && tournamentId != null) {
           // Giao diện API trả về thông tin giải đấu.
           // Để map tương thích với cấu trúc TokenModel cũ, ta xác định vai trò của code.
-          final String tournamentId = data['id'];
           String role = requestedRole;
           if (role == 'viewer') {
             if (code.toUpperCase().startsWith('ADM') ||
@@ -107,28 +108,36 @@ class ApiTokenRepository implements ITokenRepository {
     try {
       final response = await _dioClient.dio.get('/tournaments/$tournamentId');
       if (response.statusCode == 200) {
-        final data = response.data['data'];
+        final data = _responseData(response.data);
         if (data != null) {
+          final adminToken =
+              JsonParser.parseString(data['adminToken']) ?? 'ADM-$tournamentId';
+          final refereeToken =
+              JsonParser.parseString(data['refereeToken']) ??
+              'REF-$tournamentId';
+          final viewerToken =
+              JsonParser.parseString(data['viewerToken']) ??
+              'VWR-$tournamentId';
           return [
             TokenModel(
-              id: data['adminToken'] ?? 'ADM-$tournamentId',
-              code: data['adminToken'] ?? 'ADM-$tournamentId',
+              id: adminToken,
+              code: adminToken,
               role: 'admin',
               tournamentId: tournamentId,
               isActive: true,
               createdAt: DateTime.now(),
             ),
             TokenModel(
-              id: data['refereeToken'] ?? 'REF-$tournamentId',
-              code: data['refereeToken'] ?? 'REF-$tournamentId',
+              id: refereeToken,
+              code: refereeToken,
               role: 'referee',
               tournamentId: tournamentId,
               isActive: true,
               createdAt: DateTime.now(),
             ),
             TokenModel(
-              id: data['viewerToken'] ?? 'VWR-$tournamentId',
-              code: data['viewerToken'] ?? 'VWR-$tournamentId',
+              id: viewerToken,
+              code: viewerToken,
               role: 'viewer',
               tournamentId: tournamentId,
               isActive: true,
@@ -160,10 +169,14 @@ class ApiTokenRepository implements ITokenRepository {
       '/tournaments/$tournamentId/regenerate-invite',
     );
     if (response.statusCode == 200) {
-      final data = response.data['data'];
-      if (role == 'admin') return data['adminToken'] ?? newCode;
-      if (role == 'referee') return data['refereeToken'] ?? newCode;
-      return data['viewerToken'] ?? newCode;
+      final data = _responseData(response.data);
+      if (data == null) throw Exception(_l10n.tokenRegenerateApiFailed);
+      final key = switch (role) {
+        'admin' => 'adminToken',
+        'referee' => 'refereeToken',
+        _ => 'viewerToken',
+      };
+      return JsonParser.parseString(data[key]) ?? newCode;
     }
     throw Exception(_l10n.tokenRegenerateApiFailed);
   }
@@ -172,4 +185,8 @@ class ApiTokenRepository implements ITokenRepository {
   Future<void> deleteTokensByTournament(String tournamentId) async {
     _log.info('Backend mới không có token riêng — bỏ qua');
   }
+
+  /// `response.data['data']` dạng Map, hoặc `null` khi response lệch shape.
+  static Map<String, dynamic>? _responseData(Object? body) =>
+      JsonParser.parseMap(JsonParser.parseMap(body)?['data']);
 }

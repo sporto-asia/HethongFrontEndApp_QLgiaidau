@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 
 class Standing {
   final String id;
@@ -49,19 +50,19 @@ class Standing {
         (participant['teamName'] ?? json['teamName'])?.toString(),
       ),
       players: toParticipantPlayers(participant),
-      group: json['group'] ?? '',
-      played: json['played'] ?? 0,
-      won: json['won'] ?? 0,
-      lost: json['lost'] ?? 0,
-      drawn: json['drawn'] ?? 0,
-      pointsFor: json['pointsFor'] ?? 0,
-      pointsAgainst: json['pointsAgainst'] ?? 0,
-      pointDifference: json['pointDifference'] ?? 0,
-      totalPoints: json['totalPoints'] ?? 0,
-      rank: (json['rank'] as num?)?.toInt(),
-      buchholz: (json['buchholz'] as num?)?.toDouble() ?? 0,
-      buchholzCut1: (json['buchholzCut1'] as num?)?.toDouble() ?? 0,
-      sonnebornBerger: (json['sonnebornBerger'] as num?)?.toDouble() ?? 0,
+      group: JsonParser.parseString(json['group']) ?? '',
+      played: JsonParser.parseInt(json['played']) ?? 0,
+      won: JsonParser.parseInt(json['won']) ?? 0,
+      lost: JsonParser.parseInt(json['lost']) ?? 0,
+      drawn: JsonParser.parseInt(json['drawn']) ?? 0,
+      pointsFor: JsonParser.parseInt(json['pointsFor']) ?? 0,
+      pointsAgainst: JsonParser.parseInt(json['pointsAgainst']) ?? 0,
+      pointDifference: JsonParser.parseInt(json['pointDifference']) ?? 0,
+      totalPoints: JsonParser.parseInt(json['totalPoints']) ?? 0,
+      rank: JsonParser.parseInt(json['rank']),
+      buchholz: JsonParser.parseDouble(json['buchholz']) ?? 0,
+      buchholzCut1: JsonParser.parseDouble(json['buchholzCut1']) ?? 0,
+      sonnebornBerger: JsonParser.parseDouble(json['sonnebornBerger']) ?? 0,
     );
   }
 

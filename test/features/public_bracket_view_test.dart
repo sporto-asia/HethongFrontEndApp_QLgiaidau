@@ -307,10 +307,10 @@ void main() {
       expect(find.text('Bảng'), findsOneWidget);
       expect(find.text('Playoff'), findsOneWidget);
       expect(find.byType(GroupStageView), findsOneWidget);
-      expect(find.text('Đội bảng A1'), findsOneWidget);
 
       await tester.tap(find.text('Bảng xếp hạng'));
       await tester.pumpAndSettle();
+      expect(find.text('Đội bảng A1'), findsOneWidget);
       Color? rankColor(String rank) =>
           tester.widget<Text>(find.text(rank).first).style?.color;
       expect(rankColor('1'), rankColor('2'));

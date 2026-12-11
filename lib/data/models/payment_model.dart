@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 
 class PaymentModel {
   final String id;
@@ -68,18 +69,15 @@ class PaymentModel {
       transactionReference:
           (pMap['transactionReference'] ?? json['transactionReference'])
               ?.toString(),
-      createdAt: pMap['createdAt'] != null
-          ? DateTime.parse(pMap['createdAt'])
-          : (json['createdAt'] != null
-                ? DateTime.parse(json['createdAt'])
-                : DateTime.now()),
-      completedAt: pMap['paidAt'] != null
-          ? DateTime.parse(pMap['paidAt'])
-          : (pMap['completedAt'] != null
-                ? DateTime.parse(pMap['completedAt'])
-                : (json['completedAt'] != null
-                      ? DateTime.parse(json['completedAt'])
-                      : null)),
+      // Giữ như cũ: không đổi sang giờ máy (không `.toLocal()`).
+      createdAt:
+          JsonParser.parseDateTime(pMap['createdAt']) ??
+          JsonParser.parseDateTime(json['createdAt']) ??
+          DateTime.now(),
+      completedAt:
+          JsonParser.parseDateTime(pMap['paidAt']) ??
+          JsonParser.parseDateTime(pMap['completedAt']) ??
+          JsonParser.parseDateTime(json['completedAt']),
       tournamentName: json['tournament'] is Map
           ? (json['tournament'] as Map)['name']?.toString()
           : (pMap['tournament'] is Map

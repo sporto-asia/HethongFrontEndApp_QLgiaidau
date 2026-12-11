@@ -13,6 +13,7 @@ import 'package:app_quanly_giaidau/domain/services/manage_role_access.dart';
 import 'package:app_quanly_giaidau/features/bracket/screens/bracket_view_screen.dart';
 import 'package:app_quanly_giaidau/features/organizer_ops/screens/organizer_ops_screen.dart';
 import 'package:app_quanly_giaidau/features/teams/screens/team_list_screen.dart';
+import 'package:app_quanly_giaidau/features/tournament/screens/referee_desk_screen.dart';
 import 'package:app_quanly_giaidau/features/tournament/screens/tournament_management_camera_section.dart';
 import 'package:app_quanly_giaidau/features/tournament/screens/tournament_management_divisions_section.dart';
 import 'package:app_quanly_giaidau/features/tournament/screens/tournament_management_section_screen.dart';
@@ -528,9 +529,10 @@ class _TournamentManagementHubScreenState
   String _tabLabel(AppLocalizations l10n, ManageHubTab tab) => switch (tab) {
     ManageHubTab.overview => l10n.tournamentManagementOverview,
     ManageHubTab.divisions => l10n.tournamentManagementTabDivisions,
-    ManageHubTab.athletes => l10n.tournamentManagementTabAthletes,
+    ManageHubTab.athletes => l10n.tournamentManagementTabCheckIn,
+    ManageHubTab.referee => l10n.tournamentManagementTabReferee,
     ManageHubTab.bracket => l10n.tournamentManagementTabBracket,
-    ManageHubTab.schedule => l10n.tournamentManagementSchedule,
+    ManageHubTab.schedule => l10n.tournamentManagementTabCourtOps,
     ManageHubTab.results => l10n.tournamentManagementTabResults,
     ManageHubTab.camera => l10n.opsCamera,
     ManageHubTab.settings => l10n.tournamentManagementTabSettings,
@@ -606,6 +608,15 @@ class _TournamentManagementHubScreenState
           if (id != null) _selectDivision(id);
         },
         overlapHandles: overlapHandles,
+      ),
+      ManageHubTab.referee => RefereeDeskScreen(
+        tournamentId: tournament.id,
+        isEmbedded: true,
+        overlapHandles: overlapHandles,
+        selectedDivisionId: _divisionId,
+        onDivisionChanged: (id) {
+          if (id != null) _selectDivision(id);
+        },
       ),
       ManageHubTab.results => _buildResultsTab(tournament, overlapHandles),
       ManageHubTab.camera => _buildCameraTab(tournament, overlapHandles),

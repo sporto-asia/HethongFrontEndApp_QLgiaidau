@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
+import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/standing.dart';
 import 'package:app_quanly_giaidau/domain/entities/team.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const _an = 'Nguyễn Văn An';
 const _binh = 'Trần Thị Bình';
@@ -115,6 +117,9 @@ void main() {
       'one line per set, no hint text or scrollbar', (tester) async {
     await _pump(tester, [_match(id: 'm1', winnerId: 't1')]);
 
+    await tester.tap(find.text('Bảng chéo'));
+    await tester.pumpAndSettle();
+
     expect(find.text('Bảng A'), findsOneWidget);
     expect(find.text('2 Đội'), findsOneWidget);
     expect(find.text('STT'), findsOneWidget);
@@ -137,6 +142,9 @@ void main() {
     (tester) async {
       await _pump(tester, [_match(id: 'm1', winnerId: 't1')]);
 
+      await tester.tap(find.text('Bảng chéo'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('11-8'));
       await tester.pumpAndSettle();
 
@@ -146,7 +154,7 @@ void main() {
       expect(find.text('THẮNG'), findsOneWidget);
       expect(find.text('THUA'), findsOneWidget);
       expect(find.text('Xem trận'), findsOneWidget);
-      expect(find.text('Đã xong'), findsOneWidget);
+      expect(find.text('Đã kết thúc'), findsOneWidget);
     },
   );
 
@@ -154,6 +162,9 @@ void main() {
     'TC-GSV-12 unplayed cell shows a dash and still opens the sheet',
     (tester) async {
       await _pump(tester, [_match(id: 'm1', done: false)]);
+
+      await tester.tap(find.text('Bảng chéo'));
+      await tester.pumpAndSettle();
 
       expect(find.text('-'), findsNWidgets(2));
       await tester.tap(find.text('-').first);
@@ -165,24 +176,99 @@ void main() {
     },
   );
 
-  testWidgets('TC-GSV-13 modes: standings columns and by-round list', (
+  testWidgets('TC-GSV-13 modes: defaults to rounds, switches standings & matrix', (
     tester,
   ) async {
     await _pump(tester, [_match(id: 'm1', winnerId: 't1')]);
+
+    // Defaults to Theo lượt
+    expect(find.textContaining('Vòng'), findsNothing);
+    expect(find.text('Đã kết thúc'), findsOneWidget);
 
     await tester.tap(find.text('Bảng xếp hạng'));
     await tester.pumpAndSettle();
     expect(find.text('Điểm'), findsOneWidget);
     expect(find.text('Hiệu số'), findsOneWidget);
 
-    await tester.tap(find.text('Theo lượt'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Vòng'), findsNothing);
-    expect(find.text('Đã xong'), findsOneWidget);
-
     await tester.tap(find.text('Bảng chéo'));
     await tester.pumpAndSettle();
     expect(find.text('STT'), findsOneWidget);
+  });
+
+  testWidgets('TC-GSV-14 tapping a RoundMatchCard navigates to live stream', (
+    tester,
+  ) async {
+    String? pushedRoute;
+    final match = MatchModel.fromJson({
+      'tournamentId': 't-1',
+      'round': 1,
+      'matchNumber': 1,
+      'status': 'COMPLETED',
+      'team1Id': 't1',
+      'team2Id': 't2',
+      'team1Name': '',
+      'team2Name': '',
+      'participant1': _participant([_an, _binh]),
+      'participant2': _participant([_cuong, _dung]),
+      'groupName': 'A',
+      'winnerId': 't1',
+      'courtName': 'Sân 2',
+      'scheduledTime': '2026-11-04T07:30:00.000Z',
+      'sets': [
+        {'score1': 11, 'score2': 8},
+      ],
+    }, 'm1');
+    final liveRoute = NavigationHelper.getLiveMatchRoute('t-1', 'm1');
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => Scaffold(
+            body: SingleChildScrollView(
+              child: GroupStageView(matches: [match], tournamentId: 't-1'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/live/:matchId',
+          builder: (_, state) {
+            pushedRoute = state.uri.toString();
+            return const Scaffold(body: Text('Live Stream Page'));
+          },
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          standingsWithDivisionProvider((
+            tournamentId: 't-1',
+            divisionId: null,
+          )).overrideWith((ref) => Stream.value(_standings)),
+          matchesWithDivisionProvider((
+            tournamentId: 't-1',
+            divisionId: null,
+          )).overrideWith((ref) => Stream.value([match])),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('vi'),
+          theme: AppTheme.lightTheme,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã kết thúc'), findsOneWidget);
+    expect(find.text('Sân 2'), findsOneWidget);
+
+    await tester.tap(find.byType(RoundMatchCard));
+    await tester.pumpAndSettle();
+
+    expect(pushedRoute, liveRoute);
+    expect(find.text('Live Stream Page'), findsOneWidget);
   });
 
   group('drag a team to another group (TC-GROUP-DND)', () {

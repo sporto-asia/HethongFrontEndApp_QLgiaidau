@@ -559,6 +559,9 @@ class ParticipantSideLines extends StatelessWidget {
   /// Short initials-style names for narrow cells; false shows full names.
   final bool abbreviate;
 
+  /// Font size for participant names.
+  final double fontSize;
+
   const ParticipantSideLines({
     super.key,
     required this.teamName,
@@ -568,6 +571,7 @@ class ParticipantSideLines extends StatelessWidget {
     this.won = false,
     this.waitingFor,
     this.abbreviate = true,
+    this.fontSize = 12.5,
   });
 
   @override
@@ -579,7 +583,7 @@ class ParticipantSideLines extends StatelessWidget {
       teamOnly: teamOnly,
     );
     final style = TextStyle(
-      fontSize: 12.5,
+      fontSize: fontSize,
       color: colors.textPrimary,
       fontWeight: won ? FontWeight.w800 : FontWeight.w500,
     );

@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/core/utils/date_parser.dart';
+import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/domain/entities/match_event.dart';
 import 'package:app_quanly_giaidau/domain/entities/penalty.dart';
@@ -11,7 +12,10 @@ class SetScore {
   const SetScore({required this.score1, required this.score2});
 
   factory SetScore.fromJson(Map<String, dynamic> json) {
-    return SetScore(score1: json['score1'] ?? 0, score2: json['score2'] ?? 0);
+    return SetScore(
+      score1: JsonParser.parseInt(json['score1']) ?? 0,
+      score2: JsonParser.parseInt(json['score2']) ?? 0,
+    );
   }
 
   Map<String, dynamic> toJson() {
@@ -48,8 +52,14 @@ class BracketPosition {
     };
     return BracketPosition(
       bracket: bracket,
-      round: json['round'] ?? json['roundNumber'] ?? 1,
-      position: json['position'] ?? json['matchOrder'] ?? 0,
+      round:
+          JsonParser.parseInt(json['round']) ??
+          JsonParser.parseInt(json['roundNumber']) ??
+          1,
+      position:
+          JsonParser.parseInt(json['position']) ??
+          JsonParser.parseInt(json['matchOrder']) ??
+          0,
     );
   }
 
@@ -606,6 +616,8 @@ class MatchModel {
             (json['isStandaloneMatch'] == true ||
                 json['is_standalone_match'] == true ||
                 json['standaloneMatchId'] != null));
+    final bracketPositionJson = JsonParser.parseMap(json['bracketPosition']);
+    final tournamentJson = JsonParser.parseMap(json['tournament']);
 
     return MatchModel(
       id: id,
@@ -655,13 +667,12 @@ class MatchModel {
         json['score2'] ?? json['p2SetsWon'] ?? json['p2_sets_won'],
       ),
       sets: parsedSets,
-      winnerId: json['winnerId'] ?? '',
-      loserId: json['loserId'] ?? '',
-      status: (json['status'] as String?)?.toLowerCase() ?? 'scheduled',
-      bracketPosition: json['bracketPosition'] != null
-          ? BracketPosition.fromJson(
-              json['bracketPosition'] as Map<String, dynamic>,
-            )
+      winnerId: JsonParser.parseString(json['winnerId']) ?? '',
+      loserId: JsonParser.parseString(json['loserId']) ?? '',
+      status:
+          JsonParser.parseString(json['status'])?.toLowerCase() ?? 'scheduled',
+      bracketPosition: bracketPositionJson != null
+          ? BracketPosition.fromJson(bracketPositionJson)
           : BracketPosition(
               bracket: switch ((json['bracketBranch'] ??
                       json['bracket_branch'] ??
@@ -681,8 +692,8 @@ class MatchModel {
               ),
               position: parseInt(json['matchOrder'] ?? json['position']),
             ),
-      nextMatchId: json['nextMatchId'] ?? '',
-      loserNextMatchId: json['loserNextMatchId'] ?? '',
+      nextMatchId: JsonParser.parseString(json['nextMatchId']) ?? '',
+      loserNextMatchId: JsonParser.parseString(json['loserNextMatchId']) ?? '',
       // A match-level courtName override wins over any generic court value;
       // otherwise show the tournament venue when no specific court is assigned.
       courtId: matchCourtId?.isNotEmpty == true ? matchCourtId : null,
@@ -694,8 +705,8 @@ class MatchModel {
           json['courtAddress']?.toString() ??
           json['court_address']?.toString() ??
           '',
-      maxScore: json['maxScore'] as int?,
-      winByTwo: json['winByTwo'] as bool? ?? true,
+      maxScore: JsonParser.parseInt(json['maxScore']),
+      winByTwo: JsonParser.parseBool(json['winByTwo']) ?? true,
       events:
           (json['events'] as List<dynamic>?)
               ?.map((e) => MatchEvent.fromJson(e as Map<String, dynamic>))
@@ -706,28 +717,30 @@ class MatchModel {
       ),
       startedAt: DateParser.parseDateOptional(json['startedAt']),
       completedAt: DateParser.parseDateOptional(json['completedAt']),
-      timeLimitMinutes: json['timeLimitMinutes'] as int?,
+      timeLimitMinutes: JsonParser.parseInt(json['timeLimitMinutes']),
       durationMinutes: durationMinutesFromJson(json),
       updatedAt: DateParser.parseDate(json['updatedAt']),
       isStaleLive: json['isStaleLive'] == true,
       lastActivityAt: DateParser.parseDateOptional(json['lastActivityAt']),
-      refereeName: json['refereeName'],
+      refereeName: JsonParser.parseString(json['refereeName']),
       playedDate: _clipText(json['playedDate'], 10),
       playedTime: _clipText(json['playedTime'], 5),
-      revision: json['revision'] as int?,
+      revision: JsonParser.parseInt(json['revision']),
       refereeId: json['refereeId']?.toString(),
       penalties: rawPenalties
           .whereType<Map>()
           .map((p) => Penalty.fromJson(Map<String, dynamic>.from(p)))
           .toList(),
-      tournamentName: json['tournamentName'] ?? json['tournament']?['name'],
+      tournamentName:
+          JsonParser.parseString(json['tournamentName']) ??
+          JsonParser.parseString(tournamentJson?['name']),
       sportKey:
-          json['sport']?.toString() ?? json['tournament']?['sport']?.toString(),
+          json['sport']?.toString() ?? tournamentJson?['sport']?.toString(),
       // Sport-specific: từ tournament sportRules hoặc matchConfig
       sportRules: parsedSportRules,
       tournamentConfig: parsedTournamentConfig,
       scoreDetails: scoreDetails,
-      setsToWin: json['setsToWin'] as int?,
+      setsToWin: JsonParser.parseInt(json['setsToWin']),
       team1Members: team1MemberInfos.map((m) => m.fullName).toList(),
       team2Members: team2MemberInfos.map((m) => m.fullName).toList(),
       team1MemberInfos: team1MemberInfos,
@@ -788,7 +801,10 @@ class MatchModel {
               : null) ??
           scoreDetails?['division_id']?.toString() ??
           scoreDetails?['divisionId']?.toString(),
-      isBye: json['isBye'] ?? json['is_bye'] ?? false,
+      isBye:
+          JsonParser.parseBool(json['isBye']) ??
+          JsonParser.parseBool(json['is_bye']) ??
+          false,
       scoreboardVisible: json['scoreboardVisible'] != false,
       h2hOverlayVisible: json['h2hOverlayVisible'] == true,
       bracketOverlayVisible: json['bracketOverlayVisible'] == true,
