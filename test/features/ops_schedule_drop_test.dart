@@ -69,6 +69,7 @@ class _MatchRepository implements IMatchRepository {
     String? refereeId,
     DateTime? scheduledAt,
     int? durationMinutes,
+    Map<String, dynamic>? matchConfig,
     Set<MatchScheduleField> clear = const {},
   }) async {
     calls.add((

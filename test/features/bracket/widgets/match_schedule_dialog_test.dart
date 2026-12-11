@@ -41,6 +41,7 @@ class _FakeMatchRepo extends Fake implements IMatchRepository {
     String? refereeId,
     DateTime? scheduledAt,
     int? durationMinutes,
+    Map<String, dynamic>? matchConfig,
     Set<MatchScheduleField> clear = const {},
   }) async {
     calls.add(_Call(courtId: courtId, clear: clear, scheduledAt: scheduledAt));
