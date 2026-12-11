@@ -105,7 +105,8 @@ void main() {
 
       _expectCourtPanel(tester);
       expect(_panelState(tester).tennisDoubles, isTrue, reason: 'trận đôi');
-      expect(find.text('Bấm VĐV để chọn người giao.'), findsOneWidget);
+      // The court no longer shows a "tap a player" hint.
+      expect(find.text('Bấm VĐV để chọn người giao.'), findsNothing);
 
       // Team 1 chooses its first player as the server by tapping the cell.
       await _tapPlayer(tester, seeded.team1PlayerSuffix);
@@ -355,19 +356,19 @@ Future<void> _closeSet(
   );
 }
 
-/// Checks the two big scores (team 1, team 2) and the "Game a-b · sets" line
-/// the court shows.
+/// Checks the two big scores (team 1, team 2) and the sets drawn small on
+/// the court, summed up as "Game <games of the set in play> · <sets won>".
 void _expectBoard(WidgetTester tester, String a, String b, String setText) {
   final view = tester.widget<RacketCourtView>(find.byType(RacketCourtView));
   expect((view.scoreText1, view.scoreText2), (a, b));
-  expect(view.setText, setText);
-  expect(
-    find.descendant(
-      of: find.byType(RacketCourtView),
-      matching: find.text(setText),
-    ),
-    findsOneWidget,
-  );
+  final current = view.sets.where((s) => s.current);
+  final done = view.sets.where((s) => !s.current);
+  final games = current.isEmpty
+      ? '0-0'
+      : '${current.first.team1}-${current.first.team2}';
+  final won1 = done.where((s) => s.team1 > s.team2).length;
+  final won2 = done.where((s) => s.team2 > s.team1).length;
+  expect('Game $games · $won1-$won2', setText);
 }
 
 /// No snackbar, no stray dialog, no panel error, no framework exception.
