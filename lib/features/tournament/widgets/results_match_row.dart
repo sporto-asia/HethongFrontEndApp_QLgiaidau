@@ -11,7 +11,12 @@ import 'package:intl/intl.dart';
 
 /// Mockup `.row` grid: a 44px code column, the two sides, a 56px points column.
 const double _codeWidth = 44;
-const double _pointsWidth = 56;
+
+/// Code column when the labels are running numbers (1, 2, …), not `#V1602`.
+const double _numberWidth = 24;
+const double _pointsWidth = 48;
+
+double _codeColumn(bool numbered) => numbered ? _numberWidth : _codeWidth;
 const double _presenceWidth = 54;
 const double _gap = 6;
 
@@ -21,9 +26,16 @@ const double _toneWidth = 3;
 
 /// `# · Cặp đấu · (Đủ người) · Kết quả` strip under a box head, aligned with the row grid.
 class ResultsColumnHeader extends StatelessWidget {
-  const ResultsColumnHeader({super.key, this.showPresence = false});
+  const ResultsColumnHeader({
+    super.key,
+    this.showPresence = false,
+    this.numbered = false,
+  });
 
   final bool showPresence;
+
+  /// Rows are labelled 1, 2, …: the `#` column is narrower.
+  final bool numbered;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +51,7 @@ class ResultsColumnHeader extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: _codeWidth + _gap,
+            width: _codeColumn(numbered) + _gap,
             child: Text('#', style: style),
           ),
           Expanded(child: Text(l10n.resultsBoard_colPair, style: style)),
@@ -156,8 +168,8 @@ class PresenceMark extends StatelessWidget {
   }
 }
 
-/// One match of the board, laid out like the Lavish mockup: code (red dot when
-/// live), the two sides with a "vs" line between them and their points on the
+/// One match of the board, laid out like the Lavish mockup: code (the red left
+/// border marks a live row), the two sides with a "vs" line between them and their points on the
 /// same line, then a meta line. No icons: like the Web, the row itself is the
 /// button. [onScore] (organisers, matches that take a score) makes the whole row
 /// open the score popup and shows a round "+" button between the two sides;
@@ -174,9 +186,14 @@ class ResultsMatchRow extends StatelessWidget {
     this.onTap,
     this.onScore,
     this.onSchedule,
+    this.numbered = false,
   });
 
   final MatchModel match;
+
+  /// [label] is a running number: the code column is narrower so the pair
+  /// sits close to it.
+  final bool numbered;
 
   /// `#V1602` for organisers, the running number for viewers.
   final String label;
@@ -218,7 +235,7 @@ class ResultsMatchRow extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _Code(match: match, label: label, live: live),
+                  _Code(label: label, width: _codeColumn(numbered)),
                   const SizedBox(width: _gap),
                   Expanded(
                     child: Column(
@@ -260,7 +277,7 @@ class ResultsMatchRow extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Padding(
-                padding: const EdgeInsets.only(left: _codeWidth + _gap),
+                padding: EdgeInsets.only(left: _codeColumn(numbered) + _gap),
                 child: _MetaLine(
                   match: match,
                   live: live,
@@ -277,53 +294,29 @@ class ResultsMatchRow extends StatelessWidget {
   }
 }
 
-/// `.code`: 11.5px / 800, with the red `.dot` in front on live matches.
+/// `.code`: 11.5px / 800. Live rows have no dot: the red left border says it.
 class _Code extends StatelessWidget {
-  const _Code({required this.match, required this.label, required this.live});
+  const _Code({required this.label, required this.width});
 
-  final MatchModel match;
   final String label;
-  final bool live;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     final palette = ResultsBoardPalette.of(context);
     return SizedBox(
-      width: _codeWidth,
+      width: width,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: AlignmentDirectional.centerStart,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (live) ...[
-              Container(
-                key: ValueKey('results-live-dot-${match.id}'),
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: ResultsBoardPalette.live,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: ResultsBoardPalette.liveRing,
-                      spreadRadius: 3,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-            Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: palette.text,
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            color: palette.text,
+          ),
         ),
       ),
     );
@@ -368,8 +361,9 @@ class _VsLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 5 above and below keeps the two scores apart while the names stay tight.
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
           Text(label, style: TextStyle(fontSize: 9.5, color: palette.faint)),
@@ -485,6 +479,9 @@ class _SideLine extends StatelessWidget {
               teamOnly: isFootballMatch(match),
               won: _won,
               waitingFor: waiting,
+              abbreviate: false,
+              maxFullWords: 3,
+              lineGap: 0.5,
             ),
           ),
         ),

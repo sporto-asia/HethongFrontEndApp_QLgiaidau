@@ -322,4 +322,17 @@ void main() {
       expect(players.every((p) => p.isGuest), isTrue);
     });
   });
+
+  group('shortenName (TC-PD-SHORT)', () {
+    test('keeps names of up to three words', () {
+      expect(shortenName('Nguyễn Văn An'), 'Nguyễn Văn An');
+      expect(shortenName('An'), 'An');
+      expect(shortenName('  '), '');
+    });
+
+    test('abbreviates the words before the last three', () {
+      expect(shortenName('Nguyễn Thị Minh Khai'), 'N. Thị Minh Khai');
+      expect(shortenName('Phạm Nguyễn Quỳnh Như Anh'), 'P. N. Quỳnh Như Anh');
+    });
+  });
 }

@@ -341,6 +341,7 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
     key: ValueKey('results-row-${match.id}'),
     match: match,
     label: _rowLabel(match, index),
+    numbered: !widget.canManage,
     roundLabel: roundLabel,
     waitingFor: _waiting.putIfAbsent(
       match.id,
@@ -404,6 +405,7 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
           title: l10n.resultsBoard_filterLive,
           isLive: true,
           showPresence: _withPresence,
+          numbered: !widget.canManage,
           open: _boxChoice['live'] ?? true,
           onToggle: () => _toggleBox('live', _boxChoice['live'] ?? true),
           rows: [
@@ -477,6 +479,7 @@ class _ResultsMatchBoardState extends ConsumerState<ResultsMatchBoard> {
       title: round.label,
       branch: round.branch,
       showPresence: _withPresence,
+      numbered: !widget.canManage,
       open: open,
       onToggle: () => _toggleBox(round.key, open),
       rows: open
@@ -726,6 +729,7 @@ class _MatchBox extends StatelessWidget {
     this.branch = ResultsBranch.main,
     this.isLive = false,
     this.showPresence = false,
+    this.numbered = false,
     this.matchCount,
   });
 
@@ -737,6 +741,7 @@ class _MatchBox extends StatelessWidget {
   final ResultsBranch branch;
   final bool isLive;
   final bool showPresence;
+  final bool numbered;
 
   /// Matches in the box when [rows] is empty because the box is folded.
   final int? matchCount;
@@ -766,7 +771,10 @@ class _MatchBox extends StatelessWidget {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ResultsColumnHeader(showPresence: showPresence),
+                      ResultsColumnHeader(
+                        showPresence: showPresence,
+                        numbered: numbered,
+                      ),
                       for (final row in rows) ...[
                         Divider(height: 1, color: palette.rowLine),
                         row,

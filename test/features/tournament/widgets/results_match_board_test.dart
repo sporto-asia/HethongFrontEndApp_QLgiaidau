@@ -540,14 +540,15 @@ void main() {
       expect(find.text('2 trận'), findsOneWidget);
     });
 
-    testWidgets('TC-BOARD-04 a live row has the red dot and a vs line', (
+    testWidgets('TC-BOARD-04 a live row has a vs line and no red dot', (
       tester,
     ) async {
       await _pump(tester, [live, todo]);
 
+      // The red left border marks a live row; the dot was dropped.
       expect(
         find.byKey(const ValueKey('results-live-dot-live1')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.byKey(const ValueKey('results-live-dot-todo')), findsNothing);
       expect(
@@ -738,9 +739,7 @@ void main() {
       }
     });
 
-    testWidgets('TC-RESULTS-02 disputes sit in no count chip', (
-      tester,
-    ) async {
+    testWidgets('TC-RESULTS-02 disputes sit in no count chip', (tester) async {
       await _pump(tester, [
         disputedA,
         disputedB,

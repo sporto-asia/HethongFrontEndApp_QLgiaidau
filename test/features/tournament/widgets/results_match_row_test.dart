@@ -183,4 +183,89 @@ void main() {
       );
     });
   });
+
+  group('compact results row (TC-RBR-40..43)', () {
+    MatchModel named(List<String> one, List<String> two) => MatchModel(
+      id: 'n',
+      round: 1,
+      matchNumber: 1,
+      bracketPosition: const BracketPosition(round: 1, position: 1),
+      team1Id: 'a',
+      team2Id: 'b',
+      status: 'ONGOING',
+      team1Players: [
+        for (var i = 0; i < one.length; i++)
+          ParticipantPlayer(slot: i + 1, fullName: one[i]),
+      ],
+      team2Players: [
+        for (var i = 0; i < two.length; i++)
+          ParticipantPlayer(slot: i + 1, fullName: two[i]),
+      ],
+      updatedAt: DateTime(2026, 1, 1),
+    );
+
+    testWidgets('TC-RBR-40 shows full names up to three words', (tester) async {
+      await _pump(tester, named(['Nguyễn Văn An'], ['Trần Đạt']));
+      expect(find.text('Nguyễn Văn An'), findsOneWidget);
+      expect(find.text('Trần Đạt'), findsOneWidget);
+      expect(find.text('N. V. An'), findsNothing);
+    });
+
+    testWidgets('TC-RBR-41 longer names keep the last three words', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        named(['Phạm Nguyễn Quỳnh Như Anh'], ['Lê Văn Bình']),
+      );
+      expect(find.text('P. N. Quỳnh Như Anh'), findsOneWidget);
+    });
+
+    testWidgets('TC-RBR-42 live rows carry no red dot (the border says live)', (
+      tester,
+    ) async {
+      await _pump(tester, named(['Nguyễn Văn An'], ['Trần Đạt']));
+      expect(find.byKey(const ValueKey('results-live-dot-n')), findsNothing);
+    });
+
+    testWidgets('TC-RBR-43 numbered rows pull the pair close to the number', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SizedBox(
+              width: 360,
+              child: ResultsMatchRow(
+                match: named(['Nguyễn Văn An'], ['Trần Đạt']),
+                label: '1',
+                numbered: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      final name = tester.getTopLeft(
+        find.byKey(const ValueKey('side-lines-player-0')).first,
+      );
+      expect(name.dx, lessThan(48));
+    });
+
+    testWidgets('TC-RBR-44 the two scores sit a little further apart', (
+      tester,
+    ) async {
+      await _pump(tester, named(['Nguyễn Văn An'], ['Trần Đạt']));
+      final p1 = tester.getCenter(
+        find.byKey(const ValueKey('results-points-n-1')),
+      );
+      final p2 = tester.getCenter(
+        find.byKey(const ValueKey('results-points-n-2')),
+      );
+      expect(p2.dy - p1.dy, greaterThanOrEqualTo(40));
+    });
+  });
 }

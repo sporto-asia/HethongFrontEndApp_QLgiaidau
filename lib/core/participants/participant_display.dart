@@ -299,6 +299,21 @@ String abbreviateName(String fullName) {
   return '${initials.join(' ')} ${words.last}';
 }
 
+/// Keeps at most [maxWords] whole words: the words before the last [maxWords]
+/// become initials, e.g. `Phạm Nguyễn Quỳnh Như Anh` → `P. N. Quỳnh Như Anh`.
+String shortenName(String fullName, {int maxWords = 3}) {
+  final words = normalizeParticipantText(
+    fullName,
+  ).split(' ').where((w) => w.isNotEmpty).toList(growable: false);
+  if (words.length <= maxWords) return words.join(' ');
+  final cut = words.length - maxWords;
+  return [
+    for (final word in words.take(cut))
+      '${String.fromCharCode(word.runes.first).toUpperCase()}.',
+    ...words.skip(cut),
+  ].join(' ');
+}
+
 /// Nhãn chuỗi (title, share, tìm kiếm, Excel). Không bao giờ gửi lên API.
 /// PLAYERS nối tên VĐV bằng " / ". [abbreviated] = true khi chỗ hiển thị hẹp.
 String participantLabel({
@@ -559,6 +574,13 @@ class ParticipantSideLines extends StatelessWidget {
   /// Short initials-style names for narrow cells; false shows full names.
   final bool abbreviate;
 
+  /// With [abbreviate] off: names longer than this many words keep only the
+  /// last ones whole ([shortenName]); null shows every word.
+  final int? maxFullWords;
+
+  /// Vertical padding above and below each player line.
+  final double lineGap;
+
   /// Font size for participant names.
   final double fontSize;
 
@@ -571,6 +593,8 @@ class ParticipantSideLines extends StatelessWidget {
     this.won = false,
     this.waitingFor,
     this.abbreviate = true,
+    this.maxFullWords,
+    this.lineGap = 1.5,
     this.fontSize = 12.5,
   });
 
@@ -613,6 +637,7 @@ class ParticipantSideLines extends StatelessWidget {
                   : _SideAvatarStack(players: display.accountPlayers),
               text: display.teamName!,
               style: style,
+              gap: lineGap,
             ),
           ]
         : [
@@ -620,10 +645,9 @@ class ParticipantSideLines extends StatelessWidget {
               _SideLine(
                 key: ValueKey('side-lines-player-$i'),
                 leading: _SideAvatar(player: display.players[i]),
-                text: abbreviate
-                    ? abbreviateName(display.players[i].fullName)
-                    : display.players[i].fullName,
+                text: _playerName(display.players[i].fullName),
                 style: style,
+                gap: lineGap,
               ),
           ];
     return Row(
@@ -642,6 +666,14 @@ class ParticipantSideLines extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+extension on ParticipantSideLines {
+  String _playerName(String fullName) {
+    if (abbreviate) return abbreviateName(fullName);
+    final max = maxFullWords;
+    return max == null ? fullName : shortenName(fullName, maxWords: max);
   }
 }
 
@@ -725,17 +757,19 @@ class _SideLine extends StatelessWidget {
   final Widget leading;
   final String text;
   final TextStyle style;
+  final double gap;
 
   const _SideLine({
     super.key,
     required this.leading,
     required this.text,
     required this.style,
+    this.gap = 1.5,
   });
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 1.5),
+    padding: EdgeInsets.symmetric(vertical: gap),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
