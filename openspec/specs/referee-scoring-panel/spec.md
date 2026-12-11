@@ -1,7 +1,7 @@
 # referee-scoring-panel Specification
 
 ## Purpose
-TBD - created by archiving change revert-giao-dien-bam-diem. Update Purpose after archive.
+Màn bấm điểm của trọng tài trong App (modal chấm điểm, panel rally, sơ đồ sân pickleball/cầu lông/tennis): bố cục người dùng thấy khi chấm và các lựa chọn phải có trước điểm đầu tiên.
 
 ## Requirements
 
