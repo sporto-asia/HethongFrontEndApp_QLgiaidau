@@ -37,6 +37,9 @@ class RacketCourtView extends StatelessWidget {
     this.banner,
     this.canUndo = false,
     this.canRedo = false,
+    this.tiebreakOn = false,
+    this.canToggleTiebreak = false,
+    this.onToggleTiebreak,
     this.onScore,
     this.onUndo,
     this.onRedo,
@@ -77,6 +80,12 @@ class RacketCourtView extends StatelessWidget {
 
   /// Whether Redo has a step to bring back; [onRedo] null hides Redo.
   final bool canRedo;
+
+  /// Tennis: the game is played as a tie-break. [onToggleTiebreak] null hides
+  /// the switch; [canToggleTiebreak] false greys it (the game has points).
+  final bool tiebreakOn;
+  final bool canToggleTiebreak;
+  final VoidCallback? onToggleTiebreak;
 
   /// Null for a viewer: no score buttons, no drag, no taps.
   final void Function(int team, bool increment)? onScore;
@@ -200,6 +209,11 @@ class RacketCourtView extends StatelessWidget {
                 finishSetEnabled: finishSetEnabled,
                 onPickWinner: onPickWinner,
                 pickWinnerEnabled: pickWinnerEnabled,
+                onToggleTiebreak: interactive && canToggleTiebreak
+                    ? onToggleTiebreak
+                    : null,
+                showTiebreak: interactive && onToggleTiebreak != null,
+                tiebreakOn: tiebreakOn,
               ),
               onSwitchEnds: interactive ? onSwitchEnds : null,
               overrideEnabled: overrideEnabled,

@@ -77,6 +77,9 @@ class CourtNetActions {
     this.finishSetEnabled = true,
     this.onPickWinner,
     this.pickWinnerEnabled = true,
+    this.onToggleTiebreak,
+    this.showTiebreak = false,
+    this.tiebreakOn = false,
   });
 
   final CourtMenuActions menu;
@@ -84,6 +87,12 @@ class CourtNetActions {
   final bool finishSetEnabled;
   final VoidCallback? onPickWinner;
   final bool pickWinnerEnabled;
+
+  /// Tennis only: the Tiebreak switch on the top row. [showTiebreak] draws it
+  /// (greyed while [onToggleTiebreak] is null); [tiebreakOn] fills it.
+  final VoidCallback? onToggleTiebreak;
+  final bool showTiebreak;
+  final bool tiebreakOn;
 }
 
 enum _MenuItem {

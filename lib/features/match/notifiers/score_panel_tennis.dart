@@ -29,6 +29,15 @@ extension ScorePanelTennis on ScorePanelState {
   bool get tennisInTiebreak =>
       (tennis?.isTiebreak ?? false) || tennisMatchTiebreakDue;
 
+  /// The referee may switch the coming game to a tie-break, or back to a
+  /// normal game, before its first point. A match tie-break the rules call
+  /// for cannot be switched off.
+  bool get tennisCanToggleTiebreak =>
+      !isMatchComplete &&
+      !tennisMatchTiebreakDue &&
+      (tennis?.team1GamePoints ?? 0) == 0 &&
+      (tennis?.team2GamePoints ?? 0) == 0;
+
   /// Team (1 or 2) serving now: [RacketServePick.firstTeam] (doubles:
   /// `tennisCourt.firstServerTeam`) serves the first game of the match (team 1
   /// unless the referee picked the other).

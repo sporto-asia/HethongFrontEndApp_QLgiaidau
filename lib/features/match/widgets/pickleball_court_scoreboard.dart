@@ -302,6 +302,24 @@ class _TopRow extends StatelessWidget {
           tooltip: l10n.pickleballCourtUndo,
           onPressed: net.menu.onUndo,
         ),
+      if (showUndo && net.showTiebreak)
+        Semantics(
+          toggled: net.tiebreakOn,
+          child: LavishButton(
+            label: l10n.tennisTiebreakLabel,
+            icon: Icon(
+              net.tiebreakOn
+                  ? Icons.check_circle_rounded
+                  : Icons.sports_tennis_rounded,
+              size: 18,
+            ),
+            kind: net.tiebreakOn
+                ? LavishButtonKind.primary
+                : LavishButtonKind.outline,
+            dense: true,
+            onPressed: net.onToggleTiebreak,
+          ),
+        ),
       if (net.menu.hasAny) CourtMenuButton(actions: net.menu),
     ];
     final clock = clockStart;

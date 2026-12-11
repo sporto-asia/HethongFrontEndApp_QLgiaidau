@@ -699,6 +699,20 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     _scheduleLiveSync();
   }
 
+  /// Referee switch on the court: plays the current game as a tie-break (or
+  /// back as a normal game). Undo / Redo take it back like a point.
+  bool tennisToggleTiebreak() {
+    if (!state.tennisCanToggleTiebreak) return false;
+    _racketRemember();
+    final t = state.tennis ?? const TennisGameState();
+    state = state.copyWith(
+      tennis: t.copyWith(isTiebreak: !t.isTiebreak),
+      errorMessage: null,
+    );
+    _scheduleLiveSync();
+    return true;
+  }
+
   void _checkTennisGameEnd() {
     if (state.isMatchComplete) return;
     final t = state.tennis;

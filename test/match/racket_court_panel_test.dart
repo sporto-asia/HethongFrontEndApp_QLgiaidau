@@ -6,6 +6,7 @@ import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
@@ -476,6 +477,60 @@ void main() {
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
         await _flush(tester);
+      },
+    );
+  }
+
+  testWidgets(
+    'TC-RACKET-TB-UI-01 the Tiebreak switch on top, taken back by Undo / Redo',
+    (tester) async {
+      final c = await _pump(tester, _tennis(), doubles: false);
+      final tiebreak = find.widgetWithText(LavishButton, 'Tiebreak');
+      expect(tester.widget<LavishButton>(tiebreak).onPressed, isNotNull);
+
+      await tester.tap(tiebreak);
+      await tester.pump();
+      expect(_read(c).tennisInTiebreak, isTrue);
+
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(_read(c).tennisInTiebreak, isFalse);
+
+      await tester.tap(find.widgetWithText(LavishButton, 'Redo'));
+      await tester.pump();
+      expect(_read(c).tennisInTiebreak, isTrue);
+      await _flush(tester);
+    },
+  );
+
+  testWidgets(
+    'TC-RACKET-TB-UI-02 the switch greys out once the game has a point',
+    (tester) async {
+      await _pump(tester, _tennis(), doubles: false);
+      await tester.tap(find.text('An'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add point for team 1'));
+      await tester.pump();
+      final tiebreak = find.widgetWithText(LavishButton, 'Tiebreak');
+      expect(tester.widget<LavishButton>(tiebreak).onPressed, isNull);
+      await _flush(tester);
+    },
+  );
+
+  testWidgets('TC-RACKET-TB-UI-03 badminton has no Tiebreak switch', (
+    tester,
+  ) async {
+    await _pump(tester, _badminton(), doubles: false);
+    expect(find.widgetWithText(LavishButton, 'Tiebreak'), findsNothing);
+  });
+
+  for (final size in const [Size(320, 568), Size(568, 320)]) {
+    testWidgets(
+      'TC-RACKET-TB-UI-04 the switch fits at ${size.width.toInt()}x${size.height.toInt()}',
+      (tester) async {
+        await _pump(tester, _tennisDoubles(), doubles: true, size: size);
+        expect(find.widgetWithText(LavishButton, 'Tiebreak'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
   }

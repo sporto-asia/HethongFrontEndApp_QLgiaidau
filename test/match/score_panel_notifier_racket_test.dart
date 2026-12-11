@@ -7,6 +7,7 @@ import 'package:app_quanly_giaidau/domain/services/tennis_serve_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -659,6 +660,65 @@ void main() {
       final c = _container(_tennis());
       expect(_state(c).canRacketRedo, isFalse);
       expect(_panel(c).racketRedoStep(), isFalse);
+    });
+  });
+
+  group('TC-RACKET-TB tie-break switch on the court', () {
+    test('TC-RACKET-TB-01 the switch plays the game as a tie-break', () {
+      final c = _container(_tennis());
+      expect(_state(c).tennisCanToggleTiebreak, isTrue);
+
+      expect(_panel(c).tennisToggleTiebreak(), isTrue);
+      expect(_state(c).tennisInTiebreak, isTrue);
+      _tennisPoints(c, true, 4);
+      // Four tie-break points do not win a game, as 0-15-30-40-game would.
+      expect(_state(c).tennis!.team1GamePoints, 4);
+      expect(_state(c).finishedSets, isEmpty);
+    });
+
+    test('TC-RACKET-TB-02 undo takes the switch back and redo brings it', () {
+      final c = _container(_tennis());
+      _panel(c).tennisToggleTiebreak();
+
+      expect(_panel(c).racketUndoStep(), isTrue);
+      expect(_state(c).tennisInTiebreak, isFalse);
+      expect(_panel(c).racketRedoStep(), isTrue);
+      expect(_state(c).tennisInTiebreak, isTrue);
+    });
+
+    test('TC-RACKET-TB-03 no switch once the game has a point', () {
+      final c = _container(_tennis());
+      _tennisPoints(c, true, 1);
+      final undoSteps = _state(c).racketUndo.length;
+
+      expect(_state(c).tennisCanToggleTiebreak, isFalse);
+      expect(_panel(c).tennisToggleTiebreak(), isFalse);
+      expect(_state(c).tennisInTiebreak, isFalse);
+      expect(_state(c).racketUndo.length, undoSteps);
+    });
+
+    test('TC-RACKET-TB-04 a won tie-break is one game, the next is normal', () {
+      final c = _container(
+        _tennis(),
+        sets: const [SetScoreData(score1: 3, score2: 3)],
+      );
+      _panel(c).tennisToggleTiebreak();
+      _tennisPoints(c, true, 7);
+
+      expect(_state(c).finishedSets.last.score1, 4);
+      expect(_state(c).finishedSets.last.score2, 3);
+      expect(_state(c).tennisInTiebreak, isFalse);
+      expect(_state(c).tennis!.team1GamePoints, 0);
+    });
+
+    test('TC-RACKET-TB-05 the switch turns an automatic tie-break off', () {
+      final c = _container(
+        _tennis(),
+        sets: const [SetScoreData(score1: 6, score2: 6)],
+        tennis: const TennisGameState(isTiebreak: true),
+      );
+      expect(_panel(c).tennisToggleTiebreak(), isTrue);
+      expect(_state(c).tennisInTiebreak, isFalse);
     });
   });
 }
