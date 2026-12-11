@@ -2264,6 +2264,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pickleballCourtUndo => 'Hoàn tác';
 
   @override
+  String get courtRedo => 'Làm lại';
+
+  @override
   String get pickleballCourtRestoreAutomatic => 'Khôi phục tự động';
 
   @override

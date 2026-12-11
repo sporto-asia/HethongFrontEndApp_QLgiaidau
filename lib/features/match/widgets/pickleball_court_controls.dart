@@ -22,6 +22,8 @@ class CourtMenuActions {
   const CourtMenuActions({
     this.onSwitchEnds,
     this.onUndo,
+    this.onRedo,
+    this.showRedo = false,
     this.onRestoreAutomatic,
     this.onToggleAutoSwitch,
     this.autoSwitchEnds = true,
@@ -37,6 +39,11 @@ class CourtMenuActions {
 
   final VoidCallback? onSwitchEnds;
   final VoidCallback? onUndo;
+
+  /// Badminton / tennis only: brings back what Undo took back. [showRedo]
+  /// draws it (greyed while [onRedo] is null); pickleball has no redo.
+  final VoidCallback? onRedo;
+  final bool showRedo;
   final VoidCallback? onRestoreAutomatic;
   final VoidCallback? onToggleAutoSwitch;
   final bool autoSwitchEnds;
@@ -82,6 +89,7 @@ class CourtNetActions {
 enum _MenuItem {
   switchEnds,
   undo,
+  redo,
   restore,
   autoSwitch,
   override,
@@ -136,6 +144,8 @@ class CourtMenuButton extends StatelessWidget {
         actions.onSwitchEnds?.call();
       case _MenuItem.undo:
         actions.onUndo?.call();
+      case _MenuItem.redo:
+        actions.onRedo?.call();
       case _MenuItem.restore:
         actions.onRestoreAutomatic?.call();
       case _MenuItem.autoSwitch:
@@ -171,6 +181,13 @@ class CourtMenuButton extends StatelessWidget {
           l10n.pickleballCourtUndo,
           enabled: actions.onUndo != null,
         ),
+        if (actions.showRedo)
+          _item(
+            _MenuItem.redo,
+            Icons.redo_rounded,
+            l10n.courtRedo,
+            enabled: actions.onRedo != null,
+          ),
         _item(
           _MenuItem.restore,
           Icons.restart_alt_rounded,

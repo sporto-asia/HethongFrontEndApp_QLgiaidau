@@ -4352,6 +4352,12 @@ abstract class AppLocalizations {
   /// **'Hoàn tác'**
   String get pickleballCourtUndo;
 
+  /// No description provided for @courtRedo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm lại'**
+  String get courtRedo;
+
   /// No description provided for @pickleballCourtRestoreAutomatic.
   ///
   /// In vi, this message translates to:

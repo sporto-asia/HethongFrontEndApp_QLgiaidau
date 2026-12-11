@@ -380,8 +380,10 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         chips: _chips(l10n, state, tennis, [name1, name2]),
         banner: _banner(l10n, state, tennis, doubles, rally),
         canUndo: state.canRacketUndo,
+        canRedo: state.canRacketRedo,
         onScore: readOnly ? null : (team, inc) => _score(tennis, team, inc),
         onUndo: _notifier.racketUndoStep,
+        onRedo: _notifier.racketRedoStep,
         onSwitchEnds: _notifier.racketSwitchEnds,
         onMenu: _chooseServer,
         // Set / match controls live on the court, like pickleball.

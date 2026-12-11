@@ -813,6 +813,7 @@
   },
   "pickleballCourtLabel": "Sân pickleball",
   "pickleballCourtUndo": "Hoàn tác",
+  "courtRedo": "Làm lại",
   "pickleballCourtRestoreAutomatic": "Khôi phục tự động",
   "pickleballCourtCallLabel": "Lời hô",
   "pickleballCourtRightCell": "Ô phải",

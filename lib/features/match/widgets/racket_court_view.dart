@@ -36,8 +36,10 @@ class RacketCourtView extends StatelessWidget {
     this.chips = const [],
     this.banner,
     this.canUndo = false,
+    this.canRedo = false,
     this.onScore,
     this.onUndo,
+    this.onRedo,
     this.onSwitchEnds,
     this.onMenu,
     this.onPickServer,
@@ -73,9 +75,13 @@ class RacketCourtView extends StatelessWidget {
   final String? banner;
   final bool canUndo;
 
+  /// Whether Redo has a step to bring back; [onRedo] null hides Redo.
+  final bool canRedo;
+
   /// Null for a viewer: no score buttons, no drag, no taps.
   final void Function(int team, bool increment)? onScore;
   final VoidCallback? onUndo;
+  final VoidCallback? onRedo;
   final VoidCallback? onSwitchEnds;
 
   /// The "Choose server" entry of the ⋯ menu.
@@ -183,6 +189,8 @@ class RacketCourtView extends StatelessWidget {
               net: CourtNetActions(
                 menu: CourtMenuActions(
                   onUndo: interactive && canUndo ? onUndo : null,
+                  onRedo: interactive && canRedo ? onRedo : null,
+                  showRedo: interactive && onRedo != null,
                   onPickServer: interactive ? onMenu : null,
                   onForceWin: onForceWin,
                   onToggleOverride: onToggleOverride,

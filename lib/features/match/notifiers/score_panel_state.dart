@@ -308,6 +308,10 @@ class ScorePanelState {
   /// Badminton and tennis steps that can be taken back, oldest first.
   final List<RacketUndoStep> racketUndo;
 
+  /// States Undo stepped back from, newest last: Redo brings them back until
+  /// a new step is taken (like a text editor).
+  final List<RacketUndoStep> racketRedo;
+
   /// Tennis with two players on a side: serve and receive follow
   /// [tennisCourt] (per set, saved on the server) instead of [racketPick].
   final bool tennisDoubles;
@@ -333,6 +337,7 @@ class ScorePanelState {
     this.isLite = false,
     this.racketPick = const RacketServePick(),
     this.racketUndo = const [],
+    this.racketRedo = const [],
     this.tennisDoubles = false,
     this.tennisCourt = const TennisCourtState(),
     this.refereeTier = RefereeScoringTier.amateur,
@@ -420,6 +425,7 @@ class ScorePanelState {
     bool? isLite,
     RacketServePick? racketPick,
     List<RacketUndoStep>? racketUndo,
+    List<RacketUndoStep>? racketRedo,
     bool? tennisDoubles,
     TennisCourtState? tennisCourt,
     RefereeScoringTier? refereeTier,
@@ -438,6 +444,7 @@ class ScorePanelState {
     isLite: isLite ?? this.isLite,
     racketPick: racketPick ?? this.racketPick,
     racketUndo: racketUndo ?? this.racketUndo,
+    racketRedo: racketRedo ?? this.racketRedo,
     tennisDoubles: tennisDoubles ?? this.tennisDoubles,
     tennisCourt: tennisCourt ?? this.tennisCourt,
     refereeTier: refereeTier ?? this.refereeTier,

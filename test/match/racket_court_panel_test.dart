@@ -9,6 +9,7 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.da
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
+import 'package:app_quanly_giaidau/features/tournament/widgets/lavish_kit.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
 import 'package:flutter/material.dart';
@@ -241,6 +242,55 @@ void main() {
     expect(_read(c).racketServerTeam, 1);
     await _flush(tester);
   });
+
+  testWidgets(
+    'TC-RACKET-REDO-UI-01 redo stays grey until undo, then brings the point back',
+    (tester) async {
+      final c = await _pump(tester, _tennis(), doubles: false);
+      await tester.tap(find.text('An'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add point for team 1'));
+      await tester.pump();
+
+      final redo = find.widgetWithText(LavishButton, 'Redo');
+      expect(tester.widget<LavishButton>(redo).onPressed, isNull);
+
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(_read(c).tennis!.team1GamePoints, 0);
+      expect(tester.widget<LavishButton>(redo).onPressed, isNotNull);
+
+      await tester.tap(redo);
+      await tester.pump();
+      expect(_read(c).tennis!.team1GamePoints, 1);
+      expect(find.text('15-0'), findsOneWidget);
+      expect(tester.widget<LavishButton>(redo).onPressed, isNull);
+      await _flush(tester);
+    },
+  );
+
+  testWidgets(
+    'TC-RACKET-REDO-UI-02 undo and redo are Lavish buttons with words',
+    (tester) async {
+      await _pump(tester, _tennis(), doubles: false);
+      expect(find.widgetWithText(LavishButton, 'Undo'), findsOneWidget);
+      expect(find.widgetWithText(LavishButton, 'Redo'), findsOneWidget);
+    },
+  );
+
+  for (final size in const [Size(320, 568), Size(568, 320), Size(1024, 768)]) {
+    testWidgets(
+      'TC-RACKET-REDO-UI-03 undo / redo fit at ${size.width.toInt()}x${size.height.toInt()}',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await _pump(tester, _tennis(), doubles: true);
+        expect(find.widgetWithText(LavishButton, 'Redo'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('TC-RACKET-P-04 tennis shows 15 after one point', (tester) async {
     final c = await _pump(tester, _tennis(), doubles: false);

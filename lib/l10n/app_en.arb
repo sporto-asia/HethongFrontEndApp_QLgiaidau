@@ -811,6 +811,7 @@
   },
   "pickleballCourtLabel": "Pickleball court",
   "pickleballCourtUndo": "Undo",
+  "courtRedo": "Redo",
   "pickleballCourtRestoreAutomatic": "Restore automatic",
   "pickleballCourtCallLabel": "Call",
   "pickleballCourtRightCell": "Right",

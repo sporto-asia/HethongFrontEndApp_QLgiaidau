@@ -1079,12 +1079,21 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     (total, set) => total + set.score1 + set.score2,
   );
 
-  /// Saves what Undo needs before a badminton or tennis step. Only the field
-  /// of the sport in play is kept, so restoring never invents the other one.
+  /// Saves what Undo needs before a badminton or tennis step. A new step also
+  /// drops what Redo could bring back, as in a text editor.
   void _racketRemember() {
     if (!state.isRacket) return;
+    state = state.copyWith(
+      racketUndo: pushRacketUndo(state.racketUndo, _racketSnapshot()),
+      racketRedo: const [],
+    );
+  }
+
+  /// The score, serve choice and court as they are now. Only the field of the
+  /// sport in play is kept, so restoring never invents the other one.
+  RacketUndoStep _racketSnapshot() {
     final tennis = state.config.kind == SportRuleKind.tennis;
-    final step = RacketUndoStep(
+    return RacketUndoStep(
       rally: tennis ? null : (state.rally ?? const RallySetState()),
       tennis: tennis ? (state.tennis ?? const TennisGameState()) : null,
       finishedSets: state.finishedSets,
@@ -1092,7 +1101,6 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       tennisCourt: state.tennisCourt,
       closedSetCount: state.racketClosedSetCount,
     );
-    state = state.copyWith(racketUndo: pushRacketUndo(state.racketUndo, step));
   }
 
   void _racketFlipEnds() {
@@ -1301,19 +1309,44 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   bool racketUndoStep() {
     if (!state.canRacketUndo) return false;
     final stack = state.racketUndo;
-    final step = stack.last;
+    _racketRestore(
+      stack.last,
+      undo: stack.sublist(0, stack.length - 1),
+      redo: pushRacketUndo(state.racketRedo, _racketSnapshot()),
+    );
+    return true;
+  }
+
+  /// Brings back the newest step Undo took back. Returns false when there is
+  /// nothing to redo (a new step was taken, or a set was closed since).
+  bool racketRedoStep() {
+    if (!state.canRacketRedo) return false;
+    final stack = state.racketRedo;
+    _racketRestore(
+      stack.last,
+      undo: pushRacketUndo(state.racketUndo, _racketSnapshot()),
+      redo: stack.sublist(0, stack.length - 1),
+    );
+    return true;
+  }
+
+  void _racketRestore(
+    RacketUndoStep step, {
+    required List<RacketUndoStep> undo,
+    required List<RacketUndoStep> redo,
+  }) {
     state = state.copyWith(
       rally: step.rally,
       tennis: step.tennis,
       finishedSets: step.finishedSets,
       racketPick: step.pick,
       tennisCourt: step.tennisCourt,
-      racketUndo: stack.sublist(0, stack.length - 1),
+      racketUndo: undo,
+      racketRedo: redo,
       errorMessage: null,
     );
     _persistTennisCourt();
     _scheduleLiveSync();
-    return true;
   }
 
   // ════════════════ TENNIS DOUBLES COURT ════════════════

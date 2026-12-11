@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/features/tournament/widgets/lavish_kit.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/core/widgets/sport_icon_widget.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
@@ -254,6 +255,20 @@ class _TopRow extends StatelessWidget {
     );
   }
 
+  /// Undo / Redo as worded Lavish buttons (badminton and tennis), greyed
+  /// while there is nothing to take back or bring back.
+  Widget _historyButton(IconData icon, String label, VoidCallback? onPressed) {
+    return Tooltip(
+      message: label,
+      child: LavishButton(
+        label: label,
+        icon: Icon(icon, size: 18),
+        dense: true,
+        onPressed: onPressed,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -274,7 +289,14 @@ class _TopRow extends StatelessWidget {
           ),
           child: Text(l10n.pickleballCourtEnd.toUpperCase()),
         ),
-      if (showUndo)
+      if (showUndo && net.menu.showRedo) ...[
+        _historyButton(
+          Icons.undo_rounded,
+          l10n.pickleballCourtUndo,
+          net.menu.onUndo,
+        ),
+        _historyButton(Icons.redo_rounded, l10n.courtRedo, net.menu.onRedo),
+      ] else if (showUndo)
         _RoundControl(
           icon: Icons.undo_rounded,
           tooltip: l10n.pickleballCourtUndo,

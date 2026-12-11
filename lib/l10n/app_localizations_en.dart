@@ -2274,6 +2274,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickleballCourtUndo => 'Undo';
 
   @override
+  String get courtRedo => 'Redo';
+
+  @override
   String get pickleballCourtRestoreAutomatic => 'Restore automatic';
 
   @override

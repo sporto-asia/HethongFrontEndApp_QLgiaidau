@@ -592,4 +592,73 @@ void main() {
       expect(_state(c).racketServerRight, isFalse);
     });
   });
+
+  group('TC-RACKET-REDO undo / redo like a text editor', () {
+    test('TC-RACKET-REDO-01 redo brings back the point undo took', () {
+      final c = _container(_tennis());
+      _tennisPoints(c, true, 2);
+      final after = _state(c).tennis!;
+      expect(_state(c).canRacketRedo, isFalse);
+
+      expect(_panel(c).racketUndoStep(), isTrue);
+      expect(_state(c).tennis!.team1GamePoints, 1);
+      expect(_state(c).canRacketRedo, isTrue);
+
+      expect(_panel(c).racketRedoStep(), isTrue);
+      expect(_state(c).tennis!.team1GamePoints, after.team1GamePoints);
+      expect(_state(c).canRacketRedo, isFalse);
+      expect(_state(c).canRacketUndo, isTrue);
+    });
+
+    test('TC-RACKET-REDO-02 several undos redo in the same order', () {
+      final c = _container(_badminton());
+      _rally(c, true, 1);
+      _rally(c, false, 1);
+      _rally(c, false, 1);
+      for (var i = 0; i < 3; i++) {
+        _panel(c).racketUndoStep();
+      }
+      expect((_state(c).rally!.currentP1, _state(c).rally!.currentP2), (0, 0));
+
+      expect(_panel(c).racketRedoStep(), isTrue);
+      expect((_state(c).rally!.currentP1, _state(c).rally!.currentP2), (1, 0));
+      expect(_panel(c).racketRedoStep(), isTrue);
+      expect((_state(c).rally!.currentP1, _state(c).rally!.currentP2), (1, 1));
+      expect(_panel(c).racketRedoStep(), isTrue);
+      expect((_state(c).rally!.currentP1, _state(c).rally!.currentP2), (1, 2));
+      expect(_panel(c).racketRedoStep(), isFalse);
+    });
+
+    test(
+      'TC-RACKET-REDO-03 a new point after undo drops what could be redone',
+      () {
+        final c = _container(_tennis());
+        _tennisPoints(c, true, 2);
+        _panel(c).racketUndoStep();
+        expect(_state(c).canRacketRedo, isTrue);
+
+        _tennisPoints(c, false, 1);
+        expect(_state(c).canRacketRedo, isFalse);
+        expect(_panel(c).racketRedoStep(), isFalse);
+        expect(_state(c).tennis!.team1GamePoints, 1);
+        expect(_state(c).tennis!.team2GamePoints, 1);
+      },
+    );
+
+    test('TC-RACKET-REDO-04 undo after redo walks back again', () {
+      final c = _container(_tennis());
+      _tennisPoints(c, true, 1);
+      _panel(c).racketUndoStep();
+      _panel(c).racketRedoStep();
+      expect(_panel(c).racketUndoStep(), isTrue);
+      expect(_state(c).tennis!.team1GamePoints, 0);
+      expect(_state(c).canRacketRedo, isTrue);
+    });
+
+    test('TC-RACKET-REDO-05 nothing to redo on a fresh match', () {
+      final c = _container(_tennis());
+      expect(_state(c).canRacketRedo, isFalse);
+      expect(_panel(c).racketRedoStep(), isFalse);
+    });
+  });
 }
