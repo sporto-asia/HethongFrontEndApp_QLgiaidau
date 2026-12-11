@@ -430,32 +430,19 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     return courtView;
   }
 
-  /// Tennis doubles: the swap button of the serving pair hands the serve to
-  /// the partner, through the same rule check as tapping that partner.
+  /// Tennis doubles: the swap button of the serving pair swaps where the two
+  /// players stand for this point; the server stays the same player.
   void _swapServingPair(int team) {
     final state = ref.read(scorePanelNotifierProvider(widget.params));
     final server = state.racketServerPlayerIndex(doubles: true);
     if (server == null) return;
-    final partner = 1 - server;
-    if (state.racketTennisQuickPick(team)) {
-      _applyTennis(
-        TennisCellAction(
-          TennisCellActionKind.pickServer,
-          team: team,
-          playerIndex: partner,
-        ),
-      );
-      return;
-    }
-    final action = state
-        .racketTennisActions(team, partner)
-        .where(
-          (a) =>
-              a.kind == TennisCellActionKind.pickServer ||
-              a.kind == TennisCellActionKind.correctServer,
-        )
+    final right = state
+        .racketCells(doubles: true, serverRight: _serverRightOverride(state))
+        .where((c) => c.team == team && c.playerIndex == server)
+        .map((c) => c.rightCourt)
         .firstOrNull;
-    if (action != null) _applyTennis(action);
+    if (right == null) return;
+    setState(() => _stayPut = (right: !right, scoreKey: _scoreKey(state)));
   }
 }
 

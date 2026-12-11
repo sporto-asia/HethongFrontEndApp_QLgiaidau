@@ -402,7 +402,7 @@ void main() {
   });
 
   testWidgets(
-    'TC-RACKET-P-13 both pairs get a swap button; the serving one hands the serve to the partner',
+    'TC-RACKET-P-13 the serving pair swap moves the players, the server stays',
     (tester) async {
       final c = await _pump(tester, _tennisDoubles(), doubles: true);
       await tester.tap(find.text('Binh'));
@@ -410,11 +410,15 @@ void main() {
       expect(_read(c).racketServerPlayerIndex(doubles: true), 1);
       final swaps = find.byTooltip('Swap left and right');
       expect(swaps, findsNWidgets(2));
+      final binhBefore = tester.getCenter(find.text('Binh'));
+      final anBefore = tester.getCenter(find.text('An'));
       // Team 1 serves and plays the first (left) half.
       await tester.tap(swaps.first);
       await tester.pumpAndSettle();
       expect(_read(c).racketServerTeam, 1);
-      expect(_read(c).racketServerPlayerIndex(doubles: true), 0);
+      expect(_read(c).racketServerPlayerIndex(doubles: true), 1);
+      expect(tester.getCenter(find.text('Binh')), anBefore);
+      expect(tester.getCenter(find.text('An')), binhBefore);
       await _flush(tester);
     },
   );
