@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
 import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
@@ -14,7 +13,6 @@ import 'package:app_quanly_giaidau/features/match/utils/pickleball_court.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_controls.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_view.dart';
-import 'package:app_quanly_giaidau/features/match/widgets/referee_scoreboard_layout.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -63,14 +61,14 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
 
   /// Scoring steps the referee can take back, oldest first (session only).
   List<ScoreUndoStep> _undoSteps = const [];
-  bool _pickWinnerOpen = false;
 
   /// True while the first point is starting a scheduled match; a second tap in
   /// that moment must not start it twice.
   bool _starting = false;
 
-  /// Mặc định hiển thị bảng điểm 3 cột; trọng tài có thể chuyển sang sơ đồ sân trong menu ⋯.
-  bool _showCourtView = false;
+  /// True while the pick-winner dialog is open; a second tap must not stack
+  /// another dialog on top.
+  bool _pickWinnerOpen = false;
 
   @override
   void initState() {
@@ -462,25 +460,6 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     ref.listen(pickleballCourtContextProvider(widget.params), (previous, next) {
       if (next != null) unawaited(_sync());
     });
-    ref.listen<ScorePanelState>(scorePanelNotifierProvider(widget.params), (
-      prev,
-      next,
-    ) {
-      if (prev == null || !widget.canScore) return;
-      final match = ref.read(singleMatchProvider(widget.params)).value;
-      if (match?.isScheduled == true) return;
-      final prevFinished = prev.finishedSets.where((s) => s.isFinished).length;
-      final nextFinished = next.finishedSets.where((s) => s.isFinished).length;
-      if (nextFinished > prevFinished &&
-          !next.isMatchComplete &&
-          !next.isSubmitting &&
-          !next.isServerTerminal &&
-          !_pickWinnerOpen) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_pickWinner());
-        });
-      }
-    });
 
     final courtContext = ref.watch(
       pickleballCourtContextProvider(widget.params),
@@ -510,148 +489,10 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     // is neither isCompleted nor isScheduled.
     final canEdit = widget.canScore && !_isOver(match);
     final canChangeScore = canEdit && !(match?.isScheduled ?? false);
-    final layout = resolveCourtLayout(court, courtContext);
-    final l10n = AppLocalizations.of(context)!;
-
-    if (!_showCourtView) {
-      String pairDisplayName(int side, String fallback) {
-        if (match != null) {
-          final players = [
-            for (final p in matchSidePlayers(match, side))
-              if (p.fullName.trim().isNotEmpty) p.fullName.trim(),
-          ];
-          if (players.length >= 2) return '${players[0]}\n${players[1]}';
-          if (players.length == 1) return players[0];
-          final label = matchSideLabel(match, side).trim();
-          if (label.isNotEmpty) return label;
-        }
-        return fallback;
-      }
-
-      final team1Name = pairDisplayName(1, l10n.pickleballTeam1);
-      final team2Name = pairDisplayName(2, l10n.pickleballTeam2);
-
-      final isTeam1Serving = layout.servingTeam == 1;
-      final isTeam2Serving = layout.servingTeam == 2;
-      final serveNum = layout.callServerNumber;
-      final serveSuffix = serveNum != null ? ' · Giao $serveNum' : '';
-      final serveLabel1 = isTeam1Serving ? '● GIAO BÓNG$serveSuffix' : null;
-      final serveLabel2 = isTeam2Serving ? '● GIAO BÓNG$serveSuffix' : null;
-
-      final canUndo =
-          canEdit &&
-          resolveUndoAction(
-                _undoSteps,
-                courtDepth: court.history.length,
-                finishedSetCount: score.finishedSets.length,
-              ) !=
-              null;
-      final canLoseServe =
-          canChangeScore &&
-          courtContext.scoringMode == CourtScoringMode.sideOut &&
-          courtContext.servingTeam != null;
-      final loseServeChangesHand = _nextPressChangesHand(score, courtContext);
-      final canFinishSet =
-          canChangeScore &&
-          !score.isSubmitting &&
-          scoreNotifier.finishSetConfirmMessage() != null;
-
-      return RefereeScoreboardLayout(
-        team1Name: team1Name,
-        team2Name: team2Name,
-        score1Text: '${courtContext.score1}',
-        score2Text: '${courtContext.score2}',
-        finishedSets: score.finishedSets,
-        bestOf: score.config.bestOf,
-        isTeam1Serving: isTeam1Serving,
-        isTeam2Serving: isTeam2Serving,
-        serveLabel1: serveLabel1,
-        serveLabel2: serveLabel2,
-        isReadOnly: !canEdit,
-        startedAt: _isOver(match) ? null : match?.startedAt,
-        onIncrement1: canEdit
-            ? () => unawaited(
-                _scoreOrStart(1, true, isSideOut: isSideOut, court: courtContext),
-              )
-            : null,
-        onDecrement1: canEdit
-            ? () => unawaited(
-                _scoreOrStart(1, false, isSideOut: isSideOut, court: courtContext),
-              )
-            : null,
-        onIncrement2: canEdit
-            ? () => unawaited(
-                _scoreOrStart(2, true, isSideOut: isSideOut, court: courtContext),
-              )
-            : null,
-        onDecrement2: canEdit
-            ? () => unawaited(
-                _scoreOrStart(2, false, isSideOut: isSideOut, court: courtContext),
-              )
-            : null,
-        increment1Tooltip: l10n.pickleballCourtAddPoint(1),
-        increment2Tooltip: l10n.pickleballCourtAddPoint(2),
-        onTapServe1: canEdit && isSideOut
-            ? () => _setServingTeam(1, courtContext)
-            : null,
-        onTapServe2: canEdit && isSideOut
-            ? () => _setServingTeam(2, courtContext)
-            : null,
-        onUndo: canUndo ? _undo : null,
-        onLoseServe: canLoseServe
-            ? () => _runScoringStep(() => _loseServe(courtContext))
-            : null,
-        loseServeLabel: loseServeChangesHand ? 'ĐỔI GIAO' : 'GIAO 2',
-        loseServeTooltip: loseServeChangesHand
-            ? l10n.pickleballCourtChangeServe
-            : l10n.pickleballCourtSwitchServer,
-        onFinishSet: canFinishSet ? _confirmFinishSet : null,
-        onPickWinner: canChangeScore && !score.isSubmitting ? _pickWinner : null,
-        extraHeaderWidget: canEdit && isLite
-            ? ActionChip(
-                label: Text(
-                  pickleballScoringLabel(l10n, score.config.scoringModel),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                ),
-                onPressed: score.hasNoPoints ? _changeScoring : null,
-              )
-            : null,
-        moreButton: PopupMenuButton<String>(
-          tooltip: l10n.pickleballCourtMenu,
-          icon: const Icon(Icons.more_horiz_rounded),
-          onSelected: (value) {
-            switch (value) {
-              case 'court':
-                setState(() => _showCourtView = true);
-              case 'switch_ends':
-                unawaited(_apply(swapEndsNow));
-              case 'force_win':
-                widget.onForceWin?.call();
-              case 'override':
-                _toggleOverride();
-            }
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(value: 'court', child: Text('Sơ đồ sân')),
-            if (canEdit)
-              const PopupMenuItem(value: 'switch_ends', child: Text('Đổi sân')),
-            if (canEdit && !isLite)
-              PopupMenuItem(
-                value: 'override',
-                child: Text(
-                  score.overrideEnabled ? 'Tắt ghi đè điểm' : 'Ghi đè điểm',
-                ),
-              ),
-            if (canEdit && widget.onForceWin != null)
-              const PopupMenuItem(value: 'force_win', child: Text('Xử thắng')),
-          ],
-        ),
-      );
-    }
 
     return PickleballCourtView(
       axis: axis,
-      layout: layout,
+      layout: resolveCourtLayout(court, courtContext),
       team1Players: match?.team1Members ?? const <String>[],
       team2Players: match?.team2Members ?? const <String>[],
       team1Score: courtContext.score1,

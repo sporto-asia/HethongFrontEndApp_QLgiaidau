@@ -76,6 +76,7 @@ class _Repo extends Fake implements IMatchRepository {
   Future<void> startMatch(
     String tournamentId,
     String matchId, {
+    int? expectedRevision,
     int? maxScore,
     int? timeLimitMinutes,
     String? refereeName,

@@ -11,8 +11,8 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.d
 import 'package:app_quanly_giaidau/features/match/utils/racket_court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
-import 'package:app_quanly_giaidau/features/match/widgets/referee_scoreboard_layout.dart';
-import 'package:app_quanly_giaidau/features/match/widgets/tennis_referee_scoreboard_layout.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
+import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -44,8 +44,8 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
   /// corrects who serves.
   bool _correcting = false;
 
-  /// Mặc định hiển thị bảng điểm 3 cột; trọng tài có thể chuyển sang sơ đồ sân trong menu ⋯.
-  bool _showCourtView = false;
+  /// True while the pick-winner dialog is open; a second tap must not stack
+  /// another dialog on top.
   bool _pickWinnerOpen = false;
 
   ScorePanelNotifier get _notifier =>
@@ -312,26 +312,6 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<ScorePanelState>(scorePanelNotifierProvider(widget.params), (
-      prev,
-      next,
-    ) {
-      if (prev == null || widget.isReadOnly) return;
-      final match = ref.read(singleMatchProvider(widget.params)).value;
-      if (match?.isScheduled == true) return;
-      final prevFinished = prev.finishedSets.where((s) => s.isFinished).length;
-      final nextFinished = next.finishedSets.where((s) => s.isFinished).length;
-      if (nextFinished > prevFinished &&
-          !next.isMatchComplete &&
-          !next.isSubmitting &&
-          !next.isServerTerminal &&
-          !_pickWinnerOpen) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(_pickWinner());
-        });
-      }
-    });
-
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(scorePanelNotifierProvider(widget.params));
     final match = ref.watch(singleMatchProvider(widget.params)).value;
@@ -380,135 +360,7 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
           : (team == 1 ? name1 : name2);
     }
 
-    String pairDisplayName(int team, List<String> players, String fallback) {
-      final clean = [
-        for (final p in players)
-          if (p.trim().isNotEmpty) p.trim(),
-      ];
-      if (clean.length >= 2) return '${clean[0]}\n${clean[1]}';
-      if (clean.length == 1) return clean[0];
-      if (match != null) {
-        final label = matchSideLabel(match, team).trim();
-        if (label.isNotEmpty) return label;
-      }
-      return fallback;
-    }
-
-    if (!_showCourtView) {
-      final display1 = pairDisplayName(1, players1, name1);
-      final display2 = pairDisplayName(2, players2, name2);
-      final serverPlayerIdx = state.racketServerPlayerIndex(doubles: doubles);
-      final serverPlayerName = (server != null && serverPlayerIdx != null)
-          ? title(server, serverPlayerIdx)
-          : null;
-      final serveSuffix =
-          serverPlayerName != null && doubles ? ' · $serverPlayerName' : '';
-      final serveLabel1 = server == 1 ? '● GIAO BÓNG$serveSuffix' : null;
-      final serveLabel2 = server == 2 ? '● GIAO BÓNG$serveSuffix' : null;
-      final canFinishSet =
-          canChangeScore &&
-          !state.isSubmitting &&
-          _notifier.finishSetConfirmMessage() != null;
-
-      final moreMenu = PopupMenuButton<String>(
-        tooltip: l10n.pickleballCourtMenu,
-        icon: const Icon(Icons.more_horiz_rounded),
-        onSelected: (value) {
-          switch (value) {
-            case 'court':
-              setState(() => _showCourtView = true);
-            case 'override':
-              _toggleOverride();
-            case 'force_win':
-              widget.onForceWin?.call();
-          }
-        },
-        itemBuilder: (_) => [
-          const PopupMenuItem(value: 'court', child: Text('Sơ đồ sân')),
-          if (!readOnly && !state.isOpenScoring)
-            PopupMenuItem(
-              value: 'override',
-              child: Text(
-                state.overrideEnabled ? 'Tắt ghi đè điểm' : 'Ghi đè điểm',
-              ),
-            ),
-          if (!readOnly && widget.onForceWin != null)
-            const PopupMenuItem(value: 'force_win', child: Text('Xử thắng')),
-        ],
-      );
-
-      if (tennis) {
-        return TennisRefereeScoreboardLayout(
-          team1DisplayName: display1,
-          team2DisplayName: display2,
-          score1Text: score1,
-          score2Text: score2,
-          currentSet1Text: '${live?.score1 ?? 0}',
-          currentSet2Text: '${live?.score2 ?? 0}',
-          finishedSets: state.finishedSets.where((s) => s.isFinished).toList(),
-          bestOf: state.config.bestOf,
-          isTeam1Serving: server == 1,
-          isTeam2Serving: server == 2,
-          serveLabel1: serveLabel1,
-          serveLabel2: serveLabel2,
-          isReadOnly: readOnly,
-          startedAt: finished ? null : match?.startedAt,
-          onIncrement1: !readOnly ? () => _score(true, 1, true) : null,
-          onDecrement1: !readOnly ? () => _score(true, 1, false) : null,
-          onIncrement2: !readOnly ? () => _score(true, 2, true) : null,
-          onDecrement2: !readOnly ? () => _score(true, 2, false) : null,
-          increment1Tooltip: l10n.pickleballCourtAddPoint(1),
-          increment2Tooltip: l10n.pickleballCourtAddPoint(2),
-          onTapServe1: !readOnly && state.racketCanPickFirstServer
-              ? () => _pickServer(1, 0)
-              : null,
-          onTapServe2: !readOnly && state.racketCanPickFirstServer
-              ? () => _pickServer(2, 0)
-              : null,
-          onFinishSet: canFinishSet ? _confirmFinishSet : null,
-          onPickWinner:
-              canChangeScore && !state.isSubmitting ? _pickWinner : null,
-          moreButton: moreMenu,
-          refereeTier: state.refereeTier,
-          canChangeTier: canChangeScore && state.hasNoPoints,
-          onSelectTier: _notifier.setRefereeScoringTier,
-        );
-      }
-
-      return RefereeScoreboardLayout(
-        team1Name: display1,
-        team2Name: display2,
-        score1Text: score1,
-        score2Text: score2,
-        finishedSets: state.finishedSets,
-        bestOf: state.config.bestOf,
-        isTeam1Serving: server == 1,
-        isTeam2Serving: server == 2,
-        serveLabel1: serveLabel1,
-        serveLabel2: serveLabel2,
-        isReadOnly: readOnly,
-        startedAt: finished ? null : match?.startedAt,
-        breakNote: _banner(l10n, state, false, doubles, rally),
-        onIncrement1: !readOnly ? () => _score(false, 1, true) : null,
-        onDecrement1: !readOnly ? () => _score(false, 1, false) : null,
-        onIncrement2: !readOnly ? () => _score(false, 2, true) : null,
-        onDecrement2: !readOnly ? () => _score(false, 2, false) : null,
-        increment1Tooltip: l10n.pickleballCourtAddPoint(1),
-        increment2Tooltip: l10n.pickleballCourtAddPoint(2),
-        onTapServe1: !readOnly && state.racketCanPickFirstServer
-            ? () => _pickServer(1, 0)
-            : null,
-        onTapServe2: !readOnly && state.racketCanPickFirstServer
-            ? () => _pickServer(2, 0)
-            : null,
-        onFinishSet: canFinishSet ? _confirmFinishSet : null,
-        onPickWinner:
-            canChangeScore && !state.isSubmitting ? _pickWinner : null,
-        moreButton: moreMenu,
-      );
-    }
-
-    return LayoutBuilder(
+    final courtView = LayoutBuilder(
       builder: (context, box) => RacketCourtView(
         cells: state.racketCells(
           doubles: doubles,
@@ -559,6 +411,22 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         ),
         onDrop: _notifier.racketApplyDrop,
       ),
+    );
+    if (!tennis || readOnly) return courtView;
+    // Tennis tier (amateur 1 set No-Ad / professional) is picked before the
+    // first point, as the score notifier defaults to amateur. It sits below
+    // the court: in landscape the scoring modal lays its tab row over the top.
+    // A scheduled match may pick it too; the first point starts the match.
+    return Column(
+      children: [
+        Expanded(child: courtView),
+        RefereeTierToggle(
+          tier: state.refereeTier,
+          canChange: state.hasNoPoints,
+          colors: context.colors,
+          onSelect: _notifier.setRefereeScoringTier,
+        ),
+      ],
     );
   }
 }

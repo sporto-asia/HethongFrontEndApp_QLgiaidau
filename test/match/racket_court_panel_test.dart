@@ -7,6 +7,8 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_panel.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
 import 'package:flutter/material.dart';
@@ -48,21 +50,22 @@ class _Panel extends ScorePanelNotifier {
   ScorePanelState build() => initial;
 }
 
-MatchModel _match({required bool doubles}) => MatchModel(
-  id: 'match-1',
-  tournamentId: 'tournament-1',
-  round: 1,
-  matchNumber: 1,
-  team1Id: 'team-1',
-  team2Id: 'team-2',
-  team1Name: 'Team A',
-  team2Name: 'Team B',
-  team1Members: doubles ? const ['An', 'Binh'] : const ['An'],
-  team2Members: doubles ? const ['Chi', 'Dung'] : const ['Chi'],
-  status: 'LIVE',
-  bracketPosition: const BracketPosition(round: 1, position: 1),
-  updatedAt: DateTime.utc(2026, 11, 1),
-);
+MatchModel _match({required bool doubles, bool scheduled = false}) =>
+    MatchModel(
+      id: 'match-1',
+      tournamentId: 'tournament-1',
+      round: 1,
+      matchNumber: 1,
+      team1Id: 'team-1',
+      team2Id: 'team-2',
+      team1Name: 'Team A',
+      team2Name: 'Team B',
+      team1Members: doubles ? const ['An', 'Binh'] : const ['An'],
+      team2Members: doubles ? const ['Chi', 'Dung'] : const ['Chi'],
+      status: scheduled ? 'SCHEDULED' : 'LIVE',
+      bracketPosition: const BracketPosition(round: 1, position: 1),
+      updatedAt: DateTime.utc(2026, 11, 1),
+    );
 
 ScorePanelState _badminton() => ScorePanelState(
   config: resolveSportConfig(null, SportRuleKind.badminton),
@@ -96,12 +99,13 @@ Future<ProviderContainer> _pump(
   ScorePanelState state, {
   required bool doubles,
   bool readOnly = false,
+  bool scheduled = false,
   Size size = const Size(900, 420),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final match = _match(doubles: doubles);
+  final match = _match(doubles: doubles, scheduled: scheduled);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -136,6 +140,29 @@ ScorePanelState _read(ProviderContainer c) =>
     c.read(scorePanelNotifierProvider(_params));
 
 void main() {
+  testWidgets(
+    'TC-RACKET-TIER-01 tennis court lets the referee pick professional before the first point',
+    (tester) async {
+      final c = await _pump(tester, _tennis(), doubles: false);
+      expect(find.byType(RefereeTierToggle), findsOneWidget);
+      expect(_read(c).refereeTier, RefereeScoringTier.amateur);
+      await tester.tap(find.text('Chuyên nghiệp (Chuẩn giải)'));
+      await tester.pump();
+      expect(_read(c).refereeTier, RefereeScoringTier.professional);
+      await _flush(tester);
+    },
+  );
+
+  testWidgets(
+    'TC-RACKET-TIER-02 badminton and read-only courts show no tier toggle',
+    (tester) async {
+      await _pump(tester, _badminton(), doubles: true);
+      expect(find.byType(RefereeTierToggle), findsNothing);
+      await _pump(tester, _tennis(), doubles: false, readOnly: true);
+      expect(find.byType(RefereeTierToggle), findsNothing);
+    },
+  );
+
   testWidgets('TC-RACKET-P-01 first server is picked by tapping a player', (
     tester,
   ) async {
@@ -163,6 +190,28 @@ void main() {
     await _flush(tester);
     semantics.dispose();
   });
+
+  testWidgets(
+    'TC-RACKET-TIER-03 tier toggle sits below the court, clear of the modal tab row',
+    (tester) async {
+      await _pump(tester, _tennis(), doubles: false);
+      final toggleTop = tester.getTopLeft(find.byType(RefereeTierToggle)).dy;
+      final courtBottom = tester.getBottomLeft(find.byType(RacketCourtView)).dy;
+      expect(toggleTop, greaterThanOrEqualTo(courtBottom));
+      await _flush(tester);
+    },
+  );
+
+  testWidgets(
+    'TC-RACKET-TIER-04 a scheduled tennis match can still pick the tier before the first point',
+    (tester) async {
+      final c = await _pump(tester, _tennis(), doubles: false, scheduled: true);
+      await tester.tap(find.text('Chuyên nghiệp (Chuẩn giải)'));
+      await tester.pump();
+      expect(_read(c).refereeTier, RefereeScoringTier.professional);
+      await _flush(tester);
+    },
+  );
 
   testWidgets('TC-RACKET-P-02 plus adds a point and moves the call', (
     tester,
