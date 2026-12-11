@@ -50,6 +50,7 @@ Widget _view(
   VoidCallback? onRedo,
   VoidCallback? onToggleTiebreak,
   VoidCallback? onRotate,
+  Widget? topTrailing,
 }) {
   return RacketCourtView(
     cells: _cells(doubles: doubles),
@@ -85,6 +86,8 @@ Widget _view(
     ),
     onDrop: spy.drops.add,
     onRotateServe: onRotate,
+    topTrailing: topTrailing,
+    onEndMatch: () {},
   );
 }
 
@@ -202,7 +205,14 @@ void main() {
     await tester.tap(find.text('Ha'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(find.byType(FilledButton).first);
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(FilledButton),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     expect(spy.drops.single, isA<SwapPlaces>());
   });
@@ -354,5 +364,37 @@ void main() {
     await _pump(tester, _view(_Spy(), onToggleTiebreak: () {}));
     expect(find.text('Tiebreak'), findsOneWidget);
     expect(find.text('TB'), findsNothing);
+  });
+
+  group('TC-RACKET-W-20 the screen tabs never cover a court button', () {
+    for (final size in const [
+      Size(568, 320),
+      Size(740, 360),
+      Size(844, 390),
+      Size(915, 412),
+      Size(1024, 768),
+    ]) {
+      testWidgets('at ${size.width}x${size.height}', (tester) async {
+        const tabsKey = Key('tabs');
+        await _pump(
+          tester,
+          _view(
+            _Spy(),
+            onToggleTiebreak: () {},
+            topTrailing: const SizedBox(key: tabsKey, width: 280, height: 40),
+          ),
+          size: size,
+        );
+        expect(tester.takeException(), isNull);
+        final tabs = tester.getRect(find.byKey(tabsKey));
+        for (final finder in [
+          find.text('END'),
+          find.byTooltip('Tiebreak'),
+          find.byTooltip('More actions'),
+        ]) {
+          expect(tabs.overlaps(tester.getRect(finder)), isFalse);
+        }
+      });
+    }
   });
 }

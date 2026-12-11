@@ -1,22 +1,21 @@
 ## Why
 
-Ảnh màn sân tennis xoay ngang (điện thoại 25053RT47C): hàng nút trên cùng (KẾT THÚC, Hoàn tác, Làm lại, TB, ⋯) bị thanh tab "Tính điểm | Phạm lỗi" và nút info/đóng đè lên; nút ⋯ nằm dưới vạch tab, chip "Set 1" đè icon vợt. Nguyên nhân: màn xoay ngang rộng ≥ 760 (`official_score_modal.dart:245`) đặt thanh tab bằng `Positioned` NỔI lên trên sân (dòng 441–466), còn hàng nút của sân căn giữa và đã dài thêm (Làm lại, TB) nên chui xuống dưới thanh tab.
-
-Trọng tài muốn ở 40-40, điểm tiếp theo được hỏi rõ: kết thúc game luôn (điểm quyết định) hay đánh tiếp cần cách 2 điểm (AD), bằng popup to, dễ bấm, không nhầm, gỡ được bằng Hoàn tác / Làm lại.
+Ảnh màn sân tennis xoay ngang (điện thoại 25053RT47C): thanh tab "Tính điểm | Phạm lỗi" nổi đè lên hàng nút của sân, chip "Set 1" đè icon vợt, dải vàng "Bấm VĐV để chọn người giao" chiếm chỗ. Trọng tài muốn màn gọn theo mockup Lavish đã duyệt: điểm set ghi nhỏ giữa sân, popup ở 40-40, tiebreak đếm +1 do trọng tài tự kết thúc, KẾT THÚC một bước, mũi tên ↕ chỉ đổi chỗ, nút "Đổi giao" xoay vòng, dark mode.
 
 ## What Changes
 
-- Bỏ thanh tab nổi. Sân nhận một "khe đầu sân" (trái: chip set đã xong; phải: tab Tính điểm | Phạm lỗi, info, đóng) và xếp chung MỘT hàng với nút của sân bằng `Row` có `Flexible`, nên không phần nào đè phần nào; hẹp quá thì nút co lại (scaleDown) chứ không chồng.
-- Tennis, game thường (không phải tiebreak) đang 40-40 (từ deuce trở đi): bấm + cho một đội thì hiện popup toàn chiều ngang 2 nút lớn cao ≥ 64dp, màu đội được điểm: "KẾT THÚC GAME" (đội đó thắng game) và "CÁCH 2 ĐIỂM" (đội đó lên AD). Nút mặc định (viền đậm) theo cấu hình giải (`noAd`). Có nút Huỷ: không ghi gì. Chạm ra ngoài không đóng (tránh bấm nhầm).
-- Chọn xong = MỘT bước Hoàn tác như một điểm; Làm lại đưa lại đúng kết quả đã chọn.
-- Đang AD mà đội kia gỡ về 40-40 rồi có điểm tiếp: popup hiện lại.
-- Pickleball, cầu lông, tiebreak: không có popup.
+- Bỏ thanh tab nổi: tab, info, đóng nằm cuối hàng trên của sân (một `Row`, không chồng).
+- Bỏ dải vàng gợi ý và chip set ở đầu màn. Giữa sân: ô xám các set đã xong, ô đen set đang đánh, một dòng chữ nhỏ khi cần (điểm set, nghỉ, đổi sân).
+- Hàng trên: KẾT THÚC · nút "Tiebreak" chữ nhỏ (cam khi bật) · ⋯. Màn ngang: ↶ ⇄ ↷ giữa sân dưới điểm; thanh dưới: + − · Đổi giao · − +.
+- 40-40 trong game thường: popup "KẾT THÚC GAME" / "CÁCH 2 ĐIỂM" / Huỷ, hỏi mỗi lần về 40-40, một bước Hoàn tác / Làm lại.
+- Tiebreak (tự động ở 6-6 hay bật tay): mỗi điểm +1, không tự kết thúc; tắt công tắc khi có đội dẫn thì đội đó thắng game tiebreak.
+- KẾT THÚC: một hộp kết quả theo tỉ số đang có (set đang đánh chốt như hiện tại), XÁC NHẬN là xong trận; hoà thì chọn đội; có "Chỉ kết thúc set này".
+- Tennis: "Đổi giao" chuyển giao cho người giao game kế tiếp, vòng xoay chạy tiếp từ đó. ↕ của cặp đang giao chỉ đổi chỗ, giữ người giao; đổi chỗ có thanh báo kèm Hoàn tác.
+- Dark mode cho sân theo theme của app. Pickleball dùng chung bố cục, giữ luật và lời hô.
 
 ## Impact
 
-- `lib/features/match/widgets/official_score_modal.dart` (bỏ `Positioned` thanh tab, truyền khe đầu sân)
-- `lib/features/match/widgets/pickleball_court_scoreboard.dart` (`_TopRow` nhận khe trái/phải)
-- `lib/features/match/widgets/{racket_court_view,racket_court_panel,pickleball_court_view,pickleball_court_panel}.dart` (chuyền khe; panel tennis mở popup 40-40)
-- `lib/features/match/notifiers/score_panel_notifier.dart` + `score_panel_racket.dart` (điểm 40-40 nhận lựa chọn "kết thúc game" cho riêng điểm đó)
-- l10n `app_vi.arb` / `app_en.arb`: tiêu đề popup, 2 nút, Huỷ
-- Test: `test/match/official_score_modal_pickleball_court_test.dart`, `racket_court_panel_test.dart`, `score_panel_notifier_tennis_test.dart`
+- `lib/features/match/widgets/`: `official_score_modal.dart`, `pickleball_court_scoreboard.dart`, `pickleball_court_controls.dart`, `racket_court_view.dart`, `racket_court_panel.dart`, `pickleball_court_view.dart`, `pickleball_court_panel.dart`, mới `court_end_dialogs.dart`, `court_end_flow.dart`
+- `lib/features/match/notifiers/`: `score_panel_notifier.dart`, `score_panel_state.dart`, `score_panel_tennis.dart`, `score_panel_racket.dart`, mới `score_panel_end_now.dart`
+- l10n vi/en (14 key `court*`)
+- Mở lại trận đã kết thúc: Backend có `POST /matches/:id/reopen-group-result` (vòng bảng) và `reset-result`; App chưa gọi, ngoài phạm vi change này.

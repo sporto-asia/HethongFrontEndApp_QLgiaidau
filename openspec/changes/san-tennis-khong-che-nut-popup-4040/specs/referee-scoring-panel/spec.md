@@ -2,38 +2,54 @@
 
 ### Requirement: Hàng nút sân không bị thanh tab che
 
-Khi màn bấm điểm xoay ngang, tab "Tính điểm | Phạm lỗi", nút thông tin, nút đóng và chip set đã xong SHALL nằm chung một hàng với nút của sân (KẾT THÚC, Hoàn tác, Làm lại, Tiebreak, ⋯) và SHALL NOT chồng lên nhau ở mọi cỡ màn ngang từ 568x320 đến 1366x1024, cho cả pickleball, cầu lông và tennis.
+Khi màn bấm điểm xoay ngang, tab "Tính điểm | Phạm lỗi", nút thông tin và nút đóng SHALL nằm cuối hàng trên của sân, chung hàng với KẾT THÚC, Tiebreak, ⋯, và SHALL NOT chồng lên nút nào ở mọi cỡ màn ngang từ 568x320 đến 1024x768, cho pickleball, cầu lông và tennis.
 
 #### Scenario: Tennis xoay ngang trên điện thoại rộng
-- **GIVEN** trận tennis đôi mở trên màn 915x412 xoay ngang
-- **WHEN** sơ đồ sân hiện ra
-- **THEN** khung của Hoàn tác, Làm lại, Tiebreak và ⋯ không cắt khung tab "Tính điểm", "Phạm lỗi", nút thông tin và nút đóng, và bấm được từng nút
+- **GIVEN** trận tennis mở trên màn 915x412 xoay ngang
+- **WHEN** sân hiện ra
+- **THEN** khung tab không cắt khung KẾT THÚC, Tiebreak và ⋯
 
-#### Scenario: Màn ngang hẹp
-- **GIVEN** trận pickleball mở trên màn 568x320
-- **WHEN** sơ đồ sân hiện ra
-- **THEN** không có lỗi tràn và không nút nào bị che
+### Requirement: Điểm set ghi nhỏ giữa sân
+
+Màn sân SHALL NOT hiện dải gợi ý chọn người giao và chip set ở đầu màn. Giữa sân SHALL ghi các set đã xong (ô xám) và set tennis đang đánh (ô đen), số bên trái là của đội bên trái.
+
+#### Scenario: Set 3 đang đánh
+- **GIVEN** trận tennis đã xong 6-3, 4-6, đang 5-5
+- **WHEN** sân hiện ra
+- **THEN** giữa sân có 6-3, 4-6, 5-5 và đầu màn không có "Set 1:"
 
 ### Requirement: Popup chọn cách kết thúc game ở 40-40
 
-Ở game tennis thường (không phải tiebreak) đang 40-40, khi trọng tài bấm + cho một đội, màn SHALL hiện popup với hai nút lớn "KẾT THÚC GAME" và "CÁCH 2 ĐIỂM" cùng nút Huỷ. "KẾT THÚC GAME" SHALL cho đội đó thắng game; "CÁCH 2 ĐIỂM" SHALL cho đội đó lên AD. Lựa chọn SHALL là một bước Hoàn tác / Làm lại. Huỷ hoặc chạm ra ngoài SHALL NOT ghi điểm.
+Ở game tennis thường đang 40-40 (kể cả về lại 40-40 sau AD), khi bấm + cho một đội màn SHALL hỏi "KẾT THÚC GAME" (đội đó thắng game) hay "CÁCH 2 ĐIỂM" (lên AD), có Huỷ không ghi điểm, chạm ngoài không đóng. Lựa chọn SHALL là một bước Hoàn tác / Làm lại. Tiebreak SHALL NOT hỏi.
 
-#### Scenario: Chọn kết thúc game
-- **GIVEN** game đang 40-40, set 2-2
-- **WHEN** trọng tài bấm + cho đội 1 rồi chọn "KẾT THÚC GAME"
-- **THEN** set thành 3-2 và game mới 0-0
-
-#### Scenario: Chọn cách 2 điểm rồi Hoàn tác, Làm lại
+#### Scenario: Chọn kết thúc game rồi Hoàn tác
 - **GIVEN** game đang 40-40
-- **WHEN** trọng tài bấm + cho đội 2, chọn "CÁCH 2 ĐIỂM", bấm Hoàn tác rồi Làm lại
-- **THEN** đội 2 lên AD, về lại 40-40, rồi lại AD cho đội 2
+- **WHEN** bấm + cho đội 1, chọn "KẾT THÚC GAME", rồi Hoàn tác
+- **THEN** đội 1 thắng game, sau Hoàn tác điểm về 40-40
 
-#### Scenario: Huỷ
-- **GIVEN** game đang 40-40
-- **WHEN** trọng tài bấm + cho đội 1 rồi bấm Huỷ
-- **THEN** điểm vẫn 40-40 và không có bước Hoàn tác mới
+### Requirement: Tiebreak do trọng tài kết thúc
 
-#### Scenario: Không hỏi khi không phải 40-40
-- **GIVEN** game đang 30-40, hoặc đang tiebreak, hoặc là trận pickleball/cầu lông
-- **WHEN** trọng tài bấm + cho một đội
-- **THEN** điểm được ghi ngay, không có popup
+Trong tiebreak mỗi điểm SHALL cộng 1 và game SHALL NOT tự kết thúc. Tắt công tắc Tiebreak khi có đội dẫn SHALL cho đội đó thắng game tiebreak; khi đang hoà công tắc SHALL bị khoá.
+
+#### Scenario: Kết thúc tiebreak 9-7
+- **GIVEN** set 6-6, tiebreak 9-7
+- **WHEN** trọng tài tắt Tiebreak
+- **THEN** set thành 7-6 và đóng
+
+### Requirement: KẾT THÚC trận một bước
+
+Bấm KẾT THÚC SHALL mở một hộp ghi kết quả theo tỉ số đang có (set đang đánh chốt như hiện tại). Có đội dẫn số set: XÁC NHẬN SHALL kết thúc trận luôn; đang hoà: SHALL cho chọn đội thắng. Kết quả chưa đủ luật SHALL gửi kèm lý do trọng tài kết thúc.
+
+#### Scenario: Kết thúc khi đang dẫn
+- **GIVEN** tennis 6-3, 4-6, 6-4 đang đánh dở
+- **WHEN** trọng tài bấm KẾT THÚC rồi XÁC NHẬN
+- **THEN** trận kết thúc, đội 1 thắng 2-1
+
+### Requirement: Đổi giao và đổi chỗ trong tennis
+
+Nút "Đổi giao" SHALL chuyển giao cho người giao game kế tiếp theo vòng và các game sau SHALL tiếp tục vòng đó. Nút ↕ của cặp đang giao SHALL chỉ đổi chỗ hai người, giữ người giao.
+
+#### Scenario: Đổi chỗ cặp đang giao
+- **GIVEN** tennis đôi, Binh đang giao
+- **WHEN** bấm ↕ của cặp Binh
+- **THEN** Binh và An đổi ô, Binh vẫn giao

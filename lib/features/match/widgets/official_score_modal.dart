@@ -374,10 +374,10 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 if (!compactHeader) streamToggle,
 
                 // Dải hiển thị điểm các set đã chốt ở đầu màn hình
-                if (!compactHeader) ...[
-                  _setHistoryStrip(params, colors, hideWhenEmpty: courtMode),
-                  if (!courtMode || hasFinishedSets)
-                    const Divider(height: 1, thickness: 1),
+                // The court draws its sets small in the middle itself.
+                if (!courtMode) ...[
+                  _setHistoryStrip(params, colors),
+                  const Divider(height: 1, thickness: 1),
                 ],
 
 
@@ -393,11 +393,6 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                           child: Row(children: [
                           Expanded(flex: 2, child: tabBar),
                           if (courtMode) ...[
-                            if (compactHeader && hasFinishedSets)
-                              Expanded(
-                                flex: 3,
-                                child: _setHistoryStrip(params, colors, inline: true),
-                              ),
                             const SizedBox(width: 6),
                             ...infoAndClose,
                             const SizedBox(width: 10),
@@ -405,8 +400,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                           ]),
                         ),
                         Expanded(
-                          child: Stack(children: [
-                          TabBarView(
+                          child: TabBarView(
                             // The court is all drag targets: a sideways
                             // swipe there must not slide the tab page.
                             // The tab labels still switch pages.
@@ -420,51 +414,48 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                                 kind,
                                 isLite,
                                 resolvedCanScore,
+                                // Wide sideways court: the tabs, info and
+                                // close sit at the end of the court's top
+                                // row, in line with its buttons, not over them.
+                                topTrailing: overlayTabs
+                                    ? Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(width: 220, child: tabBar),
+                                          ...infoAndClose,
+                                        ],
+                                      )
+                                    : null,
                               ),
-                              Padding(
-                                // Keep the foul page clear of the overlay row.
-                                padding: EdgeInsets.only(
-                                  top: overlayTabs ? 64 : 0,
-                                ),
-                                child: _buildFoulTab(
-                                  context,
-                                  strategy,
-                                  config,
-                                  kind,
-                                  colors,
-                                  l10n,
-                                  canScore: resolvedCanScore,
-                                ),
+                              Column(
+                                children: [
+                                  if (overlayTabs)
+                                    SizedBox(
+                                      height: 56,
+                                      child: Row(
+                                        children: [
+                                          const Spacer(),
+                                          SizedBox(width: 240, child: tabBar),
+                                          ...infoAndClose,
+                                          const SizedBox(width: 8),
+                                        ],
+                                      ),
+                                    ),
+                                  Expanded(
+                                    child: _buildFoulTab(
+                                      context,
+                                      strategy,
+                                      config,
+                                      kind,
+                                      colors,
+                                      l10n,
+                                      canScore: resolvedCanScore,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          if (overlayTabs)
-                            Positioned(
-                              top: 0,
-                              left: 12,
-                              right: 12,
-                              height: 56,
-                              child: Row(
-                                children: [
-                                  if (hasFinishedSets) ...[
-                                    // Leave the corner to the sport icon.
-                                    const SizedBox(width: 44),
-                                    SizedBox(
-                                      width: 240,
-                                      child: _setHistoryStrip(
-                                        params,
-                                        colors,
-                                        inline: true,
-                                      ),
-                                    ),
-                                  ],
-                                  const Spacer(),
-                                  SizedBox(width: 240, child: tabBar),
-                                  ...infoAndClose,
-                                ],
-                              ),
-                            ),
-                          ]),
                         ),
                       ],
                     ),
@@ -957,8 +948,9 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     ({String tournamentId, String matchId}) params,
     SportRuleKind kind,
     bool isLite,
-    bool canScore,
-  ) {
+    bool canScore, {
+    Widget? topTrailing,
+  }) {
     // Badminton and tennis score on a court too, Lite included.
     final racketCourt = _usesRacketCourt(kind);
     // Pickleball: the court carries the score and every set / match control.
@@ -967,6 +959,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
             params: params,
             canScore: canScore,
             onForceWin: widget.onForceWin,
+            topTrailing: topTrailing,
           )
         : kind == SportRuleKind.football
         ? FootballScorePanel(
@@ -979,6 +972,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
             params: params,
             isReadOnly: !canScore,
             onForceWin: widget.onForceWin,
+            topTrailing: topTrailing,
           )
         : kind == SportRuleKind.tennis
         ? TennisScorePanel(params: params, isReadOnly: !canScore)

@@ -362,8 +362,9 @@ class _TopRow extends StatelessWidget {
     if (items.isEmpty && clock == null && trailing == null) {
       return const SizedBox(height: 8);
     }
-    // One row, nothing floats: the sport mark, the controls, then the clock
-    // and the screen's tabs, so no control can hide another.
+    if (trailing == null) return _topRowCentred(sportIcon, items, clock);
+    // With the screen's tabs: one row, nothing floats, so no control can
+    // hide another.
     return SizedBox(
       height: 56,
       child: Row(
@@ -391,12 +392,56 @@ class _TopRow extends StatelessWidget {
                 child: _ElapsedClock(startedAt: clock),
               ),
             ),
-          ?trailing,
+          trailing,
           const SizedBox(width: 8),
         ],
       ),
     );
   }
+}
+
+/// The top row without the screen's tabs: the controls centred on the full
+/// width, the sport mark and the clock in the corners.
+Widget _topRowCentred(String sportIcon, List<Widget> items, DateTime? clock) {
+  return SizedBox(
+    height: 56,
+    child: Stack(
+      children: [
+        Positioned(
+          left: 12,
+          top: 0,
+          bottom: 0,
+          child: Center(child: SportIconWidget(iconData: sportIcon, size: 32)),
+        ),
+        Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: items,
+            ),
+          ),
+        ),
+        if (clock != null)
+          Positioned(
+            right: 12,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: SizedBox(
+                width: 92,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: _ElapsedClock(startedAt: clock),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// The Tiebreak switch: a pill with the word in small letters, filled

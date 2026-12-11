@@ -50,10 +50,22 @@ class PickleballCourtView extends StatelessWidget {
     this.onForceWin,
     this.scoringMenu,
     this.avatarOf,
+    this.sets = const [],
+    this.topTrailing,
+    this.onEndMatch,
   });
 
   /// Photo of a player by team and index in the player list.
   final String? Function(int team, int playerIndex)? avatarOf;
+
+  /// Finished sets drawn small in the middle of the court.
+  final List<CourtSetScore> sets;
+
+  /// The screen's tabs and close button, at the end of the top row.
+  final Widget? topTrailing;
+
+  /// KẾT THÚC: ends the match at the score shown; null keeps the old choice.
+  final VoidCallback? onEndMatch;
 
   static const _motion = Duration(milliseconds: 240);
 
@@ -186,6 +198,7 @@ class PickleballCourtView extends StatelessWidget {
     finishSetEnabled: finishSetEnabled,
     onPickWinner: onPickWinner,
     pickWinnerEnabled: pickWinnerEnabled,
+    onEndMatch: onEndMatch,
   );
 
   /// The same scoreboard on both axes: sideways halves, or stacked when upright.
@@ -211,6 +224,8 @@ class PickleballCourtView extends StatelessWidget {
       resolve: _resolve,
       onDrop: _handleDrop,
       avatarOf: avatarOf,
+      sets: sets,
+      topTrailing: topTrailing,
     );
   }
 

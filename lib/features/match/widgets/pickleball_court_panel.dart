@@ -11,8 +11,10 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.da
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_undo.dart';
 import 'package:app_quanly_giaidau/features/match/utils/pickleball_court.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/court_end_flow.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_controls.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_scoreboard.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_view.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
@@ -29,9 +31,13 @@ class PickleballCourtPanel extends ConsumerStatefulWidget {
     required this.canScore,
     this.onForceWin,
     this.axis,
+    this.topTrailing,
   });
 
   final MatchControlParams params;
+
+  /// The screen's tabs and close button, at the end of the court's top row.
+  final Widget? topTrailing;
 
   /// Xử thắng nhanh của màn gọi (null thì không có mục này trong menu).
   final VoidCallback? onForceWin;
@@ -469,6 +475,15 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     return null;
   }
 
+  String _teamLabel(MatchModel? match, int team) {
+    final members = (team == 1 ? match?.team1Members : match?.team2Members)
+        ?.where((name) => name.trim().isNotEmpty)
+        .toList();
+    if (members != null && members.isNotEmpty) return members.join('/');
+    final l10n = AppLocalizations.of(context)!;
+    return team == 1 ? l10n.pickleballTeam1 : l10n.pickleballTeam2;
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(pickleballCourtContextProvider(widget.params), (previous, next) {
@@ -519,6 +534,19 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
       overrideEnabled: score.overrideEnabled,
       startedAt: _isOver(match) ? null : match?.startedAt,
       setNumber: courtContext.setIndex + 1,
+      sets: [
+        for (final set in score.finishedSets)
+          if (set.isFinished) CourtSetScore(set.score1, set.score2),
+      ],
+      topTrailing: widget.topTrailing,
+      onEndMatch: canChangeScore
+          ? () => unawaited(
+              endMatchFromCourt(context, ref, widget.params, [
+                _teamLabel(match, 1),
+                _teamLabel(match, 2),
+              ]),
+            )
+          : null,
       finishSetEnabled:
           !score.isSubmitting &&
           scoreNotifier.finishSetConfirmMessage() != null,

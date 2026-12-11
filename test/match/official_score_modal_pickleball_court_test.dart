@@ -498,23 +498,29 @@ void main() {
       expect(modes.last, 'SystemUiMode.edgeToEdge');
     });
 
-    testWidgets('landscape: finished sets share the tab row', (tester) async {
-      await _pump(
-        tester,
-        sportKey: 'PICKLEBALL',
-        size: const Size(800, 360),
-        finishedSets: const [
-          SetScoreData(score1: 11, score2: 7, isFinished: true),
-        ],
-      );
+    testWidgets(
+      'landscape: finished sets sit small on the court, tabs in line with its buttons',
+      (tester) async {
+        await _pump(
+          tester,
+          sportKey: 'PICKLEBALL',
+          size: const Size(800, 360),
+          finishedSets: const [
+            SetScoreData(score1: 11, score2: 7, isFinished: true),
+          ],
+        );
 
-      expect(find.text('Set 1: 11-7'), findsOneWidget);
-      final tabs = tester.getRect(find.byType(TabBar));
-      expect(
-        (tester.getCenter(find.text('Set 1: 11-7')).dy - tabs.center.dy).abs(),
-        lessThan(20),
-      );
-    });
+        expect(find.text('Set 1: 11-7'), findsNothing);
+        final court = tester.getRect(find.byKey(courtSurfaceKey));
+        expect(court.contains(tester.getCenter(find.text('11-7'))), isTrue);
+        // The tabs share the court's top row and cover none of its buttons.
+        final tabs = tester.getRect(find.byType(TabBar));
+        final menu = tester.getRect(find.byTooltip('More actions'));
+        expect((tabs.center.dy - menu.center.dy).abs(), lessThan(8));
+        expect(tabs.overlaps(menu), isFalse);
+        expect(tabs.bottom, lessThanOrEqualTo(court.top));
+      },
+    );
 
     testWidgets('portrait: no empty-sets row, court runs edge to edge', (
       tester,
@@ -527,7 +533,9 @@ void main() {
       expect(court.right, tester.getSize(find.byType(Scaffold).first).width);
     });
 
-    testWidgets('portrait keeps the strip above the tabs', (tester) async {
+    testWidgets('portrait: no set strip on top, the sets are on the court', (
+      tester,
+    ) async {
       await _pump(
         tester,
         sportKey: 'PICKLEBALL',
@@ -536,10 +544,9 @@ void main() {
         ],
       );
 
-      expect(
-        tester.getCenter(find.text('Set 1: 11-7')).dy,
-        lessThan(tester.getRect(find.byType(TabBar)).top),
-      );
+      expect(find.text('Set 1: 11-7'), findsNothing);
+      final court = tester.getRect(find.byKey(courtSurfaceKey));
+      expect(court.contains(tester.getCenter(find.text('11-7'))), isTrue);
     });
 
     testWidgets(

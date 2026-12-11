@@ -735,7 +735,7 @@ void main() {
     }
   });
 
-  group('TC-COURT-11 undo button sits at the top centre of the court', () {
+  group('TC-COURT-11 undo sits on top when upright, in the middle sideways', () {
     for (final upright in [false, true]) {
       testWidgets(upright ? 'upright' : 'sideways', (tester) async {
         final spy = _Spy();
@@ -755,9 +755,10 @@ void main() {
         final minus1 = tester.getCenter(
           find.byTooltip('Remove point for team 1'),
         );
-        // Over the court, next to END and the menu, never in the bottom bar.
-        expect(undo.dy, lessThan(70));
+        // Never in the bottom bar: upright on the top row next to END,
+        // sideways in the middle of the court under the scores.
         expect(undo.dy, lessThan(minus1.dy));
+        if (upright) expect(undo.dy, lessThan(70));
         expect((undo.dx - size.width / 2).abs(), lessThan(size.width / 4));
         expect(tester.takeException(), isNull);
 

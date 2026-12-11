@@ -1,14 +1,21 @@
-## 1. Hàng nút không bị che
+## 1. Bố cục sân
 
-- [ ] 1.1 Test trước (RED): ở 915x412, 844x390, 740x360, 568x320, 1024x768 xoay ngang, khung các nút sân không cắt khung tab/info/đóng (`official_score_modal_pickleball_court_test.dart`, thêm ca tennis). Files: test đó. Tiêu chí: đỏ đúng vì chồng khung
-- [ ] 1.2 Bỏ `Positioned` thanh tab ở `official_score_modal.dart`, truyền khe trái/phải xuống `CourtScoreboard._TopRow` qua view/panel. Files: `official_score_modal.dart`, `pickleball_court_scoreboard.dart`, `racket_court_view.dart`, `racket_court_panel.dart`, `pickleball_court_view.dart`, `pickleball_court_panel.dart`. Tiêu chí: test 1.1 xanh, test sân cũ (12 file pickleball + 4 file racket) xanh
+- [x] 1.1 Tab/info/đóng vào cuối hàng trên của sân, bỏ `Positioned` (`official_score_modal.dart`, `pickleball_court_scoreboard.dart`). Test: TC-RACKET-W-20 (5 cỡ màn), modal pickleball landscape
+- [x] 1.2 Bỏ dải gợi ý + chip set đầu màn; set nhỏ giữa sân (`racket_court_panel.dart`, `racket_court_view.dart`, `pickleball_court_panel.dart`). Test: W-04, W-17, modal portrait
+- [x] 1.3 Tiebreak dạng viên thuốc chữ nhỏ; ↶ ⇄ ↷ giữa sân; "Đổi giao" giữa thanh dưới. Test: W-15, W-18, W-19, TC-COURT-11
+- [x] 1.4 Dark mode theo theme (màu ô, mực, nền giữa)
 
-## 2. Popup 40-40
+## 2. Logic tennis
 
-- [ ] 2.1 Test notifier trước (RED): điểm 40-40 với lựa chọn "kết thúc game" cho đội thắng game kể cả khi giải có AD; "cách 2 điểm" cho AD kể cả khi giải No-Ad; Hoàn tác / Làm lại một bước. Files: `score_panel_notifier_tennis_test.dart`
-- [ ] 2.2 Notifier: tham số lựa chọn cho riêng điểm 40-40 (`score_panel_notifier.dart`, `score_panel_racket.dart`). Tiêu chí: 2.1 xanh, test tennis cũ (TN-06…) xanh
-- [ ] 2.3 Test widget trước (RED) rồi popup: 2 nút cao ≥ 64dp, Huỷ không ghi, chạm ngoài không đóng, không hiện khi tiebreak/30-40/pickleball/cầu lông; l10n vi/en + `flutter gen-l10n`. Files: `racket_court_panel.dart`, `app_vi.arb`, `app_en.arb`, `racket_court_panel_test.dart`. Tiêu chí: xanh, popup không tràn ở 568x320
+- [x] 2.1 Popup 40-40 + `advantagePlay` một bước undo/redo. Test: TC-TN-4040, TC-RACKET-P-40/41
+- [x] 2.2 Tiebreak không tự kết thúc, tắt công tắc = đội dẫn thắng. Test: TC-TN-TBM, TC-CBD-TN-07/08 cập nhật theo luật mới
+- [x] 2.3 Đổi giao xoay vòng (`racketRotateServer`). Test: TC-TN-ROT
+- [x] 2.4 ↕ cặp đang giao chỉ đổi chỗ (TC-RACKET-P-13), thanh báo đổi chỗ kèm Hoàn tác
 
-## 3. Kiểm và đưa lên máy
+## 3. KẾT THÚC một bước
 
-- [ ] 3.1 `flutter analyze --no-pub` các file sửa, `openspec-gate` exit 0, gộp `main`, app-run cài lên máy 25053RT47C, chụp màn 40-40 và hàng nút để đối chiếu
+- [x] 3.1 `endNowResult` + `finishMatchNow` + hộp `EndMatchDialog` cho racket và pickleball. Test: TC-TN-END, TC-RACKET-P-42
+
+## 4. Kiểm và đưa lên
+
+- [ ] 4.1 CI đầy đủ trên nhánh (GitHub Actions), `openspec-gate`, gộp `main`, app-run cài lên máy
