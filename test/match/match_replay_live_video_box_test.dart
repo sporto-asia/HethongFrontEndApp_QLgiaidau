@@ -7,6 +7,7 @@ import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
@@ -99,6 +100,9 @@ Future<void> _pumpBox(
 }
 
 void main() {
+  // The replay player reads its resume position from SharedPreferences
+  // before opening the video; unmocked, that call never completes in tests.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('shows replay player when the finished match has a recording', (

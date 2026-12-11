@@ -5,6 +5,7 @@ import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'fake_video_player_platform.dart';
@@ -87,6 +88,9 @@ bool _shown(WidgetTester tester, Key key) {
 }
 
 void main() {
+  // The replay player reads its resume position from SharedPreferences
+  // before opening the video; unmocked, that call never completes in tests.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('TC-REPLAY-01 opens with sound on (volume 1)', (tester) async {
@@ -129,7 +133,12 @@ void main() {
       // The bottom bar follows the same switch.
       expect(_shown(tester, _timeline), isTrue);
 
-      // A second tap hides both again.
+      // A second tap hides both again. It must come after the 300 ms
+      // double-tap window (wall clock), or the player reads a double tap
+      // and skips 10 s instead.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 350)),
+      );
       await _tapPicture(tester);
       expect(_shown(tester, _centre), isFalse);
       expect(_shown(tester, _timeline), isFalse);
@@ -150,9 +159,11 @@ void main() {
       await tester.pump();
       expect(platform.seeks.last, const Duration(seconds: 3));
 
-      await tester.tap(find.byKey(_forward)); // 6s would pass the 5s end
+      // 6s would pass the 5s end: the player stops on the last second that
+      // still has a picture, not on the end of the file itself.
+      await tester.tap(find.byKey(_forward));
       await tester.pump();
-      expect(platform.seeks.last, const Duration(seconds: 5));
+      expect(platform.seeks.last, const Duration(seconds: 4));
     },
   );
 
