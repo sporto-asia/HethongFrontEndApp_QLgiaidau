@@ -239,7 +239,9 @@ class _LiveVideoBoxState extends ConsumerState<LiveVideoBox> {
       children: [
         child,
         Positioned(
-          top: 8,
+          // Below the page's top bar (back / share / more), which is drawn
+          // over the top of the video; at 8 the share button covered this pill.
+          top: 44,
           right: 8,
           child: Material(
             color: Colors.black54,

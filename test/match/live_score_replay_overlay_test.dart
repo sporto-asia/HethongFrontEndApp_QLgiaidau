@@ -50,7 +50,7 @@ class _SilentMatchSocket extends Fake implements MatchSocketService {
 }
 
 /// A finished match whose server flags are still ON: the replay must ignore them.
-MatchModel _finishedMatch() => MatchModel(
+MatchModel _finishedMatch({String status = 'COMPLETED'}) => MatchModel(
   id: _matchId,
   tournamentId: _tournamentId,
   round: 1,
@@ -61,7 +61,7 @@ MatchModel _finishedMatch() => MatchModel(
   team2Name: 'Team Beta',
   score1: 11,
   score2: 7,
-  status: 'COMPLETED',
+  status: status,
   bracketPosition: BracketPosition(round: 1, position: 1),
   updatedAt: DateTime.utc(2026, 10, 15),
   h2hOverlayVisible: true,
@@ -122,6 +122,7 @@ Future<void> _pumpReplay(
   MatchPlaybackModel? live,
   bool recordingAvailable = true,
   List<Map<String, Object?>> scoreEvents = const [],
+  String matchStatus = 'COMPLETED',
 }) async {
   VideoPlayerPlatform.instance = FakeVideoPlayerPlatform();
   // The replay player reads its resume position from SharedPreferences
@@ -139,7 +140,7 @@ Future<void> _pumpReplay(
       overrides: [
         authProvider.overrideWith(_FixedAuthNotifier.new),
         singleMatchProvider.overrideWith(
-          (ref, params) => Stream.value(_finishedMatch()),
+          (ref, params) => Stream.value(_finishedMatch(status: matchStatus)),
         ),
         tournamentProvider.overrideWith((ref, id) => Stream.value(null)),
         viewerCountProvider.overrideWith((ref, id) => Stream.value(0)),
@@ -336,7 +337,9 @@ void main() {
       await _pumpReplay(tester, [
         _event('H2H', true, 3),
         _event('H2H', false, 6),
-      ], live: _liveStream);
+        // A match still in play: a finished one with a recording opens the
+        // recording on its own, so live would never be shown first.
+      ], live: _liveStream, matchStatus: 'LIVE');
       expect(find.byType(LiveVideoPlayer), findsOneWidget);
       expect(find.byKey(const ValueKey('match-replay-player')), findsNothing);
 
