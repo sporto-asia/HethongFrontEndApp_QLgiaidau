@@ -16,6 +16,7 @@ import 'package:app_quanly_giaidau/providers/user_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'fake_video_player_platform.dart';
@@ -123,6 +124,9 @@ Future<void> _pumpReplay(
   List<Map<String, Object?>> scoreEvents = const [],
 }) async {
   VideoPlayerPlatform.instance = FakeVideoPlayerPlatform();
+  // The replay player reads its resume position from SharedPreferences
+  // before opening the video; unmocked, that call never completes in tests.
+  SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(() {
