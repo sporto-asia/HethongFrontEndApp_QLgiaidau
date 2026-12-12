@@ -704,6 +704,10 @@ void main() {
       );
       _panel(c).tennisToggleTiebreak();
       _tennisPoints(c, true, 7);
+      // Switched on by hand: it counts on until the referee switches it off.
+      expect(_state(c).tennisInTiebreak, isTrue);
+      expect(_state(c).tennis!.team1GamePoints, 7);
+      _panel(c).tennisToggleTiebreak();
 
       expect(_state(c).finishedSets.last.score1, 4);
       expect(_state(c).finishedSets.last.score2, 3);

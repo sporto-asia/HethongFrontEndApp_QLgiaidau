@@ -8,10 +8,10 @@
 - Bỏ dải vàng gợi ý và chip set ở đầu màn. Giữa sân: ô xám các set đã xong, ô đen set đang đánh, một dòng chữ nhỏ khi cần (điểm set, nghỉ, đổi sân).
 - Hàng trên: KẾT THÚC · nút "Tiebreak" chữ nhỏ (cam khi bật) · ⋯. Màn ngang: ↶ ⇄ ↷ giữa sân dưới điểm; thanh dưới: + − · Đổi giao · − +.
 - 40-40 trong game thường: popup "KẾT THÚC GAME" / "CÁCH 2 ĐIỂM" / Huỷ, hỏi mỗi lần về 40-40, một bước Hoàn tác / Làm lại.
-- Tiebreak (tự động ở 6-6 hay bật tay): mỗi điểm +1, không tự kết thúc; tắt công tắc khi có đội dẫn thì đội đó thắng game tiebreak.
-- KẾT THÚC: một hộp kết quả theo tỉ số đang có (set đang đánh chốt như hiện tại), XÁC NHẬN là xong trận; hoà thì chọn đội; có "Chỉ kết thúc set này".
+- Tiebreak: mỗi điểm +1. Bật tay thì đếm tới khi trọng tài tắt; tiebreak luật giải gọi (6-6, super tiebreak) vẫn tự kết thúc theo cấu hình. Tắt công tắc khi có đội dẫn thì đội đó thắng game tiebreak.
+- KẾT THÚC (tennis): một hộp kết quả theo tỉ số đang có (set đang đánh chốt như hiện tại), XÁC NHẬN là xong trận; hoà thì chọn đội; có "Chỉ kết thúc set này".
 - Tennis: "Đổi giao" chuyển giao cho người giao game kế tiếp, vòng xoay chạy tiếp từ đó. ↕ của cặp đang giao chỉ đổi chỗ, giữ người giao; đổi chỗ có thanh báo kèm Hoàn tác.
-- Dark mode cho sân theo theme của app. Pickleball dùng chung bố cục, giữ luật và lời hô.
+- Dark mode cho sân theo theme của app. Pickleball dùng chung bố cục, giữ luật, lời hô và menu KẾT THÚC cũ (Chốt set / Chọn đội thắng có khoá theo luật).
 
 ## Impact
 

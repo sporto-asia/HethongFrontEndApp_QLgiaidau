@@ -29,16 +29,21 @@ Màn sân SHALL NOT hiện dải gợi ý chọn người giao và chip set ở 
 
 ### Requirement: Tiebreak do trọng tài kết thúc
 
-Trong tiebreak mỗi điểm SHALL cộng 1 và game SHALL NOT tự kết thúc. Tắt công tắc Tiebreak khi có đội dẫn SHALL cho đội đó thắng game tiebreak; khi đang hoà công tắc SHALL bị khoá.
+Trong tiebreak mỗi điểm SHALL cộng 1. Tiebreak trọng tài bật tay SHALL NOT tự kết thúc; tiebreak luật giải gọi (hoà ở mốc tiebreak, super tiebreak set quyết định) SHALL tự kết thúc ở mốc cấu hình khi cách 2 điểm. Tắt công tắc Tiebreak khi có đội dẫn SHALL cho đội đó thắng game tiebreak; khi đang hoà công tắc SHALL bị khoá.
 
-#### Scenario: Kết thúc tiebreak 9-7
-- **GIVEN** set 6-6, tiebreak 9-7
+#### Scenario: Tiebreak bật tay, trọng tài kết thúc 9-7
+- **GIVEN** set 3-3, trọng tài bật Tiebreak, đếm tới 9-7
 - **WHEN** trọng tài tắt Tiebreak
-- **THEN** set thành 7-6 và đóng
+- **THEN** set thành 4-3, game sau là game thường
+
+#### Scenario: Tiebreak theo luật ở 6-6
+- **GIVEN** set 6-6, giải cấu hình tiebreak tới 7
+- **WHEN** đội 1 lên 7-5
+- **THEN** set thành 7-6 và đóng, không cần tắt công tắc
 
 ### Requirement: KẾT THÚC trận một bước
 
-Bấm KẾT THÚC SHALL mở một hộp ghi kết quả theo tỉ số đang có (set đang đánh chốt như hiện tại). Có đội dẫn số set: XÁC NHẬN SHALL kết thúc trận luôn; đang hoà: SHALL cho chọn đội thắng. Kết quả chưa đủ luật SHALL gửi kèm lý do trọng tài kết thúc.
+Ở sân tennis, bấm KẾT THÚC SHALL mở một hộp ghi kết quả theo tỉ số đang có (set đang đánh chốt như hiện tại). Có đội dẫn số set: XÁC NHẬN SHALL kết thúc trận luôn; đang hoà: SHALL cho chọn đội thắng. Kết quả chưa đủ luật SHALL gửi kèm lý do trọng tài kết thúc.
 
 #### Scenario: Kết thúc khi đang dẫn
 - **GIVEN** tennis 6-3, 4-6, 6-4 đang đánh dở

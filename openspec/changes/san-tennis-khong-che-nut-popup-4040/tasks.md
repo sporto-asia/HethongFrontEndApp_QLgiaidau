@@ -8,13 +8,13 @@
 ## 2. Logic tennis
 
 - [x] 2.1 Popup 40-40 + `advantagePlay` một bước undo/redo. Test: TC-TN-4040, TC-RACKET-P-40/41
-- [x] 2.2 Tiebreak không tự kết thúc, tắt công tắc = đội dẫn thắng. Test: TC-TN-TBM, TC-CBD-TN-07/08 cập nhật theo luật mới
+- [x] 2.2 Tiebreak bật tay không tự kết thúc (`tennisTiebreakByRule`), tắt công tắc = đội dẫn thắng. Test: TC-TN-TBM, TC-RACKET-TB-04; TC-CBD-TN-07/08, TC-TENNIS-MTB-01 (luật giải) giữ nguyên
 - [x] 2.3 Đổi giao xoay vòng (`racketRotateServer`). Test: TC-TN-ROT
 - [x] 2.4 ↕ cặp đang giao chỉ đổi chỗ (TC-RACKET-P-13), thanh báo đổi chỗ kèm Hoàn tác
 
 ## 3. KẾT THÚC một bước
 
-- [x] 3.1 `endNowResult` + `finishMatchNow` + hộp `EndMatchDialog` cho racket và pickleball. Test: TC-TN-END, TC-RACKET-P-42
+- [x] 3.1 `endNowResult` + `finishMatchNow` + hộp `EndMatchDialog` cho sân racket; pickleball giữ menu KẾT THÚC có khoá luật. Test: TC-TN-END, TC-RACKET-P-42, pickleball_court_panel_actions_test
 
 ## 4. Kiểm và đưa lên
 

@@ -743,8 +743,9 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     if (state.isMatchComplete) return;
     final t = state.tennis;
     if (t == null) return;
-    // A tie-break counts on until the referee switches it off.
-    if (state.tennisInTiebreak) return;
+    // A tie-break switched on by hand counts on until the referee switches it
+    // off; one the rules call for ends at its target with a 2 point lead.
+    if (state.tennisInTiebreak && !state.tennisTiebreakByRule) return;
     bool won(int a, int b) => tennisGameWon(
       a: a,
       b: b,

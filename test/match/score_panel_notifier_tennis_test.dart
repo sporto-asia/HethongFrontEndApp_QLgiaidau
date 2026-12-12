@@ -113,28 +113,27 @@ void main() {
   group('TC-CBD-TN-07 tie-break from the configuration', () {
     const fiveSix = [SetScoreData(score1: 5, score2: 6)];
 
-    test('6-6 starts a tie-break; the referee ends it, the set is 7-6', () {
+    test('6-6 starts a tie-break to 7 by default', () {
       final c = _container(_config(), sets: fiveSix);
       _points(c, true, 4);
       expect(_state(c).tennis!.isTiebreak, isTrue);
 
-      // Counted one by one past 7: the referee decides when it ends.
-      _points(c, true, 8);
+      _points(c, true, 6);
       expect(_state(c).finishedSets.last.isFinished, isFalse);
-      _panel(c).tennisToggleTiebreak();
+      _points(c, true, 1);
       final set = _state(c).finishedSets.last;
       expect((set.score1, set.score2, set.isFinished), (7, 6, true));
     });
 
-    test('SUPER_10 also counts on until the referee ends it', () {
+    test('SUPER_10 plays the tie-break to 10', () {
       final c = _container(
         _config({'tiebreakMode': 'SUPER_10'}),
         sets: fiveSix,
       );
       _points(c, true, 4);
-      _points(c, true, 10);
+      _points(c, true, 9);
       expect(_state(c).finishedSets.last.isFinished, isFalse);
-      _panel(c).tennisToggleTiebreak();
+      _points(c, true, 1);
       expect(_state(c).finishedSets.last.isFinished, isTrue);
     });
 
@@ -160,13 +159,13 @@ void main() {
     ];
     final superTb = {'finalSetMode': 'SUPER_TIEBREAK'};
 
-    test('points count on; ended by the referee, stored as 7-6', () {
+    test('points count to 10 and the set is stored as 7-6', () {
       final c = _container(_config(superTb), sets: level);
-      _points(c, true, 10);
+      _points(c, true, 9);
       expect(_state(c).finishedSets.length, 2);
       expect(_state(c).isMatchComplete, isFalse);
 
-      _panel(c).tennisToggleTiebreak();
+      _points(c, true, 1);
 
       expect(_state(c).finishedSets.length, 3);
       final set = _state(c).finishedSets.last;
@@ -175,7 +174,17 @@ void main() {
       expect(_state(c).winnerTeam, 1);
     });
 
-    test('a tied match tie-break cannot be ended', () {
+    test('it still needs a 2 point lead', () {
+      final c = _container(_config(superTb), sets: level);
+      _points(c, true, 9);
+      _points(c, false, 9);
+      _points(c, true, 1);
+      expect(_state(c).isMatchComplete, isFalse);
+      _points(c, true, 1);
+      expect(_state(c).isMatchComplete, isTrue);
+    });
+
+    test('the referee may end it early, but not while tied', () {
       final c = _container(_config(superTb), sets: level);
       _points(c, true, 9);
       _points(c, false, 9);
@@ -188,7 +197,6 @@ void main() {
     test('team 2 wins it as 6-7', () {
       final c = _container(_config(superTb), sets: level);
       _points(c, false, 10);
-      _panel(c).tennisToggleTiebreak();
       final set = _state(c).finishedSets.last;
       expect((set.score1, set.score2), (6, 7));
       expect(_state(c).winnerTeam, 2);

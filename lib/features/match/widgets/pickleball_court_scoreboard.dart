@@ -30,7 +30,7 @@ const _minBarWidth = 600.0;
 const _minMiddleHeight = 244.0;
 
 /// Upright phone: the score band between the halves never gets shorter.
-const _minBandHeight = 120.0;
+const _minBandHeight = 156.0;
 
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
@@ -1192,7 +1192,10 @@ class _MiddleColumn extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _SetStrip(sets: scoreboard.sets, leftTeam: leftTeam),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _SetStrip(sets: scoreboard.sets, leftTeam: leftTeam),
+                  ),
                   if (call != null) _CallText(call: call),
                   Row(
                     children: [
@@ -1218,7 +1221,11 @@ class _MiddleColumn extends StatelessWidget {
                     ],
                   ),
                   _NoteText(text: label),
-                  _CourtControls(scoreboard: scoreboard),
+                  // A narrow middle shrinks the buttons rather than cut them.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _CourtControls(scoreboard: scoreboard),
+                  ),
                 ],
               ),
             ),
