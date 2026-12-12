@@ -34,7 +34,11 @@ class CourtMenuActions {
     this.onPickServer,
     this.onSetDeuce,
     this.deuceAdvantage = false,
+    this.compact = false,
   });
+
+  /// Shorter rows, and rows without an action are left out instead of greyed.
+  final bool compact;
 
   /// Tennis: the 40-40 rule (golden point or advantage); null hides it.
   final ValueChanged<bool>? onSetDeuce;
@@ -119,8 +123,7 @@ enum _MenuItem {
   forceWin,
   scoring,
   pickServer,
-  deuceGolden,
-  deuceAdvantage,
+  deuce,
 }
 
 /// The ⋯ button and its popup menu.
@@ -141,6 +144,7 @@ class CourtMenuButton extends StatelessWidget {
     return PopupMenuItem<_MenuItem>(
       value: value,
       enabled: enabled,
+      height: actions.compact ? 40 : kMinInteractiveDimension,
       child: Row(
         children: [
           Icon(icon, size: 20, color: color),
@@ -183,12 +187,92 @@ class CourtMenuButton extends StatelessWidget {
         actions.scoring?.onTap?.call();
       case _MenuItem.pickServer:
         actions.onPickServer?.call();
-      case _MenuItem.deuceGolden:
-        actions.onSetDeuce?.call(false);
-      case _MenuItem.deuceAdvantage:
-        actions.onSetDeuce?.call(true);
+      case _MenuItem.deuce:
+        actions.onSetDeuce?.call(!actions.deuceAdvantage);
     }
   }
+
+  List<PopupMenuItem<_MenuItem>> _rows(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) => [
+    _item(
+      _MenuItem.switchEnds,
+      Icons.swap_vert_rounded,
+      l10n.pickleballCourtActionSwitchEnds,
+      enabled: actions.onSwitchEnds != null,
+    ),
+    _item(
+      _MenuItem.undo,
+      Icons.undo_rounded,
+      l10n.pickleballCourtUndo,
+      enabled: actions.onUndo != null,
+    ),
+    if (actions.showRedo)
+      _item(
+        _MenuItem.redo,
+        Icons.redo_rounded,
+        l10n.courtRedo,
+        enabled: actions.onRedo != null,
+      ),
+    _item(
+      _MenuItem.restore,
+      Icons.restart_alt_rounded,
+      l10n.pickleballCourtRestoreAutomatic,
+      enabled: actions.onRestoreAutomatic != null,
+    ),
+    _item(
+      _MenuItem.autoSwitch,
+      Icons.swap_horiz_rounded,
+      l10n.pickleballCourtAutoSwitch,
+      enabled: actions.onToggleAutoSwitch != null,
+      checked: actions.autoSwitchEnds,
+    ),
+    if (actions.onPickServer != null)
+      _item(
+        _MenuItem.pickServer,
+        Icons.sports_tennis_rounded,
+        l10n.racketPickServer,
+        enabled: true,
+      ),
+    if (actions.onToggleOverride != null)
+      _item(
+        _MenuItem.override,
+        Icons.rule_rounded,
+        l10n.matchOverrideLabel,
+        enabled: true,
+        checked: actions.overrideEnabled,
+      ),
+    if (actions.scoring case final scoring?)
+      _item(
+        _MenuItem.scoring,
+        Icons.sports_score_rounded,
+        l10n.pickleballScoringMenu,
+        enabled: scoring.onTap != null,
+        subtitle: scoring.onTap == null
+            ? l10n.pickleballScoringLocked
+            : scoring.currentLabel,
+      ),
+    // One row: the rule in play under the title; a tap switches it.
+    if (actions.onSetDeuce != null)
+      _item(
+        _MenuItem.deuce,
+        actions.deuceAdvantage ? Icons.balance_rounded : Icons.bolt_rounded,
+        l10n.liveDeuceRuleTitle,
+        enabled: true,
+        subtitle: actions.deuceAdvantage
+            ? l10n.liveDeuceRuleAdvantage
+            : l10n.liveDeuceRuleGolden,
+      ),
+    if (actions.onForceWin != null)
+      _item(
+        _MenuItem.forceWin,
+        Icons.flag_rounded,
+        l10n.matchForceWin,
+        enabled: true,
+        color: context.colors.error,
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -198,93 +282,8 @@ class CourtMenuButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       onSelected: _run,
       itemBuilder: (_) => [
-        _item(
-          _MenuItem.switchEnds,
-          Icons.swap_vert_rounded,
-          l10n.pickleballCourtActionSwitchEnds,
-          enabled: actions.onSwitchEnds != null,
-        ),
-        _item(
-          _MenuItem.undo,
-          Icons.undo_rounded,
-          l10n.pickleballCourtUndo,
-          enabled: actions.onUndo != null,
-        ),
-        if (actions.showRedo)
-          _item(
-            _MenuItem.redo,
-            Icons.redo_rounded,
-            l10n.courtRedo,
-            enabled: actions.onRedo != null,
-          ),
-        _item(
-          _MenuItem.restore,
-          Icons.restart_alt_rounded,
-          l10n.pickleballCourtRestoreAutomatic,
-          enabled: actions.onRestoreAutomatic != null,
-        ),
-        _item(
-          _MenuItem.autoSwitch,
-          Icons.swap_horiz_rounded,
-          l10n.pickleballCourtAutoSwitch,
-          enabled: actions.onToggleAutoSwitch != null,
-          checked: actions.autoSwitchEnds,
-        ),
-        if (actions.onPickServer != null)
-          _item(
-            _MenuItem.pickServer,
-            Icons.sports_tennis_rounded,
-            l10n.racketPickServer,
-            enabled: true,
-          ),
-        if (actions.onToggleOverride != null)
-          _item(
-            _MenuItem.override,
-            Icons.rule_rounded,
-            l10n.matchOverrideLabel,
-            enabled: true,
-            checked: actions.overrideEnabled,
-          ),
-        if (actions.scoring case final scoring?)
-          _item(
-            _MenuItem.scoring,
-            Icons.sports_score_rounded,
-            l10n.pickleballScoringMenu,
-            enabled: scoring.onTap != null,
-            subtitle: scoring.onTap == null
-                ? l10n.pickleballScoringLocked
-                : scoring.currentLabel,
-          ),
-        if (actions.onSetDeuce != null) ...[
-          const PopupMenuDivider(),
-          PopupMenuItem<_MenuItem>(
-            enabled: false,
-            height: 32,
-            child: Text(l10n.liveDeuceRuleTitle),
-          ),
-          _item(
-            _MenuItem.deuceGolden,
-            Icons.bolt_rounded,
-            l10n.liveDeuceRuleGolden,
-            enabled: true,
-            checked: !actions.deuceAdvantage,
-          ),
-          _item(
-            _MenuItem.deuceAdvantage,
-            Icons.balance_rounded,
-            l10n.liveDeuceRuleAdvantage,
-            enabled: true,
-            checked: actions.deuceAdvantage,
-          ),
-        ],
-        if (actions.onForceWin != null)
-          _item(
-            _MenuItem.forceWin,
-            Icons.flag_rounded,
-            l10n.matchForceWin,
-            enabled: true,
-            color: context.colors.error,
-          ),
+        for (final item in _rows(context, l10n))
+          if (!actions.compact || item.enabled) item,
       ],
       child: Container(
         width: _iconButtonSize,

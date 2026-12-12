@@ -2,12 +2,14 @@ import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
+import 'package:app_quanly_giaidau/domain/services/racket_court_layout.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_panel.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/lavish_kit.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -297,20 +299,17 @@ void main() {
   );
 
   group('TC-TN-DEUCE-MENU-02 the 40-40 rule in the court ⋯ menu', () {
-    testWidgets('tennis: shows the rule in play and switches it', (
+    testWidgets('tennis: one row shows the rule in play, a tap switches it', (
       tester,
     ) async {
       final c = await _pump(tester, _tennis(), doubles: false);
       await tester.tap(find.byTooltip('More actions'));
       await tester.pumpAndSettle();
       expect(find.text('At 40-40'), findsOneWidget);
-      expect(find.text('Golden point'), findsOneWidget);
       expect(find.text('Deuce · win by 2 (AD)'), findsOneWidget);
+      expect(find.text('Golden point'), findsNothing);
 
-      // The menu scrolls on a short landscape screen.
-      await tester.ensureVisible(find.text('Golden point'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Golden point'));
+      await tester.tap(find.text('At 40-40'));
       await tester.pumpAndSettle();
 
       expect(_read(c).tennisDeuceRule, isFalse);
@@ -324,6 +323,65 @@ void main() {
       expect(find.text('At 40-40'), findsNothing);
     });
   });
+
+  testWidgets(
+    'TC-RACKET-MENU-COMPACT-01 the court menu leaves out what never works here',
+    (tester) async {
+      await _pump(tester, _tennis(), doubles: false);
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      for (final label in ['Restore automatic', 'Auto switch ends']) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+      expect(find.text('Choose server'), findsOneWidget);
+    },
+  );
+
+  testWidgets('TC-TN-TB-NOTE-01 the tie-break shows no serve/ends note', (
+    tester,
+  ) async {
+    final c = await _pump(tester, _tennis(), doubles: false);
+    await tester.tap(find.byTooltip('Tiebreak'));
+    await tester.pump();
+    expect(_read(c).tennisInTiebreak, isTrue);
+    expect(find.textContaining('Tie-break 7'), findsNothing);
+    await _flush(tester);
+  });
+
+  testWidgets(
+    'TC-TN-SERVE-4-01 Change serve walks the ball over all four players, nobody moves',
+    (tester) async {
+      await _pump(tester, _tennisDoubles(), doubles: true);
+      await tester.tap(find.text('An'));
+      await tester.pump();
+      List<RacketCourtCell> cells() =>
+          tester.widget<RacketCourtView>(find.byType(RacketCourtView)).cells;
+      String spot(RacketCourtCell x) => '${x.team}${x.rightCourt ? 'R' : 'L'}';
+      Map<String, String> places() => {
+        for (final x in cells())
+          if (x.playerIndex != null) '${x.team}/${x.playerIndex}': spot(x),
+      };
+      final start = places();
+      final served = <String>{};
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.text('Change serve'));
+        await tester.pump();
+        expect(places(), start, reason: 'press ${i + 1}');
+        served.add(
+          spot(cells().firstWhere((x) => x.role == CourtCellRole.server)),
+        );
+      }
+      expect(served, hasLength(4));
+
+      // Undo brings the serve back; the old spot must not stick to it.
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(places(), start);
+      await _flush(tester);
+    },
+  );
 
   testWidgets(
     'TC-RACKET-REDO-UI-02 undo and redo are round icon buttons without words',

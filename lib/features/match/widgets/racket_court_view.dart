@@ -227,6 +227,7 @@ class RacketCourtView extends StatelessWidget {
                   overrideEnabled: overrideEnabled,
                   onSetDeuce: interactive ? onSetDeuce : null,
                   deuceAdvantage: deuceAdvantage,
+                  compact: true,
                 ),
                 onFinishSet: onFinishSet,
                 finishSetEnabled: finishSetEnabled,

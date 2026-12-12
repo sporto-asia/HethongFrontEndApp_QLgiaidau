@@ -75,7 +75,9 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     }
     if (!increment) return _notifier.tennisRemovePoint(first);
     bool? advantage;
-    if (ref.read(scorePanelNotifierProvider(widget.params)).tennisDeucePending) {
+    if (ref
+        .read(scorePanelNotifierProvider(widget.params))
+        .tennisDeucePending) {
       advantage = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
@@ -86,7 +88,14 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     _notifier.tennisAwardPoint(first, advantagePlay: advantage);
   }
 
-  void _rotateServe() => _notifier.racketRotateServer();
+  /// "Change serve": the ball goes to the next server where they stand now.
+  /// Nobody changes cell; the rules alone would put every server on the right.
+  void _rotateServe() {
+    final before = ref.read(scorePanelNotifierProvider(widget.params));
+    final places = _placesNow(before);
+    if (!_notifier.racketRotateServer() || !before.tennisDoubles) return;
+    _keepPlaces(places, ref.read(scorePanelNotifierProvider(widget.params)));
+  }
 
   /// A swap moves two players; the bar says who, and Undo swaps them back.
   void _announceSwap(SwapPlaces action, List<String> names, VoidCallback undo) {
@@ -98,14 +107,17 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         SnackBar(
           content: Text(l10n.courtSwapped(names[0], names[1])),
           duration: const Duration(seconds: 3),
-          action: SnackBarAction(label: l10n.pickleballCourtUndo, onPressed: undo),
+          action: SnackBarAction(
+            label: l10n.pickleballCourtUndo,
+            onPressed: undo,
+          ),
         ),
       );
   }
 
   /// Where the server picked last stands, until the next point is played: a
   /// pick never moves anyone, the ball just goes to the tapped player's cell.
-  ({bool right, String scoreKey})? _stayPut;
+  ({Map<(int, int), bool> places, String scoreKey})? _stayPut;
 
   String _scoreKey(ScorePanelState s) {
     final i = s.racketTennisInput;
@@ -116,23 +128,34 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
   /// The server cell side to draw, null once the score moved on.
   bool? _serverRightOverride(ScorePanelState s) {
     final stay = _stayPut;
-    return stay != null && stay.scoreKey == _scoreKey(s) ? stay.right : null;
+    if (stay == null || stay.scoreKey != _scoreKey(s)) return null;
+    final team = s.racketServerTeam;
+    final index = s.racketServerPlayerIndex(doubles: true);
+    if (team == null || index == null) return null;
+    return stay.places[(team, index)];
   }
+
+  /// Where each player is drawn now: (team, player index) -> right cell.
+  Map<(int, int), bool> _placesNow(ScorePanelState s) => {
+    for (final c in s.racketCells(
+      doubles: true,
+      serverRight: _serverRightOverride(s),
+    ))
+      if (c.playerIndex case final i?) (c.team, i): c.rightCourt,
+  };
+
+  void _keepPlaces(Map<(int, int), bool> places, ScorePanelState s) =>
+      setState(() => _stayPut = (places: places, scoreKey: _scoreKey(s)));
 
   /// Runs a server pick and keeps the picked player in the cell where they
   /// stood. The rules would put the server in the cell of the point parity.
   bool _pickInPlace(int team, int index, bool Function() pick) {
-    final before = ref.read(scorePanelNotifierProvider(widget.params));
     // Read the cells as drawn now, so a second pick keeps the cell shown.
-    final right = before
-        .racketCells(doubles: true, serverRight: _serverRightOverride(before))
-        .where((c) => c.team == team && c.playerIndex == index)
-        .map((c) => c.rightCourt)
-        .firstOrNull;
-    final done = pick();
-    if (!done || right == null) return done;
-    final after = ref.read(scorePanelNotifierProvider(widget.params));
-    setState(() => _stayPut = (right: right, scoreKey: _scoreKey(after)));
+    final places = _placesNow(
+      ref.read(scorePanelNotifierProvider(widget.params)),
+    );
+    if (!pick()) return false;
+    _keepPlaces(places, ref.read(scorePanelNotifierProvider(widget.params)));
     return true;
   }
 
@@ -334,9 +357,7 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
       return [if (team != 0) l10n.racketGamePoint(names[team - 1])];
     }
     final t = state.tennis ?? const TennisGameState();
-    if (state.tennisInTiebreak) {
-      return [l10n.racketTiebreakServe(state.tennisPlan.tiebreakTarget)];
-    }
+    if (state.tennisInTiebreak) return const [];
     final a = t.team1GamePoints;
     final b = t.team2GamePoints;
     if (a < 3 || b < 3) return const [];
@@ -387,7 +408,10 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     final tennisDoubles = !readOnly && doubles && state.tennisDoubles;
     String teamLabel(int team) {
       final players = team == 1 ? players1 : players2;
-      final named = [for (final p in players) if (p.trim().isNotEmpty) p];
+      final named = [
+        for (final p in players)
+          if (p.trim().isNotEmpty) p,
+      ];
       return named.isEmpty ? (team == 1 ? name1 : name2) : named.join('/');
     }
 
@@ -496,15 +520,11 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
   /// players stand for this point; the server stays the same player.
   void _swapServingPair(int team) {
     final state = ref.read(scorePanelNotifierProvider(widget.params));
-    final server = state.racketServerPlayerIndex(doubles: true);
-    if (server == null) return;
-    final right = state
-        .racketCells(doubles: true, serverRight: _serverRightOverride(state))
-        .where((c) => c.team == team && c.playerIndex == server)
-        .map((c) => c.rightCourt)
-        .firstOrNull;
-    if (right == null) return;
-    setState(() => _stayPut = (right: !right, scoreKey: _scoreKey(state)));
+    final places = _placesNow(state);
+    final a = places[(team, 0)];
+    final b = places[(team, 1)];
+    if (a == null || b == null) return;
+    _keepPlaces({...places, (team, 0): b, (team, 1): a}, state);
   }
 }
 
