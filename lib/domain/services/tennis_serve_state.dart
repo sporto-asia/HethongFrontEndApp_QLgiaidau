@@ -507,6 +507,30 @@ TennisCourtState? tennisTakeServe(
   return tennisCorrectServer(s, flipped, team, player);
 }
 
+/// "Change serve" in doubles: the serve moves on to the next of the four
+/// players (A1, B1, A2, B2) and the games after carry on from there. Handing
+/// the serve to the other team shifts its turn count, so the team that lost
+/// the serve is set to send its other player next time.
+TennisCourtState? tennisRotateServe(TennisScoreInput s, TennisCourtState c) {
+  final now = tennisServeOf(s, c);
+  final nextGame = TennisScoreInput(
+    setIndex: s.setIndex,
+    gamesBefore: s.gamesBefore,
+    games1: s.games1 + 1,
+    games2: s.games2,
+  );
+  final next = tennisServeOf(nextGame, c);
+  final flipped = c.copyWith(firstServerTeam: _other(_firstTeam(c)));
+  final handed = tennisCorrectServer(s, flipped, next.team, next.playerIndex);
+  if (handed == null) return null;
+  final first =
+      (1 - now.playerIndex) ^ (_turnsBefore(nextGame, handed, now.team) % 2);
+  return handed.withChoice(
+    s.setIndex,
+    handed.choiceAt(s.setIndex).withServeFirst(now.team, first),
+  );
+}
+
 /// A tap picks the server at once (no menu): before anyone was chosen, or
 /// when [team] serves now and has not chosen for this set yet.
 bool tennisQuickPick(TennisScoreInput s, TennisCourtState c, int team) {

@@ -159,7 +159,6 @@ class RacketUndoStep {
     required this.finishedSets,
     required this.pick,
     required this.tennisCourt,
-    required this.closedSetCount,
   });
 
   final RallySetState? rally;
@@ -167,10 +166,6 @@ class RacketUndoStep {
   final List<SetScoreData> finishedSets;
   final RacketServePick pick;
   final TennisCourtState tennisCourt;
-
-  /// Sets closed at that moment: a step from an earlier set can no longer be
-  /// restored once a set has been closed.
-  final int closedSetCount;
 }
 
 const Object _footballUnset = Object();

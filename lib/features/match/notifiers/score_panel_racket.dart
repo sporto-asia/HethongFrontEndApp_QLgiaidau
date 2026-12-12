@@ -62,15 +62,12 @@ extension ScorePanelRacket on ScorePanelState {
       ? finishedSets.where((set) => set.isFinished).length
       : finishedSets.length;
 
-  /// The newest step can be taken back while no set was closed since.
-  bool get canRacketUndo =>
-      racketUndo.isNotEmpty &&
-      racketUndo.last.closedSetCount == racketClosedSetCount;
+  /// The newest step can be taken back, also past a closed set, until the
+  /// match is over (a finished match is reopened on the server, not here).
+  bool get canRacketUndo => racketUndo.isNotEmpty && !this.isMatchComplete;
 
-  /// The newest undone step can come back while no set was closed since.
-  bool get canRacketRedo =>
-      racketRedo.isNotEmpty &&
-      racketRedo.last.closedSetCount == racketClosedSetCount;
+  /// The newest undone step can come back until the match is over.
+  bool get canRacketRedo => racketRedo.isNotEmpty && !this.isMatchComplete;
 
   /// The first server can be picked only before any point of the match.
   bool get racketCanPickFirstServer =>

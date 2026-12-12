@@ -49,6 +49,7 @@ ProviderContainer _container(
   SportConfig config, {
   List<SetScoreData> sets = const [],
   TennisGameState? tennis,
+  bool doubles = false,
 }) {
   final container = ProviderContainer(
     overrides: [
@@ -56,7 +57,12 @@ ProviderContainer _container(
       scorePanelNotifierProvider.overrideWith2(
         (arg) => _Panel(
           arg,
-          ScorePanelState(config: config, finishedSets: sets, tennis: tennis),
+          ScorePanelState(
+            config: config,
+            finishedSets: sets,
+            tennis: tennis,
+            tennisDoubles: doubles,
+          ),
         ),
       ),
     ],
@@ -388,6 +394,61 @@ void main() {
 
       _panel(c).racketUndoStep();
       expect(_state(c).racketServerTeam, 1);
+    });
+
+    (int?, int?) server(ProviderContainer c) => (
+      _state(c).racketServerTeam,
+      _state(c).racketServerPlayerIndex(doubles: true),
+    );
+
+    test('doubles at 2-1: the serve goes round all four players', () {
+      final c = _container(_config(), doubles: true);
+      _panel(c).racketCorrectServer(1, 0);
+      _points(c, true, 2);
+      _points(c, false, 1);
+      expect(server(c), (1, 0));
+
+      final seen = <(int?, int?)>[];
+      for (var i = 0; i < 4; i++) {
+        expect(_panel(c).racketRotateServer(), isTrue);
+        seen.add(server(c));
+      }
+
+      expect(seen, [(2, 0), (1, 1), (2, 1), (1, 0)]);
+      expect(_state(c).tennis!.team1GamePoints, 2, reason: 'score kept');
+    });
+
+    test('doubles: the games after a change follow the new rotation', () {
+      final c = _container(_config(), doubles: true);
+      _panel(c).racketCorrectServer(1, 0);
+      _panel(c).racketRotateServer(); // Team 2, player 0 serves game 1.
+
+      final seen = <(int?, int?)>[server(c)];
+      for (var game = 0; game < 3; game++) {
+        _points(c, true, 4);
+        seen.add(server(c));
+      }
+
+      expect(seen, [(2, 0), (1, 1), (2, 1), (1, 0)]);
+    });
+
+    test('doubles: each change is one Undo step, Redo brings it back', () {
+      final c = _container(_config(), doubles: true);
+      _panel(c).racketCorrectServer(1, 0);
+      _points(c, true, 2);
+      _points(c, false, 1);
+      _panel(c).racketRotateServer();
+      _panel(c).racketRotateServer();
+      expect(server(c), (1, 1));
+
+      _panel(c).racketUndoStep();
+      expect(server(c), (2, 0));
+      _panel(c).racketUndoStep();
+      expect(server(c), (1, 0));
+      _panel(c).racketRedoStep();
+      _panel(c).racketRedoStep();
+      expect(server(c), (1, 1));
+      expect(_state(c).tennis!.team1GamePoints, 2);
     });
   });
 

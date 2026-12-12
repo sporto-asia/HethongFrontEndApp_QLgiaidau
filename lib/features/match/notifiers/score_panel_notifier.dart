@@ -1142,7 +1142,6 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       finishedSets: state.finishedSets,
       pick: state.racketPick,
       tennisCourt: state.tennisCourt,
-      closedSetCount: state.racketClosedSetCount,
     );
   }
 
@@ -1260,17 +1259,9 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     final team = state.racketServerTeam;
     if (team == null) return false;
     if (!_tennisDoubles) return racketCorrectServer(3 - team, 0);
-    final now = state.racketTennisInput;
-    final next = tennisServeOf(
-      TennisScoreInput(
-        setIndex: now.setIndex,
-        gamesBefore: now.gamesBefore,
-        games1: now.games1 + 1,
-        games2: now.games2,
-      ),
-      state.tennisCourt,
+    return _setTennisCourt(
+      tennisRotateServe(state.racketTennisInput, state.tennisCourt),
     );
-    return racketCorrectServer(next.team, next.playerIndex);
   }
 
   bool _racketCorrectBadmintonServer(int team, int playerIndex) {

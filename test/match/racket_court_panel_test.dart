@@ -258,6 +258,45 @@ void main() {
   );
 
   testWidgets(
+    'TC-RACKET-REDO-UI-04 at 2-1 undo and redo cover points and Change serve',
+    (tester) async {
+      final c = await _pump(tester, _tennisDoubles(), doubles: true);
+      await tester.tap(find.text('An'));
+      await tester.pump();
+      for (final team in [1, 1, 2]) {
+        await tester.tap(find.byTooltip('Add point for team $team'));
+        await tester.pump();
+      }
+      expect(_read(c).tennis!.team1GamePoints, 2);
+      final before = _read(c).racketServerTeam;
+
+      await tester.tap(find.text('Change serve'));
+      await tester.pump();
+      expect(_read(c).racketServerTeam, isNot(before));
+
+      // Undo: the serve change first, then the last point.
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(_read(c).racketServerTeam, before);
+      expect(_onTap(tester, 'Undo'), isNotNull);
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pump();
+      expect(_read(c).tennis!.team2GamePoints, 0);
+
+      // Redo brings both back in order.
+      expect(_onTap(tester, 'Redo'), isNotNull);
+      await tester.tap(find.byTooltip('Redo'));
+      await tester.pump();
+      expect(_read(c).tennis!.team2GamePoints, 1);
+      await tester.tap(find.byTooltip('Redo'));
+      await tester.pump();
+      expect(_read(c).racketServerTeam, isNot(before));
+      expect(_onTap(tester, 'Redo'), isNull);
+      await _flush(tester);
+    },
+  );
+
+  testWidgets(
     'TC-RACKET-REDO-UI-02 undo and redo are round icon buttons without words',
     (tester) async {
       await _pump(tester, _tennis(), doubles: false);

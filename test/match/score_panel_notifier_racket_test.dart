@@ -237,11 +237,50 @@ void main() {
     });
   });
 
-  group('TC-RACKET-N-05 undo stops at a closed set', () {
-    test('the point that closes the set cannot be undone', () {
+  group('TC-RACKET-N-05 undo and redo reach back past a closed set', () {
+    test('the point that closes a badminton set can be undone', () {
       final c = _container(_badminton(), rally: _lateSet);
       _rally(c, true, 1);
       expect(_state(c).finishedSets.length, 1);
+
+      expect(_panel(c).racketUndoStep(), isTrue);
+      expect(_state(c).finishedSets, isEmpty);
+      expect(_state(c).rally!.currentP1, _lateSet.currentP1);
+
+      expect(_panel(c).racketRedoStep(), isTrue);
+      expect(_state(c).finishedSets.length, 1);
+    });
+
+    test('tennis: undo reopens the set at 5-0 40-0, redo closes it again', () {
+      final c = _container(
+        _tennis(),
+        sets: const [SetScoreData(score1: 5, score2: 0)],
+        tennis: const TennisGameState(team1GamePoints: 3),
+      );
+      _tennisPoints(c, true, 1);
+      expect(_state(c).finishedSets.first.isFinished, isTrue);
+
+      expect(_panel(c).racketUndoStep(), isTrue);
+      final set = _state(c).finishedSets.first;
+      expect((set.score1, set.score2, set.isFinished), (5, 0, false));
+      expect(_state(c).tennis!.team1GamePoints, 3);
+
+      expect(_panel(c).racketRedoStep(), isTrue);
+      expect(_state(c).finishedSets.first.isFinished, isTrue);
+    });
+
+    test('nothing is undone once the match is over', () {
+      final c = _container(
+        _tennis(),
+        sets: const [
+          SetScoreData(score1: 6, score2: 0, isFinished: true),
+          SetScoreData(score1: 5, score2: 0),
+        ],
+        tennis: const TennisGameState(team1GamePoints: 3),
+      );
+      _tennisPoints(c, true, 1);
+      expect(_state(c).isMatchComplete, isTrue);
+
       expect(_state(c).canRacketUndo, isFalse);
       expect(_panel(c).racketUndoStep(), isFalse);
     });
