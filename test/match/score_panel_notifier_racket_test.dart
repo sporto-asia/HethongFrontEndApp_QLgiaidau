@@ -438,18 +438,16 @@ void main() {
       expect(_state(c).racketPick.endsFlipped, isTrue);
     });
 
-    test('tennis tie-break: the 6th point, minus, plus flips only once', () {
+    test('tennis tie-break: the 6th point and its minus keep the ends', () {
       final c = _container(
         _tennis(),
         sets: const [SetScoreData(score1: 6, score2: 6)],
         tennis: const TennisGameState(isTiebreak: true, team1GamePoints: 5),
       );
       _tennisPoints(c, true, 1);
-      expect(_state(c).racketPick.endsFlipped, isTrue);
+      expect(_state(c).racketPick.endsFlipped, isFalse);
       _panel(c).tennisRemovePoint(true);
       expect(_state(c).racketPick.endsFlipped, isFalse);
-      _tennisPoints(c, true, 1);
-      expect(_state(c).racketPick.endsFlipped, isTrue);
     });
   });
 

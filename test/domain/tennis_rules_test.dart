@@ -227,12 +227,6 @@ void main() {
       expect(tennisChangeEndsAfterGame(2), isFalse);
       expect(tennisChangeEndsAfterGame(13), isTrue);
     });
-    test('tie-break: every 6 points', () {
-      expect(tennisTiebreakChangeEnds(0), isFalse);
-      expect(tennisTiebreakChangeEnds(5), isFalse);
-      expect(tennisTiebreakChangeEnds(6), isTrue);
-      expect(tennisTiebreakChangeEnds(12), isTrue);
-    });
   });
 
   group('TC-RACKET-T-04 service games of a team', () {

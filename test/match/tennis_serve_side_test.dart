@@ -211,18 +211,18 @@ void main() {
       expect(cells, [true, false, true, false]);
     });
 
-    test('ends change after the 6th point only, then after the set', () {
+    test('ends stay put in the tie-break, then change after the set', () {
       final c = tiebreak();
       final flips = <bool>[];
       for (var point = 0; point < 6; point++) {
         _tennisPoints(c, point.isEven, 1);
         flips.add(_state(c).racketPick.endsFlipped);
       }
-      expect(flips, [false, false, false, false, false, true]);
+      expect(flips, everyElement(isFalse));
       // 3-3, team 1 takes four straight: 7-3 closes the set at 7-6 (odd).
       _tennisPoints(c, true, 4);
       expect(_state(c).finishedSets.single.isFinished, isTrue);
-      expect(_state(c).racketPick.endsFlipped, isFalse);
+      expect(_state(c).racketPick.endsFlipped, isTrue);
     });
 
     test('the tie-break server leads the next set after the game server', () {
@@ -231,12 +231,12 @@ void main() {
       expect(_state(c).racketServerTeam, 2);
     });
 
-    test('undo of the 6th point changes the ends back', () {
+    test('undo of the 6th point keeps the ends and the serve rotation', () {
       final c = tiebreak();
       for (var point = 0; point < 6; point++) {
         _tennisPoints(c, point.isEven, 1);
       }
-      expect(_state(c).racketPick.endsFlipped, isTrue);
+      expect(_state(c).racketPick.endsFlipped, isFalse);
       _panel(c).racketUndoStep();
       expect(_state(c).racketPick.endsFlipped, isFalse);
       // 5 points played: turn 3, so team 2 serves the 6th point again.

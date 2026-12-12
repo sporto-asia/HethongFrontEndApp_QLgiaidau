@@ -247,30 +247,15 @@ void main() {
       expect(cells, [true, false, true, false]);
     });
 
-    test('players change ends after the 6th point and not before', () {
+    test('ends never change by themselves during the tie-break', () {
       final c = _matchTiebreak();
       final flips = <bool>[];
-      for (var point = 0; point < 6; point++) {
+      for (var point = 0; point < 12; point++) {
         _play(c, [point.isEven]);
         flips.add(_state(c).racketPick.endsFlipped);
       }
-      expect(flips, [false, false, false, false, false, true]);
-    });
-
-    test('players change ends again after the 12th point', () {
-      final c = _matchTiebreak();
-      _play(c, _scoreTo(6, 6));
-      expect(_state(c).racketPick.endsFlipped, isFalse);
+      expect(flips, everyElement(isFalse));
       expect(_points(c), (t1: 6, t2: 6));
-    });
-
-    test('undo of the 6th point puts the ends back', () {
-      final c = _matchTiebreak();
-      _play(c, _scoreTo(3, 3));
-      expect(_state(c).racketPick.endsFlipped, isTrue);
-      expect(_panel(c).racketUndoStep(), isTrue);
-      expect(_state(c).racketPick.endsFlipped, isFalse);
-      expect(_points(c).t1 + _points(c).t2, 5);
     });
   });
 

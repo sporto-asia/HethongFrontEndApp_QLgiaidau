@@ -774,11 +774,6 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       ),
       errorMessage: null,
     );
-    // A tie-break point that changed ends takes its change of ends back too.
-    if (t.isTiebreak &&
-        tennisTiebreakChangeEnds(t.team1GamePoints + t.team2GamePoints)) {
-      _racketFlipEnds();
-    }
     _persistTennisCourt();
     _scheduleLiveSync();
   }
@@ -1283,7 +1278,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   }
 
   /// Tennis: change ends after every odd game of a set (a tie-break counts as
-  /// one game) and every 6 points of a tie-break.
+  /// one game). Inside a tie-break the referee changes ends by hand (⇄).
   void _racketEndsAfterTennisPoint(int gamesBefore) {
     if (state.config.kind != SportRuleKind.tennis) return;
     final games = _tennisGames();
@@ -1291,13 +1286,6 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       final set = state.finishedSets.isEmpty ? null : state.finishedSets.last;
       final inSet = set == null ? 0 : set.score1 + set.score2;
       if (tennisChangeEndsAfterGame(inSet)) _racketFlipEnds();
-      return;
-    }
-    final t = state.tennis;
-    if (t != null &&
-        t.isTiebreak &&
-        tennisTiebreakChangeEnds(t.team1GamePoints + t.team2GamePoints)) {
-      _racketFlipEnds();
     }
   }
 

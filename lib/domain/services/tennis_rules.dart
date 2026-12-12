@@ -160,10 +160,6 @@ int tennisGamePointTeam({
 /// Players change ends after every odd numbered game of a set.
 bool tennisChangeEndsAfterGame(int gamesInSet) => gamesInSet.isOdd;
 
-/// In a tie-break players change ends every 6 points.
-bool tennisTiebreakChangeEnds(int tiebreakPoints) =>
-    tiebreakPoints > 0 && tiebreakPoints % 6 == 0;
-
 /// How many service games [team] already served, out of [gamesPlayed] games
 /// played before the current one (a tie-break counts as one game).
 int tennisTeamServiceGames({
