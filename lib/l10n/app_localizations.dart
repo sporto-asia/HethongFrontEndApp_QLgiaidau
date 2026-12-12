@@ -4544,6 +4544,24 @@ abstract class AppLocalizations {
   /// **'Lên AD, chơi tiếp'**
   String get courtDeuceAdvantageHint;
 
+  /// No description provided for @liveDeuceRuleTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Luật 40-40'**
+  String get liveDeuceRuleTitle;
+
+  /// No description provided for @liveDeuceRuleGolden.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm vàng'**
+  String get liveDeuceRuleGolden;
+
+  /// No description provided for @liveDeuceRuleAdvantage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Deuce · cách 2 điểm (AD)'**
+  String get liveDeuceRuleAdvantage;
+
   /// No description provided for @courtCancelNoPoint.
   ///
   /// In vi, this message translates to:

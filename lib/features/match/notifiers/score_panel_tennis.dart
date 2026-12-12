@@ -57,7 +57,7 @@ extension ScorePanelTennis on ScorePanelState {
   /// No-Ad for the game being played: the referee's pick at 40-40 wins over
   /// the configuration.
   bool get tennisNoAd {
-    final pick = tennis?.advantagePlay;
+    final pick = tennis?.advantagePlay ?? tennisDeuceRule;
     return pick == null ? config.noAd : !pick;
   }
 
@@ -65,6 +65,8 @@ extension ScorePanelTennis on ScorePanelState {
   /// referee's pick between golden point and advantage.
   bool get tennisDeucePending {
     if (tennisInTiebreak) return false;
+    // Asked once per match: the pick then holds (change it in the ⋯ menu).
+    if (tennisDeuceRule != null || tennis?.advantagePlay != null) return false;
     final a = tennis?.team1GamePoints ?? 0;
     return a >= 3 && a == (tennis?.team2GamePoints ?? 0);
   }

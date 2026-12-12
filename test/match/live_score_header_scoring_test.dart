@@ -78,9 +78,11 @@ MatchModel _match({
   bool h2hOverlayVisible = false,
   bool bracketOverlayVisible = false,
   Map<String, dynamic>? scoreDetails,
+  String? sportKey,
 }) {
   return MatchModel(
     scoreDetails: scoreDetails,
+    sportKey: sportKey,
     id: _matchId,
     tournamentId: _tournamentId,
     round: round,
@@ -331,6 +333,50 @@ void main() {
         expect(h2h, findsOneWidget);
       },
     );
+
+    testWidgets(
+      'TC-TN-DEUCE-MENU-01 tennis: the ⋮ menu shows and changes the 40-40 rule',
+      (tester) async {
+        await _pumpLiveScreen(
+          tester,
+          auth: _refereeAuth,
+          match: _match(sportKey: 'tennis'),
+          isViewer: true,
+        );
+        await tester.tap(find.byKey(const ValueKey('live-more-menu')));
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.text('At 40-40'), findsOneWidget);
+        bool checked(String value) => tester
+            .widgetList<CheckedPopupMenuItem<String>>(
+              find.byType(CheckedPopupMenuItem<String>),
+            )
+            .firstWhere((i) => i.value == value)
+            .checked;
+        expect(checked('deuce-advantage'), isTrue, reason: 'default rule');
+        expect(checked('deuce-golden'), isFalse);
+
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.text('Golden point'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.byKey(const ValueKey('live-more-menu')));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(checked('deuce-golden'), isTrue);
+        expect(checked('deuce-advantage'), isFalse);
+      },
+    );
+
+    testWidgets('no 40-40 rule in the menu outside tennis', (tester) async {
+      await _pumpLiveScreen(
+        tester,
+        auth: _refereeAuth,
+        match: _match(),
+        isViewer: true,
+      );
+      await tester.tap(find.byKey(const ValueKey('live-more-menu')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('At 40-40'), findsNothing);
+    });
 
     testWidgets('viewer has no overlay toggles', (tester) async {
       await _pumpLiveScreen(

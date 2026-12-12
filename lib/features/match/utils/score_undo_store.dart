@@ -38,6 +38,14 @@ String undoScoreSignature(ScorePanelState state) {
 
 String _racketKey(String matchId) => 'score_undo_racket_$matchId';
 String _pickleballKey(String matchId) => 'score_undo_pickleball_$matchId';
+String _deuceRuleKey(String matchId) => 'tennis_deuce_rule_$matchId';
+
+/// Saves the tennis 40-40 rule picked for the match (true: advantage).
+Future<void> saveTennisDeuceRule(String matchId, bool advantage) =>
+    _write(_deuceRuleKey(matchId), {'advantage': advantage});
+
+Future<bool?> loadTennisDeuceRule(String matchId) =>
+    _read(_deuceRuleKey(matchId), (json) => json['advantage'] as bool);
 
 /// Saves the badminton / tennis Undo and Redo stacks of [state] (or clears
 /// the saved copy when both are empty).
@@ -88,6 +96,7 @@ Future<SavedPickleballUndo?> loadPickleballUndo(String matchId) => _read(
 Future<void> clearScoreUndo(String matchId) async {
   await _write(_racketKey(matchId), null);
   await _write(_pickleballKey(matchId), null);
+  await _write(_deuceRuleKey(matchId), null);
 }
 
 /// Storage is best effort: a failure only costs the saved history.

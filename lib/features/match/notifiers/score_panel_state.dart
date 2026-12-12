@@ -324,6 +324,10 @@ class ScorePanelState {
   /// Chế độ bấm điểm trên app trọng tài (Nghiệp dư vs Chuyên nghiệp).
   final RefereeScoringTier refereeTier;
 
+  /// Tennis 40-40 rule the referee picked for this match (true: advantage,
+  /// false: golden point); null until picked, then the configuration rules.
+  final bool? tennisDeuceRule;
+
   const ScorePanelState({
     required this.config,
     this.finishedSets = const [],
@@ -343,6 +347,7 @@ class ScorePanelState {
     this.tennisDoubles = false,
     this.tennisCourt = const TennisCourtState(),
     this.refereeTier = RefereeScoringTier.professional,
+    this.tennisDeuceRule,
   });
 
   /// Số set thắng.
@@ -431,6 +436,7 @@ class ScorePanelState {
     bool? tennisDoubles,
     TennisCourtState? tennisCourt,
     RefereeScoringTier? refereeTier,
+    bool? tennisDeuceRule,
   }) => ScorePanelState(
     config: config ?? this.config,
     finishedSets: finishedSets ?? this.finishedSets,
@@ -450,5 +456,6 @@ class ScorePanelState {
     tennisDoubles: tennisDoubles ?? this.tennisDoubles,
     tennisCourt: tennisCourt ?? this.tennisCourt,
     refereeTier: refereeTier ?? this.refereeTier,
+    tennisDeuceRule: tennisDeuceRule ?? this.tennisDeuceRule,
   );
 }

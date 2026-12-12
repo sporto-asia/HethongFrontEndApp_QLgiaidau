@@ -8,6 +8,7 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.da
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _params = (tournamentId: 'tournament-1', matchId: 'match-1');
 
@@ -307,16 +308,16 @@ void main() {
       expect((set.score1, set.score2), (0, 1));
     });
 
-    test('advantage: two clear points, asked again back at deuce', () {
+    test('advantage: two clear points, not asked again back at deuce', () {
       final c = _container(_config({'noAd': true}));
       _points(c, true, 3);
       _points(c, false, 3);
       _panel(c).tennisAwardPoint(false, advantagePlay: true);
       expect(_state(c).finishedSets, isEmpty);
       _panel(c).tennisAwardPoint(true);
-      expect(_state(c).tennisDeucePending, isTrue);
+      expect(_state(c).tennisDeucePending, isFalse);
 
-      _panel(c).tennisAwardPoint(true, advantagePlay: false);
+      _points(c, true, 2);
 
       final set = _state(c).finishedSets.last;
       expect((set.score1, set.score2), (1, 0));
@@ -331,7 +332,8 @@ void main() {
       _panel(c).racketUndoStep();
       expect(_state(c).finishedSets, isEmpty);
       expect(_state(c).tennis!.team2GamePoints, 3);
-      expect(_state(c).tennisDeucePending, isTrue);
+      // The pick is a setting of the match: Undo keeps it (change it in ⋯).
+      expect(_state(c).tennisNoAd, isTrue);
 
       _panel(c).racketRedoStep();
       final set = _state(c).finishedSets.last;
@@ -348,6 +350,58 @@ void main() {
         ),
       );
       expect(_state(c).tennisDeucePending, isFalse);
+    });
+  });
+
+  group('TC-TN-DEUCE-RULE the 40-40 pick holds for the whole match', () {
+    test('golden point picked once decides the next 40-40 too', () {
+      final c = _container(_config());
+      _points(c, true, 3);
+      _points(c, false, 3);
+      _panel(c).tennisAwardPoint(false, advantagePlay: false);
+      expect(_state(c).tennisDeuceRule, isFalse);
+
+      _points(c, true, 3);
+      _points(c, false, 3);
+      expect(_state(c).tennisDeucePending, isFalse);
+      _panel(c).tennisAwardPoint(true);
+
+      final set = _state(c).finishedSets.last;
+      expect((set.score1, set.score2), (1, 1));
+    });
+
+    test('the menu switch changes the rule for this game and the next', () {
+      final c = _container(_config());
+      _points(c, true, 3);
+      _points(c, false, 3);
+
+      _panel(c).tennisSetDeuceRule(advantage: false);
+      expect(_state(c).tennisDeucePending, isFalse);
+      expect(_state(c).tennisNoAd, isTrue);
+      _panel(c).tennisAwardPoint(true);
+      expect(_state(c).finishedSets.last.score1, 1);
+
+      _panel(c).tennisSetDeuceRule(advantage: true);
+      _points(c, true, 3);
+      _points(c, false, 3);
+      expect(_state(c).tennisNoAd, isFalse);
+      _panel(c).tennisAwardPoint(true);
+      expect(_state(c).tennis!.team1GamePoints, 4, reason: 'advantage');
+    });
+
+    test('the pick is kept on this device when the match is reopened', () async {
+      SharedPreferences.setMockInitialValues({});
+      final first = _container(_config());
+      _points(first, true, 3);
+      _points(first, false, 3);
+      _panel(first).tennisAwardPoint(true, advantagePlay: false);
+      await Future<void>.delayed(Duration.zero);
+
+      final reopened = _container(_config());
+      await _panel(reopened).restoreUndoHistory();
+
+      expect(_state(reopened).tennisDeuceRule, isFalse);
+      expect(_state(reopened).tennisNoAd, isTrue);
     });
   });
 

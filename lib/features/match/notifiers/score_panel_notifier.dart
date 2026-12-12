@@ -722,6 +722,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     final current = advantagePlay == null
         ? played
         : played.copyWith(advantagePlay: advantagePlay);
+    if (advantagePlay != null) _rememberDeuceRule(advantagePlay);
     // A match tie-break has no game to start it: it begins with the first point.
     final t = state.tennisMatchTiebreakDue && !current.isTiebreak
         ? current.copyWith(isTiebreak: true)
@@ -743,6 +744,23 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     } else {
       _scheduleLiveSync();
     }
+  }
+
+  /// The 40-40 rule from the ⋯ menu: applies to the game being played and
+  /// the games after, and is kept on this device for the match.
+  void tennisSetDeuceRule({required bool advantage}) {
+    if (state.isMatchComplete) return;
+    final game = state.tennis;
+    if (game != null) {
+      state = state.copyWith(tennis: game.copyWith(advantagePlay: advantage));
+    }
+    _rememberDeuceRule(advantage);
+  }
+
+  void _rememberDeuceRule(bool advantage) {
+    if (state.tennisDeuceRule == advantage) return;
+    state = state.copyWith(tennisDeuceRule: advantage);
+    unawaited(saveTennisDeuceRule(arg.matchId, advantage));
   }
 
   bool get _tennisMatchTargetWon =>
@@ -1218,7 +1236,11 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   /// They are put back only while the score is the one they were saved at.
   Future<void> restoreUndoHistory() async {
     final saved = await loadRacketUndo(arg.matchId);
+    final deuceRule = await loadTennisDeuceRule(arg.matchId);
     if (_isDisposed) return;
+    if (deuceRule != null && state.tennisDeuceRule == null) {
+      state = state.copyWith(tennisDeuceRule: deuceRule);
+    }
     if (state.racketUndo.isNotEmpty || state.racketRedo.isNotEmpty) return;
     _savedUndo = saved;
     _applySavedUndo();

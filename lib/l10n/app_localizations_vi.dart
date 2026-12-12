@@ -2374,6 +2374,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get courtDeuceAdvantageHint => 'Lên AD, chơi tiếp';
 
   @override
+  String get liveDeuceRuleTitle => 'Luật 40-40';
+
+  @override
+  String get liveDeuceRuleGolden => 'Điểm vàng';
+
+  @override
+  String get liveDeuceRuleAdvantage => 'Deuce · cách 2 điểm (AD)';
+
+  @override
   String get courtCancelNoPoint => 'Huỷ (không ghi điểm)';
 
   @override

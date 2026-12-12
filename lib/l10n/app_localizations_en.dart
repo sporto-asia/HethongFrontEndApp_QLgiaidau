@@ -2384,6 +2384,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courtDeuceAdvantageHint => 'Advantage, play on';
 
   @override
+  String get liveDeuceRuleTitle => 'At 40-40';
+
+  @override
+  String get liveDeuceRuleGolden => 'Golden point';
+
+  @override
+  String get liveDeuceRuleAdvantage => 'Deuce · win by 2 (AD)';
+
+  @override
   String get courtCancelNoPoint => 'Cancel (no point)';
 
   @override

@@ -44,6 +44,7 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier
 import 'package:app_quanly_giaidau/domain/entities/match_event.dart';
 import 'package:app_quanly_giaidau/domain/entities/penalty.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/core/widgets/match_card/stale_live_widgets.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/match_discussion_message.dart';
@@ -2889,6 +2890,10 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     final l10n = AppLocalizations.of(context)!;
     final tournamentId = _effectiveTournamentId(match);
     final locked = _pendingOverlayKind != null || match.isCompleted;
+    final scorePanel = scorePanelNotifierProvider((
+      tournamentId: tournamentId,
+      matchId: widget.matchId,
+    ));
     return PopupMenuButton<String>(
       key: const ValueKey('live-more-menu'),
       tooltip: l10n.liveViewerMore,
@@ -2906,6 +2911,10 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
             _toggleOverlay(match, LiveOverlayKind.h2h);
           case 'bracket':
             _toggleOverlay(match, LiveOverlayKind.bracket);
+          case 'deuce-golden' || 'deuce-advantage':
+            ref
+                .read(scorePanel.notifier)
+                .tennisSetDeuceRule(advantage: value == 'deuce-advantage');
         }
       },
       itemBuilder: (_) => [
@@ -2935,8 +2944,37 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           enabled: !locked && tournamentId.isNotEmpty,
           child: Text(l10n.liveOverlayChipBracket),
         ),
+        if (!match.isCompleted) ..._deuceRuleItems(ref.read(scorePanel), l10n),
       ],
     );
+  }
+
+  /// Tennis: the 40-40 rule in play (asked once at the first 40-40), and the
+  /// switch to the other one.
+  List<PopupMenuEntry<String>> _deuceRuleItems(
+    ScorePanelState state,
+    AppLocalizations l10n,
+  ) {
+    if (state.config.kind != SportRuleKind.tennis) return const [];
+    final golden = state.tennisNoAd;
+    return [
+      const PopupMenuDivider(),
+      PopupMenuItem<String>(
+        enabled: false,
+        height: 32,
+        child: Text(l10n.liveDeuceRuleTitle),
+      ),
+      CheckedPopupMenuItem<String>(
+        value: 'deuce-golden',
+        checked: golden,
+        child: Text(l10n.liveDeuceRuleGolden),
+      ),
+      CheckedPopupMenuItem<String>(
+        value: 'deuce-advantage',
+        checked: !golden,
+        child: Text(l10n.liveDeuceRuleAdvantage),
+      ),
+    ];
   }
 
   Widget _viewerMoreMenu(MatchModel match) {
