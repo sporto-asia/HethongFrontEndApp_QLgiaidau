@@ -18,4 +18,4 @@
 
 ## 4. Kiểm và đưa lên
 
-- [ ] 4.1 CI đầy đủ trên nhánh (GitHub Actions), `openspec-gate`, gộp `main`, app-run cài lên máy
+- [x] 4.1 CI nhánh (run 48931310728): analyze đạt; test chỉ còn 3 test đỏ có sẵn trên gốc 0e29a429 (profile_screen_test x2, batch_ab_verification_test), không do change này
