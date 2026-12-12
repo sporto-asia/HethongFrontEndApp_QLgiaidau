@@ -296,6 +296,35 @@ void main() {
     },
   );
 
+  group('TC-TN-DEUCE-MENU-02 the 40-40 rule in the court ⋯ menu', () {
+    testWidgets('tennis: shows the rule in play and switches it', (
+      tester,
+    ) async {
+      final c = await _pump(tester, _tennis(), doubles: false);
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('At 40-40'), findsOneWidget);
+      expect(find.text('Golden point'), findsOneWidget);
+      expect(find.text('Deuce · win by 2 (AD)'), findsOneWidget);
+
+      // The menu scrolls on a short landscape screen.
+      await tester.ensureVisible(find.text('Golden point'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Golden point'));
+      await tester.pumpAndSettle();
+
+      expect(_read(c).tennisDeuceRule, isFalse);
+      await _flush(tester);
+    });
+
+    testWidgets('badminton has no 40-40 rule', (tester) async {
+      await _pump(tester, _badminton(), doubles: false);
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('At 40-40'), findsNothing);
+    });
+  });
+
   testWidgets(
     'TC-RACKET-REDO-UI-02 undo and redo are round icon buttons without words',
     (tester) async {

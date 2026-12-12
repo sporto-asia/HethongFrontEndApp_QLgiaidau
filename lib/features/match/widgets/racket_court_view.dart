@@ -54,7 +54,13 @@ class RacketCourtView extends StatelessWidget {
     this.onToggleOverride,
     this.overrideEnabled = false,
     this.sportIcon = 'tennis',
+    this.onSetDeuce,
+    this.deuceAdvantage = false,
   });
+
+  /// Tennis: the 40-40 rule of the ⋯ menu; null hides it.
+  final ValueChanged<bool>? onSetDeuce;
+  final bool deuceAdvantage;
 
   final List<RacketCourtCell> cells;
 
@@ -219,6 +225,8 @@ class RacketCourtView extends StatelessWidget {
                   onForceWin: onForceWin,
                   onToggleOverride: onToggleOverride,
                   overrideEnabled: overrideEnabled,
+                  onSetDeuce: interactive ? onSetDeuce : null,
+                  deuceAdvantage: deuceAdvantage,
                 ),
                 onFinishSet: onFinishSet,
                 finishSetEnabled: finishSetEnabled,

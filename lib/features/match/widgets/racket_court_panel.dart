@@ -460,6 +460,10 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
             : null,
         overrideEnabled: state.overrideEnabled,
         sportIcon: tennis ? 'tennis' : 'badminton',
+        onSetDeuce: tennis && !readOnly
+            ? (advantage) => _notifier.tennisSetDeuceRule(advantage: advantage)
+            : null,
+        deuceAdvantage: !state.tennisNoAd,
         onPickServer: tennisDoubles
             ? (team, i) => unawaited(_tapTennis(team, i, title(team, i)))
             : picking

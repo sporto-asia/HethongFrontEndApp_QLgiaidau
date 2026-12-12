@@ -32,7 +32,15 @@ class CourtMenuActions {
     this.onForceWin,
     this.scoring,
     this.onPickServer,
+    this.onSetDeuce,
+    this.deuceAdvantage = false,
   });
+
+  /// Tennis: the 40-40 rule (golden point or advantage); null hides it.
+  final ValueChanged<bool>? onSetDeuce;
+
+  /// The 40-40 rule in play is advantage (else golden point).
+  final bool deuceAdvantage;
 
   /// Tennis / badminton: the next tap on a player corrects who serves.
   final VoidCallback? onPickServer;
@@ -66,7 +74,8 @@ class CourtMenuActions {
       onToggleAutoSwitch != null ||
       onToggleOverride != null ||
       onForceWin != null ||
-      onPickServer != null;
+      onPickServer != null ||
+      onSetDeuce != null;
 }
 
 /// Icon controls drawn on the net: ⋯, finish set, winner cup.
@@ -110,6 +119,8 @@ enum _MenuItem {
   forceWin,
   scoring,
   pickServer,
+  deuceGolden,
+  deuceAdvantage,
 }
 
 /// The ⋯ button and its popup menu.
@@ -172,6 +183,10 @@ class CourtMenuButton extends StatelessWidget {
         actions.scoring?.onTap?.call();
       case _MenuItem.pickServer:
         actions.onPickServer?.call();
+      case _MenuItem.deuceGolden:
+        actions.onSetDeuce?.call(false);
+      case _MenuItem.deuceAdvantage:
+        actions.onSetDeuce?.call(true);
     }
   }
 
@@ -240,6 +255,28 @@ class CourtMenuButton extends StatelessWidget {
                 ? l10n.pickleballScoringLocked
                 : scoring.currentLabel,
           ),
+        if (actions.onSetDeuce != null) ...[
+          const PopupMenuDivider(),
+          PopupMenuItem<_MenuItem>(
+            enabled: false,
+            height: 32,
+            child: Text(l10n.liveDeuceRuleTitle),
+          ),
+          _item(
+            _MenuItem.deuceGolden,
+            Icons.bolt_rounded,
+            l10n.liveDeuceRuleGolden,
+            enabled: true,
+            checked: !actions.deuceAdvantage,
+          ),
+          _item(
+            _MenuItem.deuceAdvantage,
+            Icons.balance_rounded,
+            l10n.liveDeuceRuleAdvantage,
+            enabled: true,
+            checked: actions.deuceAdvantage,
+          ),
+        ],
         if (actions.onForceWin != null)
           _item(
             _MenuItem.forceWin,
