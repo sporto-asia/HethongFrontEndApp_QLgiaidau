@@ -196,8 +196,76 @@ GestureTapCallback? _undoTap(WidgetTester tester) => tester
     )
     .onTap;
 
+/// The redo button's tap handler: null when it is greyed out.
+GestureTapCallback? _redoTap(WidgetTester tester) => tester
+    .widget<InkWell>(
+      find.ancestor(
+        of: find.byIcon(Icons.redo_rounded),
+        matching: find.byType(InkWell),
+      ),
+    )
+    .onTap;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('TC-REDO-APP-PB pickleball redo', () {
+    testWidgets('redo brings back what undo took, step by step', (
+      tester,
+    ) async {
+      final container = await _pump(tester);
+      ScorePanelState read() =>
+          container.read(scorePanelNotifierProvider(_params));
+      expect(_redoTap(tester), isNull, reason: 'nothing to redo yet');
+
+      await tester.tap(find.byTooltip('Add point for team 1')); // 3-1
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add point for team 2')); // server 2
+      await tester.pump();
+      await tester.tap(find.byTooltip('Add point for team 1')); // 4-1
+      await tester.pump();
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byTooltip('Undo'));
+        await tester.pumpAndSettle();
+      }
+      expect(read().rally!.currentP1, 2);
+
+      await tester.tap(find.byTooltip('Redo'));
+      await tester.pumpAndSettle();
+      expect(read().rally!.currentP1, 3);
+      expect(read().pickleball!.serverNumber, 1);
+      await tester.tap(find.byTooltip('Redo'));
+      await tester.pumpAndSettle();
+      expect(read().pickleball!.serverNumber, 2);
+      await tester.tap(find.byTooltip('Redo'));
+      await tester.pumpAndSettle();
+      expect(read().rally!.currentP1, 4);
+      expect(read().rally!.currentP2, 1);
+      expect(_redoTap(tester), isNull, reason: 'all brought back');
+
+      // Undo still walks back after a redo.
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pumpAndSettle();
+      expect(read().rally!.currentP1, 3);
+    });
+
+    testWidgets('a new point after undo drops the redo steps', (tester) async {
+      final container = await _pump(tester);
+      ScorePanelState read() =>
+          container.read(scorePanelNotifierProvider(_params));
+
+      await tester.tap(find.byTooltip('Add point for team 1')); // 3-1
+      await tester.pump();
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pumpAndSettle();
+      expect(_redoTap(tester), isNotNull);
+
+      await tester.tap(find.byTooltip('Add point for team 1')); // 3-1 again
+      await tester.pump();
+      expect(read().rally!.currentP1, 3);
+      expect(_redoTap(tester), isNull);
+    });
+  });
 
   testWidgets('TC-UNDO-APP-02 undo is off until the referee does something', (
     tester,

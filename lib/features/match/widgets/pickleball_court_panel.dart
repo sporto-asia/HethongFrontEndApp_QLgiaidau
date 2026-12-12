@@ -70,6 +70,11 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
   /// device at every change, so they survive closing the panel.
   List<ScoreUndoStep> _undoSteps = const [];
 
+  /// Steps Undo took back, newest last. Redo brings them back only while the
+  /// score is still the one Undo left ([_redoSignature]); a new step drops them.
+  List<ScoreUndoStep> _redoSteps = const [];
+  String? _redoSignature;
+
   /// Steps an earlier session saved, waiting for the score they belong to.
   SavedPickleballUndo? _savedUndo;
 
@@ -216,6 +221,7 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
         after.pickleball?.serverNumber == serve.serverNumber &&
         after.pickleball?.openingDone == serve.openingDone;
     if (unchanged) return;
+    _redoSteps = const [];
     _setUndoSteps(
       pushUndoStep(
         _undoSteps,
@@ -245,11 +251,47 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     }
     if (action != UndoAction.score) return;
     final step = _undoSteps.last;
+    final now = _stepNow(score, court);
     ref
         .read(scorePanelNotifierProvider(widget.params).notifier)
         .pickleballRestoreStep(rally: step.rally, serve: step.serve);
     // After the restore: the steps left are saved with the restored score.
     _setUndoSteps(_undoSteps.sublist(0, _undoSteps.length - 1));
+    _keepRedo([..._redoSteps, now]);
+    unawaited(_apply((_, _) => step.court));
+  }
+
+  ScoreUndoStep _stepNow(ScorePanelState score, CourtState court) =>
+      ScoreUndoStep(
+        rally: score.rally ?? const RallySetState(),
+        serve: score.pickleball ?? const PickleballServeState(),
+        court: court,
+        finishedSetCount: score.finishedSets.length,
+      );
+
+  void _keepRedo(List<ScoreUndoStep> steps) {
+    final score = ref.read(scorePanelNotifierProvider(widget.params));
+    setState(() {
+      _redoSteps = steps;
+      _redoSignature = undoScoreSignature(score);
+    });
+  }
+
+  bool _canRedo(ScorePanelState score) =>
+      _redoSteps.isNotEmpty && _redoSignature == undoScoreSignature(score);
+
+  /// Brings back the newest step Undo took back; it becomes an undo step again.
+  void _redo() {
+    final score = ref.read(scorePanelNotifierProvider(widget.params));
+    if (!_canRedo(score)) return;
+    final court = ref.read(pickleballCourtNotifierProvider(widget.params));
+    final step = _redoSteps.last;
+    final back = _stepNow(score, court);
+    ref
+        .read(scorePanelNotifierProvider(widget.params).notifier)
+        .pickleballRestoreStep(rally: step.rally, serve: step.serve);
+    _setUndoSteps(pushUndoStep(_undoSteps, back));
+    _keepRedo(_redoSteps.sublist(0, _redoSteps.length - 1));
     unawaited(_apply((_, _) => step.court));
   }
 
@@ -613,6 +655,8 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
                   null
           ? _undo
           : null,
+      onRedo: canEdit && _canRedo(score) ? _redo : null,
+      showRedo: canEdit,
       // Same step as the receiver's "+": Giao 1 → Giao 2 → other team, one undo.
       // No serving team yet (0-0, nobody chosen) means nothing to hand over.
       // Serve 1/2 exist wherever the court follows side-out turns (Lite too);

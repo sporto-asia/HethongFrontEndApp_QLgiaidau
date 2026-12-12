@@ -40,6 +40,8 @@ class PickleballCourtView extends StatelessWidget {
     this.onDrop,
     this.onSwitchEnds,
     this.onUndo,
+    this.onRedo,
+    this.showRedo = false,
     this.onLoseServe,
     this.loseServeChangesHand = false,
     this.onRestoreAutomatic,
@@ -120,6 +122,11 @@ class PickleballCourtView extends StatelessWidget {
   final VoidCallback? onSwitchEnds;
   final VoidCallback? onUndo;
 
+  /// Brings back what Undo took back; [showRedo] draws it (greyed while
+  /// [onRedo] is null).
+  final VoidCallback? onRedo;
+  final bool showRedo;
+
   /// The serving side loses the rally: Giao 1 → Giao 2 → other team. Null hides
   /// the serve button in the middle of the bottom bar.
   final VoidCallback? onLoseServe;
@@ -186,6 +193,8 @@ class PickleballCourtView extends StatelessWidget {
     menu: CourtMenuActions(
       onSwitchEnds: onSwitchEnds,
       onUndo: onUndo,
+      onRedo: onRedo,
+      showRedo: showRedo,
       onRestoreAutomatic: onRestoreAutomatic,
       onToggleAutoSwitch: onToggleAutoSwitch,
       autoSwitchEnds: autoSwitchEnds,

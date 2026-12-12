@@ -52,8 +52,8 @@ class CourtMenuActions {
   final VoidCallback? onSwitchEnds;
   final VoidCallback? onUndo;
 
-  /// Badminton / tennis only: brings back what Undo took back. [showRedo]
-  /// draws it (greyed while [onRedo] is null); pickleball has no redo.
+  /// Brings back what Undo took back. [showRedo] draws it (greyed while
+  /// [onRedo] is null).
   final VoidCallback? onRedo;
   final bool showRedo;
   final VoidCallback? onRestoreAutomatic;
