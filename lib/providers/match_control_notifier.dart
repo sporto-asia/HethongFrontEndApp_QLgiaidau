@@ -19,6 +19,10 @@ class MatchController {
 
   MatchController(this.ref, this.tournamentId, this.matchId);
 
+  /// True once this controller started the match: the match stream can still
+  /// show it as scheduled until its refetch lands.
+  bool startedMatch = false;
+
   MatchModel? get match => ref
       .read(singleMatchProvider((tournamentId: tournamentId, matchId: matchId)))
       .value;
@@ -100,10 +104,16 @@ class MatchController {
             tournamentIsLite: tournament?.isLite == true,
           ),
         );
+    startedMatch = true;
     // Refresh all authoritative match surfaces even when the websocket echo
     // arrives late or is unavailable.
     _invalidateMatchSurfaces(currentMatch);
   }
+
+  /// Reads the match again from the server, e.g. after a revision conflict.
+  Future<MatchModel?> refetchMatch() => ref.refresh(
+    singleMatchProvider((tournamentId: tournamentId, matchId: matchId)).future,
+  );
 
   Future<void> addScore(bool isTeam1, int points) async {
     final m = match;

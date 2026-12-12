@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
@@ -6,6 +8,8 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'score_sync_test_support.dart';
 
 const _params = (tournamentId: 'tournament-1', matchId: 'match-1');
 
@@ -82,5 +86,137 @@ void main() {
     panel.applyMatchSnapshot(_snapshot(p1: 1, p2: 0, revision: 7));
 
     expect(container.read(scorePanelNotifierProvider(_params)).rally!.currentP1, 2);
+  });
+
+  /// The seeded 0-0 badminton panel on top of a recording repository.
+  (ProviderContainer, ScorePanelNotifier) seeded(RecordingMatchRepository repo) {
+    final container = ProviderContainer(
+      overrides: [
+        matchRepositoryProvider.overrideWithValue(repo),
+        scorePanelNotifierProvider.overrideWith2((arg) => _Panel(arg)),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(() => wait(400));
+    container.listen(scorePanelNotifierProvider(_params), (_, _) {});
+    return (
+      container,
+      container.read(scorePanelNotifierProvider(_params).notifier),
+    );
+  }
+
+  test('TC-SYNC-02 a revision conflict keeps the local score and sends it '
+      'again on the fresh revision', () async {
+    final repo = RecordingMatchRepository();
+    var server = syncMatch(revision: 5);
+    repo.onWrite = (write) async {
+      if (write.expectedRevision != server.revision) {
+        throw const ScoreWriteException(
+          'Điểm đã thay đổi từ thiết bị khác.',
+          statusCode: 409,
+        );
+      }
+    };
+    final container = syncContainer(repo, () => server);
+    final opened = await openSyncPanel(container);
+    // Another write (a court edit) moved the revision on; the score is the same.
+    server = syncMatch(revision: 6);
+
+    opened.panel.rallyAddPoint(true);
+    await wait(600);
+
+    final state = container.read(scorePanelNotifierProvider(syncParams));
+    expect(state.rally!.currentP1, 1);
+    expect(repo.writes.map((w) => w.expectedRevision), [5, 6]);
+    expect(repo.writes.last.live, '1-0');
+    expect(state.errorMessage, isNull);
+  });
+
+  test('TC-SYNC-03 undo back to 0-0 is written to the server', () async {
+    final repo = RecordingMatchRepository();
+    final (_, panel) = seeded(repo);
+
+    panel.rallyAddPoint(true);
+    await wait(400);
+    expect(panel.racketUndoStep(), isTrue);
+    await wait(400);
+
+    expect(repo.writes.last.live, '0-0');
+  });
+
+  test('TC-SYNC-04 a snapshot arriving while a write is in flight does not '
+      'replace a newer undo', () async {
+    final repo = RecordingMatchRepository();
+    final (container, panel) = seeded(repo);
+    panel.rallyAddPoint(true);
+    panel.rallyAddPoint(true);
+    await wait(400);
+    final gate = Completer<void>();
+    repo.onWrite = (_) => gate.future;
+
+    expect(panel.racketUndoStep(), isTrue); // 1-0, its write is held
+    await wait(300);
+    // Late echo of the earlier 2-0 write.
+    panel.applyMatchSnapshot(_snapshot(p1: 2, p2: 0, revision: 8));
+
+    expect(
+      container.read(scorePanelNotifierProvider(_params)).rally!.currentP1,
+      1,
+    );
+    gate.complete();
+  });
+
+  test('TC-SYNC-05 a point tapped while a set-close write is in flight waits '
+      'for it and uses the next revision', () async {
+    final repo = RecordingMatchRepository();
+    final container = syncContainer(repo, syncMatch);
+    final opened = await openSyncPanel(container);
+    final panel = opened.panel;
+    panel.rallyAddPoint(true);
+    panel.rallyAddPoint(true);
+    await wait(400);
+    panel.setOverride(true, 'test');
+    final gate = Completer<void>();
+    repo.onWrite = (_) => gate.future;
+
+    final closing = panel.finishSet(); // held by the gate
+    await wait(20);
+    panel.rallyAddPoint(true); // first point of the next set
+    await wait(300);
+    expect(repo.maxInFlight, 1);
+    gate.complete();
+    await closing;
+    await wait(400);
+
+    final revisions = [for (final w in repo.writes) w.expectedRevision!];
+    expect(revisions, [...revisions]..sort());
+    expect(revisions.toSet(), hasLength(revisions.length));
+    expect(repo.writes.last.sets, hasLength(2));
+    expect(repo.writes.last.live, '1-0');
+  });
+
+  test('TC-SYNC-17 ending the match right after a tap sends no live write '
+      'behind the final result', () async {
+    final repo = RecordingMatchRepository();
+    final container = syncContainer(repo, syncMatch);
+    final opened = await openSyncPanel(container);
+    final panel = opened.panel;
+    panel.rallyAddPoint(true);
+    await wait(10);
+    panel.rallyAddPoint(true); // still waiting in the coalescing window
+    final gate = Completer<void>();
+    repo.onWrite = (_) => gate.future;
+
+    final ending = panel.finishMatchNow(1, 'test'); // held by the gate
+    await wait(300);
+    gate.complete();
+    await ending;
+    await wait(100);
+
+    expect(repo.writes.last.winnerId, 'team-1');
+    expect(
+      container.read(scorePanelNotifierProvider(syncParams)).errorMessage,
+      isNull,
+    );
   });
 }

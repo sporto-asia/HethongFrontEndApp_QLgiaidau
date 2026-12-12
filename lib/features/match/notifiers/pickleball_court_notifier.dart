@@ -1,4 +1,3 @@
-import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/utils/pickleball_court.dart';
@@ -152,12 +151,11 @@ class PickleballCourtNotifier extends Notifier<CourtState> {
     final seq = ++_writeSeq;
     _pendingWrites++;
     state = next;
-    final repository = ref.read(matchRepositoryProvider);
+    // Through the score panel's write queue: a court save and a score write
+    // of the same match must not race for one revision.
+    final scorePanel = ref.read(scorePanelNotifierProvider(_arg).notifier);
     try {
-      final saved = await repository.updateCourtState(
-        _arg.matchId,
-        next.toJson(),
-      );
+      final saved = await scorePanel.saveCourtState(next.toJson());
       _server = _courtFromScoreDetails(saved.scoreDetails);
       if (seq == _writeSeq) _unsynced = false;
       if (seq == _writeSeq && !_disposed) state = _server;

@@ -3,7 +3,7 @@ import 'package:app_quanly_giaidau/features/match/utils/pickleball_court.dart';
 
 /// One scoring step the referee can take back (a point, a lose-serve or a
 /// server pick): the points, the serve and the court as they were just before
-/// it. Kept in the session only.
+/// it. Saved on the device per match (see `score_undo_store.dart`).
 class ScoreUndoStep {
   const ScoreUndoStep({
     required this.rally,

@@ -9,8 +9,10 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.d
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
+import 'package:app_quanly_giaidau/features/match/utils/score_undo_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _params = (tournamentId: 'tournament-1', matchId: 'match-1');
 
@@ -762,6 +764,76 @@ void main() {
       );
       expect(_panel(c).tennisToggleTiebreak(), isTrue);
       expect(_state(c).tennisInTiebreak, isFalse);
+    });
+  });
+
+  group('TC-UNDO-APP-10 undo history survives closing the panel', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('undo and redo steps come back when the score is the one they were '
+        'saved at', () async {
+      final first = _container(_badminton());
+      _rally(first, true, 2);
+      _panel(first).racketUndoStep(); // 1-0: one step to undo, one to redo
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // The panel is opened again; the server shows the same 1-0.
+      final reopened = _container(
+        _badminton(),
+        rally: const RallySetState(currentP1: 1),
+      );
+      await _panel(reopened).restoreUndoHistory();
+
+      expect(_state(reopened).canRacketUndo, isTrue);
+      expect(_state(reopened).canRacketRedo, isTrue);
+      expect(_panel(reopened).racketRedoStep(), isTrue);
+      expect(_state(reopened).rally!.currentP1, 2);
+      expect(_panel(reopened).racketUndoStep(), isTrue);
+      expect(_panel(reopened).racketUndoStep(), isTrue);
+      expect(_state(reopened).rally!.currentP1, 0);
+    });
+
+    test('the saved steps are cleared once the match is over', () async {
+      final container = _container(_badminton());
+      _rally(container, true, 2);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(await loadRacketUndo('match-1'), isNotNull);
+
+      _panel(container).applyMatchSnapshot(
+        MatchModel(
+          id: 'match-1',
+          tournamentId: 'tournament-1',
+          round: 1,
+          matchNumber: 1,
+          team1Id: 'team-1',
+          team2Id: 'team-2',
+          team1Name: 'Team A',
+          team2Name: 'Team B',
+          sportKey: 'badminton',
+          status: 'COMPLETED',
+          bracketPosition: const BracketPosition(round: 1, position: 1),
+          updatedAt: DateTime.utc(2026, 12, 12),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(await loadRacketUndo('match-1'), isNull);
+    });
+
+    test('steps saved at another score are not restored', () async {
+      final first = _container(_badminton());
+      _rally(first, true, 2);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // Another device moved the score on to 5-0 meanwhile.
+      final reopened = _container(
+        _badminton(),
+        rally: const RallySetState(currentP1: 5),
+      );
+      await _panel(reopened).restoreUndoHistory();
+
+      expect(_state(reopened).canRacketUndo, isFalse);
+      expect(_state(reopened).canRacketRedo, isFalse);
     });
   });
 }

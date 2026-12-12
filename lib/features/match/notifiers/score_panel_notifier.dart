@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
@@ -13,9 +15,11 @@ import 'package:app_quanly_giaidau/domain/services/tennis_rules.dart';
 import 'package:app_quanly_giaidau/domain/services/tennis_serve_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_racket.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_end_now.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_live_payload.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
+import 'package:app_quanly_giaidau/features/match/utils/score_undo_store.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
@@ -111,15 +115,64 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   bool _isDisposed = false;
   Future<void>? _startMatchFuture;
 
+  /// Kept from the first write on: both outlive this auto-dispose notifier,
+  /// so a write can still be sent after it is disposed.
+  MatchController? _controller;
+  IMatchRepository? _repository;
+  bool _matchScheduled = false;
+  int? _seenServerRevision;
+
+  /// Every score, set and court write of this match runs through this chain,
+  /// one at a time, so each reads the revision the one before it produced.
+  Future<void> _writeChain = Future<void>.value();
+
+  /// The newest live score not sent yet, built at the last tap.
+  LiveScorePayload? _pendingLive;
+  String? _pendingLiveSignature;
+
+  /// The server shows points in the game being played: an undo back to 0-0
+  /// must then be written too.
+  bool _serverHasLivePoints = false;
+  bool _liveWriteSuperseded = false;
+  int _liveConflictResends = 0;
+  static const _liveConflictMaxResends = 2;
+
+  /// First tap goes out at once; taps after it wait at most this long.
+  static const _liveSyncMaxWait = Duration(milliseconds: 250);
+  Completer<void>? _footballWriteDone;
+
+  /// Undo history loaded from the device, waiting for the score it was saved
+  /// at.
+  SavedRacketUndo? _savedUndo;
+  bool _undoSaveQueued = false;
+  bool _undoCleared = false;
+  Duration? _footballRetryDelay;
+
+  void _keepWriters() {
+    if (_isDisposed) return;
+    _controller ??= ref.read(matchControllerProvider(arg));
+    _matchScheduled =
+        ref.read(singleMatchProvider(arg)).value?.isScheduled ?? false;
+  }
+
+  Future<T> _serialized<T>(Future<T> Function() write) {
+    final run = _writeChain.then((_) => write());
+    _writeChain = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  /// Starts a scheduled match before its first write. Also runs after
+  /// dispose, from what was known at the last tap.
   Future<bool> _ensureMatchStarted() async {
-    final match = ref.read(singleMatchProvider(arg)).value;
-    if (match == null || !match.isScheduled || _isDisposed) return false;
+    _keepWriters();
+    final controller = _controller!;
+    if (!_matchScheduled || controller.startedMatch) return false;
     final inFlight = _startMatchFuture;
     if (inFlight != null) {
       await inFlight;
       return true;
     }
-    final future = ref.read(matchControllerProvider(arg)).startMatch();
+    final future = controller.startMatch();
     _startMatchFuture = future;
     try {
       await future;
@@ -133,7 +186,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
 
   /// Tennis doubles court state as the server last had it (or was sent).
   TennisCourtState _tennisCourtServer = const TennisCourtState();
-  Future<void> _tennisCourtChain = Future<void>.value();
+  TennisCourtState _tennisCourtWanted = const TennisCourtState();
   int _tennisCourtSaves = 0;
   bool _tennisCourtErrorShown = false;
 
@@ -157,25 +210,31 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
 
   @override
   ScorePanelState build() {
+    final lifecycle = AppLifecycleListener(
+      onStateChange: (lifecycleState) {
+        if (lifecycleState == AppLifecycleState.paused) flushPendingWrites();
+      },
+    );
     ref.onDispose(() {
       _isDisposed = true;
       _liveSyncTimer?.cancel();
+      _liveSyncTimer = null;
       _footballSyncTimer?.cancel();
-      if (_pendingFootballSync != null) {
-        // The notifier Ref is already disposing here. The owning match
-        // controller remains alive for explicit writes; do not start a new
-        // Ref-dependent request from onDispose.
-        _pendingFootballSync = null;
-      }
-      _liveSyncPending = false;
+      _footballSyncTimer = null;
+      lifecycle.dispose();
+      // The match controller outlives this notifier, so the taps not sent
+      // yet still go out; nothing below touches ref or state any more.
+      flushPendingWrites();
     });
     final config = _initConfig(ref, arg);
     ref.listen<AsyncValue<MatchModel?>>(singleMatchProvider(arg), (prev, next) {
       final match = next.value;
       if (match != null) {
         _updateStateFromMatch(match);
+        _applySavedUndo();
       }
     });
+    unawaited(restoreUndoHistory());
     if (arg.tournamentId.isNotEmpty) {
       ref.listen(tournamentProvider(arg.tournamentId), (prev, next) {
         final match = ref.read(singleMatchProvider(arg)).value;
@@ -199,6 +258,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     );
     if (initialMatch != null) {
       initialState = _hydrateState(initialState, initialMatch);
+      _serverHasLivePoints = hasLivePoints(initialState);
     }
 
     return initialState;
@@ -265,12 +325,26 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   void _updateStateFromMatch(MatchModel match) {
     final incomingRevision = match.revision;
     final hydrated = _hydrateState(state, match);
+    if (_isServerTerminal(match)) _clearUndoHistory();
 
-    // A tap that is still waiting for its write is newer than any snapshot,
-    // whatever revision the snapshot carries (a court-state PATCH can bump the
-    // revision without containing the tap). Dropping the snapshot keeps the
-    // number from jumping back and forth; the write response syncs it again.
-    if ((_liveSyncPending || _pendingFootballSync != null) &&
+    final lastWrite = _lastLocalWriteRevision;
+    if (lastWrite == null ||
+        incomingRevision == null ||
+        incomingRevision >= lastWrite) {
+      _serverHasLivePoints = hasLivePoints(hydrated);
+    }
+
+    // A tap that is still waiting for its write, or whose write is in flight,
+    // is newer than any snapshot, whatever revision the snapshot carries (a
+    // court-state PATCH can bump the revision without containing the tap).
+    // Dropping the snapshot keeps the number from jumping back and forth; the
+    // write response syncs it again.
+    final unsaved =
+        _liveSyncPending ||
+        _liveSyncInFlight ||
+        _pendingFootballSync != null ||
+        _footballSyncInFlight;
+    if (unsaved &&
         _scoreSignature(hydrated) != _scoreSignature(state) &&
         !_isServerTerminal(match)) {
       return;
@@ -369,7 +443,11 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   }
 
   int? _nextExpectedRevision() {
-    final serverRevision = ref.read(singleMatchProvider(arg)).value?.revision;
+    // After dispose the last revision read while alive is used.
+    if (!_isDisposed) {
+      _seenServerRevision = ref.read(singleMatchProvider(arg)).value?.revision;
+    }
+    final serverRevision = _seenServerRevision;
     if (serverRevision == null) return _lastLocalWriteRevision;
     final localRevision = _lastLocalWriteRevision;
     if (localRevision == null || serverRevision >= localRevision) {
@@ -954,20 +1032,6 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     _scheduleLiveSync();
   }
 
-  /// Who serves, in the shape `_hydrateState` reads back: without it the serve
-  /// falls back to team 1 at the opening serve whenever the match is reopened.
-  Map<String, dynamic>? _pickleballLiveState() {
-    final pb = state.pickleball;
-    if (pb == null) return null;
-    return {
-      'sideOutState': {
-        'servingTeam': pb.isTeam1Serving ? 1 : 2,
-        'serverNumber': pb.serverNumber,
-        'openingDone': pb.openingDone,
-      },
-    };
-  }
-
   void _checkPickleballGameEnd() {
     if (state.isMatchComplete) return;
     final r = state.rally;
@@ -1130,6 +1194,47 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       racketUndo: pushRacketUndo(state.racketUndo, _racketSnapshot()),
       racketRedo: const [],
     );
+    _saveUndoSoon();
+  }
+
+  /// Saves the Undo / Redo stacks on the device once the step that changed
+  /// them is complete, together with the score they then belong to.
+  void _saveUndoSoon() {
+    // A new step replaces whatever an earlier session left.
+    _savedUndo = null;
+    if (_undoSaveQueued) return;
+    _undoSaveQueued = true;
+    scheduleMicrotask(() {
+      _undoSaveQueued = false;
+      if (_isDisposed || state.isServerTerminal) return;
+      unawaited(saveRacketUndo(arg.matchId, state));
+    });
+  }
+
+  /// A finished match has nothing left to undo: the saved steps are dropped.
+  void _clearUndoHistory() {
+    _savedUndo = null;
+    if (_undoCleared) return;
+    _undoCleared = true;
+    unawaited(clearScoreUndo(arg.matchId));
+  }
+
+  /// Loads the Undo / Redo steps an earlier session saved for this match.
+  /// They are put back only while the score is the one they were saved at.
+  Future<void> restoreUndoHistory() async {
+    final saved = await loadRacketUndo(arg.matchId);
+    if (_isDisposed) return;
+    if (state.racketUndo.isNotEmpty || state.racketRedo.isNotEmpty) return;
+    _savedUndo = saved;
+    _applySavedUndo();
+  }
+
+  void _applySavedUndo() {
+    final saved = _savedUndo;
+    if (saved == null || !state.isRacket) return;
+    if (saved.signature != undoScoreSignature(state)) return;
+    _savedUndo = null;
+    state = state.copyWith(racketUndo: saved.undo, racketRedo: saved.redo);
   }
 
   /// The score, serve choice and court as they are now. Only the field of the
@@ -1399,6 +1504,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       racketRedo: redo,
       errorMessage: null,
     );
+    _saveUndoSoon();
     _persistTennisCourt();
     _scheduleLiveSync();
   }
@@ -1443,19 +1549,21 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   void _persistTennisCourt() {
     if (!_tennisDoubles || state.isMatchComplete) return;
     if (state.tennisCourt == _tennisCourtServer) return;
+    _repository ??= ref.read(matchRepositoryProvider);
+    _tennisCourtWanted = state.tennisCourt;
     _tennisCourtSaves++;
-    _tennisCourtChain = _tennisCourtChain
-        .then((_) => _saveTennisCourt())
-        .whenComplete(() => _tennisCourtSaves--);
+    unawaited(
+      _serialized(_saveTennisCourt).whenComplete(() => _tennisCourtSaves--),
+    );
   }
 
+  /// Sends the court asked for last. It runs in the shared write queue and
+  /// also after dispose, so the last change before leaving is not lost.
   Future<void> _saveTennisCourt() async {
-    final next = state.tennisCourt;
-    if (_isDisposed || next == _tennisCourtServer) return;
+    final next = _tennisCourtWanted;
+    if (next == _tennisCourtServer) return;
     try {
-      await ref
-          .read(matchRepositoryProvider)
-          .updateCourtState(arg.matchId, next.toJson());
+      await _writeCourtState(next.toJson());
       _tennisCourtServer = next;
       _tennisCourtErrorShown = false;
     } catch (error) {
@@ -1465,6 +1573,24 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       _tennisCourtErrorShown = true;
       state = state.copyWith(errorMessage: _l10n.pickleballCourtSaveError);
     }
+  }
+
+  Future<MatchModel> _writeCourtState(Map<String, dynamic> courtState) async {
+    final saved = await _repository!.updateCourtState(arg.matchId, courtState);
+    // The save moved the match revision on; the next score write builds on it.
+    final revision = saved.revision;
+    final known = _lastLocalWriteRevision;
+    if (revision != null && (known == null || revision > known)) {
+      _lastLocalWriteRevision = revision;
+    }
+    return saved;
+  }
+
+  /// A court-state save (pickleball court) in the same queue as the score
+  /// writes: two writes of one match never race for the same revision.
+  Future<MatchModel> saveCourtState(Map<String, dynamic> courtState) {
+    _repository ??= ref.read(matchRepositoryProvider);
+    return _serialized(() => _writeCourtState(courtState));
   }
 
   // ════════════════ COMMON ════════════════
@@ -1616,7 +1742,9 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   }
 
   void _scheduleFootballSync(FootballLiveState value) {
+    _keepWriters();
     _footballSyncHealthy = true;
+    _footballRetryDelay = null;
     _markLocalScorePending();
     _pendingFootballSync = value;
     _footballSyncTimer?.cancel();
@@ -1626,78 +1754,113 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     });
   }
 
+  /// Sends the newest football state. It keeps working after dispose: the
+  /// match controller outlives this notifier.
   Future<bool> _flushFootballSync() async {
     if (_footballSyncInFlight) return true;
     final value = _pendingFootballSync;
     if (value == null) return _footballSyncHealthy;
     _pendingFootballSync = null;
-    _footballSyncInFlight = true;
-
-    final match = ref.read(singleMatchProvider(arg)).value;
-    if (match == null) {
-      _footballSyncInFlight = false;
+    if (!_isDisposed && ref.read(singleMatchProvider(arg)).value == null) {
       _footballSyncHealthy = false;
       return false;
     }
-
+    _footballSyncInFlight = true;
+    final done = _footballWriteDone = Completer<void>();
     try {
-      final startedNow = await _ensureMatchStarted();
-      if (_isDisposed) return false;
-      if (startedNow) {
-        _lastLocalWriteRevision = null;
-      }
-      await ref
-          .read(matchControllerProvider(arg))
-          .updateSetsWithDetails(
-            p1SetsWon: 0,
-            p2SetsWon: 0,
-            scoreDetails: const [],
-            scoreDetailsExtras: {
-              'football': {
-                'team1Goals': value.team1Goals,
-                'team2Goals': value.team2Goals,
-                'phase': value.phase,
-                'minute': value.minute,
-                'addedMinute': value.addedMinute,
-                'events': value.events
-                    .asMap()
-                    .entries
-                    .map(
-                      (entry) => {
-                        'id': 'app-${entry.key}-${value.minute}',
-                        'type': entry.value.type,
-                        'team': entry.value.isTeam1 ? 1 : 2,
-                        'minute': entry.value.minute,
-                        'addedMinute': entry.value.addedMinute,
-                        if (entry.value.shirt != null)
-                          'shirt': entry.value.shirt,
-                      },
-                    )
-                    .toList(),
-                if (value.shootoutTeam1Goals != null &&
-                    value.shootoutTeam2Goals != null)
-                  'shootout': {
-                    'team1Goals': value.shootoutTeam1Goals,
-                    'team2Goals': value.shootoutTeam2Goals,
-                  },
-              },
-            },
-            expectedRevision: startedNow
-                ? null
-                : (_nextExpectedRevision() ?? match.revision),
-            refreshSurfaces: false,
-          );
+      await _serialized(() => _sendFootball(value));
+      if (_footballRetryDelay != null) _onFootballRetryLanded();
     } catch (error, stack) {
       _log.error('Football live score sync failed', error, stack);
       _footballSyncHealthy = false;
-      state = state.copyWith(errorMessage: _l10n.scorePanel_footballSyncError);
+      if (error is ScoreWriteException && error.transient) {
+        // Timeout / dropped connection / 5xx: sent again after a growing
+        // wait, unless a newer state is already waiting.
+        _pendingFootballSync ??= value;
+        _footballRetryDelay = _nextRetryDelay(_footballRetryDelay);
+      }
+      if (!_isDisposed) {
+        state = state.copyWith(
+          errorMessage: _l10n.scorePanel_footballSyncError,
+        );
+      }
     } finally {
       _footballSyncInFlight = false;
-      if (_pendingFootballSync != null) {
-        unawaited(_flushFootballSync().then<void>((_) {}));
-      }
+      done.complete();
+      _continueFootballSync();
     }
     return _footballSyncHealthy;
+  }
+
+  /// One football write, in the same queue as every other write of the match.
+  Future<void> _sendFootball(FootballLiveState value) async {
+    final startedNow = await _ensureMatchStarted();
+    if (startedNow) {
+      _lastLocalWriteRevision = null;
+    }
+    final expectedRevision = startedNow ? null : _nextExpectedRevision();
+    if (_isDisposed &&
+        _footballRetryDelay != null &&
+        await _staleAfterDispose(expectedRevision)) {
+      return;
+    }
+    await _controller!.updateSetsWithDetails(
+      p1SetsWon: 0,
+      p2SetsWon: 0,
+      scoreDetails: const [],
+      scoreDetailsExtras: footballLiveExtras(value),
+      expectedRevision: expectedRevision,
+      refreshSurfaces: false,
+    );
+  }
+
+  void _onFootballRetryLanded() {
+    _footballRetryDelay = null;
+    _footballSyncHealthy = true;
+    if (_isDisposed) return;
+    if (state.errorMessage == _l10n.scorePanel_footballSyncError) {
+      state = state.copyWith(errorMessage: null);
+    }
+  }
+
+  /// After a football write ended: a newer state goes out at once, a failed
+  /// one after its backoff (a closed panel stops at the longest wait).
+  void _continueFootballSync() {
+    if (_pendingFootballSync == null) return;
+    final retryDelay = _footballRetryDelay;
+    if (retryDelay == null) {
+      unawaited(_flushFootballSync().then<void>((_) {}));
+      return;
+    }
+    if (_isDisposed && retryDelay >= _liveSyncRetryMax) return;
+    _footballSyncTimer?.cancel();
+    _footballSyncTimer = Timer(retryDelay, () {
+      _footballSyncTimer = null;
+      unawaited(_flushFootballSync().then<void>((_) {}));
+    });
+  }
+
+  Duration _nextRetryDelay(Duration? last) => last == null
+      ? _liveSyncRetryFirst
+      : (last * 2 > _liveSyncRetryMax ? _liveSyncRetryMax : last * 2);
+
+  /// A retry after dispose can be late: a reopened panel may have written a
+  /// newer score meanwhile. True when the server moved past
+  /// [expectedRevision] or the match is over, so the old payload is dropped.
+  /// A refresh that fails counts as one more transient failure.
+  Future<bool> _staleAfterDispose(int? expectedRevision) async {
+    final MatchModel? fresh;
+    try {
+      fresh = await _controller!.refetchMatch();
+    } catch (error) {
+      throw ScoreWriteException(
+        'Match refresh failed: $error',
+        transient: true,
+      );
+    }
+    return fresh == null ||
+        fresh.revision != expectedRevision ||
+        _isServerTerminal(fresh);
   }
 
   Future<bool> _flushPendingFootballSync() async {
@@ -1707,7 +1870,7 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       await _flushFootballSync();
     }
     while (_footballSyncInFlight) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await _footballWriteDone?.future;
     }
     if (_pendingFootballSync != null) {
       await _flushFootballSync();
@@ -1795,6 +1958,9 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
       );
       return;
     }
+    // The final result carries the whole score: a live write still waiting
+    // must not be sent to the finished match behind it.
+    _dropPendingLiveWrite();
     state = state.copyWith(isSubmitting: true, errorMessage: null);
     try {
       if (state.football != null) {
@@ -1854,16 +2020,17 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
               },
           },
         };
-        await ref
-            .read(matchControllerProvider(arg))
-            .updateSetsWithDetails(
-              p1SetsWon: 0,
-              p2SetsWon: 0,
-              scoreDetails: const [],
-              scoreDetailsExtras: scoreDetails,
-              winnerId: winnerId,
-              expectedRevision: _nextExpectedRevision() ?? match?.revision,
-            );
+        final controller = ref.read(matchControllerProvider(arg));
+        await _serialized(
+          () => controller.updateSetsWithDetails(
+            p1SetsWon: 0,
+            p2SetsWon: 0,
+            scoreDetails: const [],
+            scoreDetailsExtras: scoreDetails,
+            winnerId: winnerId,
+            expectedRevision: _nextExpectedRevision() ?? match?.revision,
+          ),
+        );
         state = state.copyWith(isSubmitting: false, errorMessage: null);
         return;
       }
@@ -1877,15 +2044,21 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
           : match?.team1Id ?? '';
       if (_isDisposed) return;
       final controller = ref.read(matchControllerProvider(arg));
-      await controller.completeMatchWithDetails(
-        winnerId: winnerId,
-        loserId: loserId,
-        finalSets: finalSets,
-        overrideReason: state.overrideEnabled
-            ? state.overrideReason.trim()
-            : null,
-        expectedRevision: _nextExpectedRevision() ?? match?.revision,
+      final overrideReason = state.overrideEnabled
+          ? state.overrideReason.trim()
+          : null;
+      // Queued behind a live write still in flight; the revision is read
+      // when this write really starts.
+      await _serialized(
+        () => controller.completeMatchWithDetails(
+          winnerId: winnerId,
+          loserId: loserId,
+          finalSets: finalSets,
+          overrideReason: overrideReason,
+          expectedRevision: _nextExpectedRevision() ?? match?.revision,
+        ),
       );
+      _clearUndoHistory();
       if (_isDisposed) return;
       state = state.copyWith(
         isSubmitting: false,
@@ -1910,20 +2083,23 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     if (state.isSubmitting || state.isServerTerminal) return;
     if (canCompleteAs(winnerTeam)) return completeMatch(winnerTeam);
     final end = state.endNowResult;
+    _dropPendingLiveWrite();
     state = state.copyWith(isSubmitting: true, errorMessage: null);
     try {
       final match = ref.read(singleMatchProvider(arg)).value;
       final winnerId = winnerTeam == 1 ? match?.team1Id : match?.team2Id;
       final loserId = winnerTeam == 1 ? match?.team2Id : match?.team1Id;
-      await ref
-          .read(matchControllerProvider(arg))
-          .completeMatchWithDetails(
-            winnerId: winnerId ?? '',
-            loserId: loserId ?? '',
-            finalSets: end.sets,
-            overrideReason: reason,
-            expectedRevision: _nextExpectedRevision() ?? match?.revision,
-          );
+      final controller = ref.read(matchControllerProvider(arg));
+      await _serialized(
+        () => controller.completeMatchWithDetails(
+          winnerId: winnerId ?? '',
+          loserId: loserId ?? '',
+          finalSets: end.sets,
+          overrideReason: reason,
+          expectedRevision: _nextExpectedRevision() ?? match?.revision,
+        ),
+      );
+      _clearUndoHistory();
       if (_isDisposed) return;
       state = state.copyWith(
         isSubmitting: false,
@@ -2139,31 +2315,22 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   }
 
   Future<void> _syncSetsToBackend() async {
-    await _flushLiveScoreBeforeSetSync();
-    if (_isDisposed) return;
+    _keepWriters();
+    _dropPendingLiveWrite();
+    // The new game starts at 0-0 on the server too.
+    _serverHasLivePoints = false;
     _markLocalScorePending();
     final setsToSubmit = _setsForSubmission(includeEmptyLiteActiveSet: true);
     final (p1Sets, p2Sets) = computeMatchSetsWon(setsToSubmit);
-    final expectedRevision = _nextExpectedRevision();
     try {
       if (state.isMatchComplete) {
         await completeMatch(state.winnerTeam);
       } else if (_tennisMatchTargetWon) {
         await completeMatch(_tennisAutoWinnerTeam);
       } else {
-        if (_isDisposed) return;
-        final controller = ref.read(matchControllerProvider(arg));
-        await controller.updateSetsWithDetails(
-          p1SetsWon: p1Sets,
-          p2SetsWon: p2Sets,
-          scoreDetails: setsToSubmit,
-          expectedRevision: expectedRevision,
-        );
+        await _serialized(() => _sendSets(p1Sets, p2Sets, setsToSubmit));
       }
       if (_isDisposed) return;
-      if (expectedRevision != null) {
-        _lastLocalWriteRevision = expectedRevision + 1;
-      }
       // PATCH returns success before the socket echo is guaranteed to reach
       // this client. Re-open the authoritative match stream immediately so
       // the newly closed set survives leaving/re-entering the live panel.
@@ -2191,23 +2358,34 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     }
   }
 
-  Future<void> _flushLiveScoreBeforeSetSync() async {
-    _liveSyncTimer?.cancel();
-    _liveSyncTimer = null;
-    if (_liveSyncInFlight) {
-      // Mark the post-request local state as newer so its socket echo cannot
-      // replace it while the set-close write is waiting for the same match
-      // revision.
-      _liveSyncPending = true;
-      while (_liveSyncInFlight) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-    }
+  /// A set-close write carries the whole score: what a live write still had
+  /// to send is dropped, and a live write in flight must not queue a resend.
+  void _dropPendingLiveWrite() {
     _liveSyncTimer?.cancel();
     _liveSyncTimer = null;
     _liveSyncPending = false;
-    // The set write carries the whole score; the next live tap starts fresh.
+    _pendingLive = null;
     _liveSyncRetryDelay = null;
+    _liveWriteSuperseded = true;
+  }
+
+  /// The set-close write, queued behind any write in flight so it reads the
+  /// revision that write produced.
+  Future<void> _sendSets(
+    int p1Sets,
+    int p2Sets,
+    List<SetScoreData> sets,
+  ) async {
+    final expectedRevision = _nextExpectedRevision();
+    await _controller!.updateSetsWithDetails(
+      p1SetsWon: p1Sets,
+      p2SetsWon: p2Sets,
+      scoreDetails: sets,
+      expectedRevision: expectedRevision,
+    );
+    if (expectedRevision != null) {
+      _lastLocalWriteRevision = expectedRevision + 1;
+    }
   }
 
   void setOverride(bool enabled, String reason) {
@@ -2215,133 +2393,187 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   }
 
   void _scheduleLiveSync() {
+    _keepWriters();
     _markLocalScorePending();
     _liveSyncPending = true;
-    _liveSyncTimer?.cancel();
-    _liveSyncTimer = Timer(const Duration(milliseconds: 250), _syncLiveScore);
+    _liveConflictResends = 0;
+    _pendingLive = _livePayloadNow();
+    _pendingLiveSignature = _scoreSignature(state);
+    if (_liveSyncRetryDelay != null) {
+      // A new tap does not wait out the backoff of an older failure.
+      _liveSyncRetryDelay = null;
+      _liveSyncTimer?.cancel();
+      _liveSyncTimer = null;
+    }
+    // In flight: sent as soon as that write ends. Timer running: sent when
+    // the max-wait window closes, however many taps follow.
+    if (_liveSyncInFlight || _liveSyncTimer != null) return;
+    unawaited(_syncLiveScore());
+    _liveSyncTimer = Timer(_liveSyncMaxWait, _onLiveSyncTimer);
   }
 
+  void _onLiveSyncTimer() {
+    _liveSyncTimer = null;
+    if (_liveSyncPending) unawaited(_syncLiveScore());
+  }
+
+  LiveScorePayload? _livePayloadNow() => buildLiveScorePayload(
+    state,
+    maxSets: maxMatchSets,
+    serverHasLivePoints: _serverHasLivePoints,
+  );
+
+  /// Sends what is still waiting, without the coalescing wait: the app goes
+  /// to the background or the panel is closing.
+  void flushPendingWrites() {
+    if (_liveSyncPending) {
+      _liveSyncTimer?.cancel();
+      _liveSyncTimer = null;
+      unawaited(_syncLiveScore());
+    }
+    if (_pendingFootballSync != null) {
+      _footballSyncTimer?.cancel();
+      _footballSyncTimer = null;
+      unawaited(_flushFootballSync().then<void>((_) {}));
+    }
+  }
+
+  /// Sends the newest live score. Only one live write is in flight; it keeps
+  /// working after dispose from the payload built at the last tap.
   Future<void> _syncLiveScore() async {
     if (_liveSyncInFlight) return;
-    final rally = state.rally;
-    final tennis = state.tennis;
-    if ((rally == null && tennis == null) || state.isMatchComplete) {
-      _liveSyncPending = false;
-      return;
+    if (!_isDisposed) {
+      _pendingLive = _livePayloadNow();
+      _pendingLiveSignature = _scoreSignature(state);
     }
-    if (rally != null && rally.currentP1 == 0 && rally.currentP2 == 0) {
-      _liveSyncPending = false;
-      return;
-    }
-    if (tennis != null &&
-        tennis.team1GamePoints == 0 &&
-        tennis.team2GamePoints == 0 &&
-        state.finishedSets.isEmpty) {
-      _liveSyncPending = false;
-      return;
-    }
-    if (_isDisposed) {
-      _liveSyncPending = false;
-      return;
-    }
-    final sets = List<SetScoreData>.from(state.finishedSets);
-    Map<String, dynamic>? liveState;
-    if (rally != null) {
-      sets.add(SetScoreData(score1: rally.currentP1, score2: rally.currentP2));
-      liveState = _pickleballLiveState();
-    } else if (tennis != null) {
-      final hasActiveSet = sets.isNotEmpty && !sets.last.isFinished;
-      if (!hasActiveSet &&
-          (tennis.team1GamePoints > 0 || tennis.team2GamePoints > 0)) {
-        // The first tennis game may have points before any game has been won.
-        // Keep an explicit live 0-0 game/set so the point state survives a
-        // reload and the viewer does not fall back to the previous set.
-        sets.add(const SetScoreData(score1: 0, score2: 0));
-      }
-      liveState = {
-        'tennisPointState': {
-          'team1Point': tennis.team1GamePoints,
-          'team2Point': tennis.team2GamePoints,
-          'mode': tennis.isTiebreak ? 'tiebreak' : 'game',
-        },
-      };
-    }
-    if (sets.length > maxMatchSets) {
-      sets.removeRange(maxMatchSets, sets.length);
-    }
-    final (p1Sets, p2Sets) = computeMatchSetsWon(state.finishedSets);
-    final requestSignature = _scoreSignature(state);
-    _pendingScoreSignature = requestSignature;
+    final payload = _pendingLive;
+    final signature = _pendingLiveSignature;
+    _pendingLive = null;
     _liveSyncPending = false;
+    if (payload == null) return;
+    _pendingScoreSignature = signature;
+    _liveWriteSuperseded = false;
     _liveSyncInFlight = true;
+    // Assume the points land: an undo back to 0-0 made while this write is
+    // in flight must then be written too.
+    if (payload.hasLivePoints) _serverHasLivePoints = true;
     try {
-      final startedNow = await _ensureMatchStarted();
-      if (_isDisposed) return;
-      if (startedNow) {
-        _lastLocalWriteRevision = null;
-      }
-      final expectedRevision = startedNow ? null : _nextExpectedRevision();
-      _pendingBaseRevision = expectedRevision;
-      final controller = ref.read(matchControllerProvider(arg));
-      await controller.updateSetsWithDetails(
-        p1SetsWon: p1Sets,
-        p2SetsWon: p2Sets,
-        scoreDetails: sets,
-        scoreDetailsExtras: liveState == null ? null : {'liveState': liveState},
-        expectedRevision: expectedRevision,
-        refreshSurfaces: false,
-      );
-      if (_isDisposed) return;
-      if (expectedRevision != null) {
-        _lastLocalWriteRevision = expectedRevision + 1;
-      }
-      // A tap may have arrived while this request was in flight. Keep the
-      // pending flag in that case so the latest local snapshot is sent next.
-      _liveSyncPending = _scoreSignature(state) != requestSignature;
-      _liveSyncRetryDelay = null;
-      if (state.errorMessage == _l10n.scorePanel_liveSyncError) {
-        state = state.copyWith(errorMessage: null);
-      }
-      // The websocket remains the fast path for other viewers. Do not
-      // invalidate this provider for every tap: the panel already owns the
-      // optimistic local state and a refetch here causes visible jitter and
-      // can replay an older score before the socket echo arrives.
+      await _serialized(() => _sendLive(payload));
+      _onLiveWritten(signature);
     } catch (e, stack) {
-      if (_isDisposed) return;
-      final msg = e.toString();
-      if (msg.contains('409') || msg.contains('thay đổi từ thiết bị khác')) {
-        _log.warning('Conflict 409 in live sync. Refetching latest match...');
-        ref.invalidate(singleMatchProvider(arg));
-        _lastLocalWriteRevision = null;
-      }
-      if (!msg.contains('409') && !msg.contains('thay đổi từ thiết bị khác')) {
-        ref.invalidate(singleMatchProvider(arg));
-      }
-      // The write did not land (timeout, dropped connection, 5xx). The stale
-      // server snapshot is ignored while this tap is pending, so without a
-      // resend the Backend keeps the old point until the next tap — or
-      // forever when the referee stops tapping. Only a write that may succeed
-      // again is resent; a refusal (4xx: no right, conflict, invalid, not
-      // started) keeps the warning instead.
-      if (e is ScoreWriteException && e.transient) {
-        _liveSyncPending = true;
-        final last = _liveSyncRetryDelay;
-        _liveSyncRetryDelay = last == null
-            ? _liveSyncRetryFirst
-            : (last * 2 > _liveSyncRetryMax ? _liveSyncRetryMax : last * 2);
-      }
-      _log.error('Lỗi đồng bộ điểm live', e, stack);
-      state = state.copyWith(errorMessage: _l10n.scorePanel_liveSyncError);
+      await _onLiveWriteFailed(e, stack, payload, signature);
     } finally {
       _liveSyncInFlight = false;
-      if (!_isDisposed && _liveSyncPending && !state.isMatchComplete) {
-        _liveSyncTimer?.cancel();
-        _liveSyncTimer = Timer(
-          _liveSyncRetryDelay ?? const Duration(milliseconds: 50),
-          _syncLiveScore,
-        );
-      }
+      _continueLiveSync();
     }
+  }
+
+  Future<void> _sendLive(LiveScorePayload payload) async {
+    final startedNow = await _ensureMatchStarted();
+    if (startedNow) {
+      _lastLocalWriteRevision = null;
+    }
+    final expectedRevision = startedNow ? null : _nextExpectedRevision();
+    if (_isDisposed &&
+        _liveSyncRetryDelay != null &&
+        await _staleAfterDispose(expectedRevision)) {
+      return;
+    }
+    _pendingBaseRevision = expectedRevision;
+    final liveState = payload.liveState;
+    await _controller!.updateSetsWithDetails(
+      p1SetsWon: payload.p1SetsWon,
+      p2SetsWon: payload.p2SetsWon,
+      scoreDetails: payload.sets,
+      scoreDetailsExtras: liveState == null ? null : {'liveState': liveState},
+      expectedRevision: expectedRevision,
+      refreshSurfaces: false,
+    );
+    if (expectedRevision != null) {
+      _lastLocalWriteRevision = expectedRevision + 1;
+    }
+    _serverHasLivePoints = payload.hasLivePoints;
+  }
+
+  void _onLiveWritten(String? signature) {
+    _liveSyncRetryDelay = null;
+    _liveConflictResends = 0;
+    if (_isDisposed) return;
+    // A tap may have arrived while this request was in flight. Keep the
+    // pending flag in that case so the latest local snapshot is sent next.
+    if (!_liveWriteSuperseded && _scoreSignature(state) != signature) {
+      _liveSyncPending = true;
+    }
+    if (state.errorMessage == _l10n.scorePanel_liveSyncError) {
+      state = state.copyWith(errorMessage: null);
+    }
+    // The websocket remains the fast path for other viewers. Do not
+    // invalidate this provider for every tap: the panel already owns the
+    // optimistic local state and a refetch here causes visible jitter and
+    // can replay an older score before the socket echo arrives.
+  }
+
+  /// A write that may succeed again is resent and the local score is kept:
+  /// a timeout / dropped connection / 5xx after a growing wait, a 409 at once
+  /// on the fresh revision (only while the panel is open). A refusal (403, invalid, not started) keeps the
+  /// warning instead and shows what the server has.
+  Future<void> _onLiveWriteFailed(
+    Object e,
+    StackTrace stack,
+    LiveScorePayload payload,
+    String? signature,
+  ) async {
+    final msg = e.toString();
+    final conflict =
+        msg.contains('409') || msg.contains('thay đổi từ thiết bị khác');
+    final transient = e is ScoreWriteException && e.transient;
+    // A closed panel never resends after a 409: the conflict means a newer
+    // score (e.g. from the reopened panel) is on the server already.
+    final resend = conflict
+        ? !_isDisposed && await _refreshRevisionAfterConflict() && !_isDisposed
+        : transient;
+    if (resend) {
+      _liveSyncPending = true;
+      _pendingLive ??= payload;
+      _pendingLiveSignature ??= signature;
+    }
+    if (transient) _liveSyncRetryDelay = _nextRetryDelay(_liveSyncRetryDelay);
+    _log.error('Lỗi đồng bộ điểm live', e, stack);
+    if (_isDisposed || (conflict && resend)) return;
+    if (!conflict && !transient) ref.invalidate(singleMatchProvider(arg));
+    state = state.copyWith(errorMessage: _l10n.scorePanel_liveSyncError);
+  }
+
+  /// After a 409: reads the match again so the local score can be sent on
+  /// top of the fresh revision. False when it must not be resent: tried
+  /// enough, the match is over (the server snapshot wins) or no fresh match.
+  Future<bool> _refreshRevisionAfterConflict() async {
+    _log.warning('Conflict 409 in live sync. Refetching latest match...');
+    _lastLocalWriteRevision = null;
+    try {
+      final fresh = await _controller!.refetchMatch();
+      if (fresh?.revision == null || _isServerTerminal(fresh!)) return false;
+      _seenServerRevision = fresh.revision;
+      return _liveConflictResends++ < _liveConflictMaxResends;
+    } catch (error) {
+      _log.warning('Match refresh after a 409 failed: $error');
+      return false;
+    }
+  }
+
+  /// After a live write ended: what was tapped meanwhile goes out at once
+  /// (or when the max-wait window closes); a failed write waits its backoff.
+  void _continueLiveSync() {
+    if (!_liveSyncPending) return;
+    final retryDelay = _liveSyncRetryDelay;
+    if (retryDelay == null) {
+      if (_liveSyncTimer == null) unawaited(_syncLiveScore());
+      return;
+    }
+    // A closed panel stops retrying once the wait has reached its maximum.
+    if (_isDisposed && retryDelay >= _liveSyncRetryMax) return;
+    _liveSyncTimer?.cancel();
+    _liveSyncTimer = Timer(retryDelay, _onLiveSyncTimer);
   }
 }
 

@@ -13,6 +13,7 @@ import 'package:app_quanly_giaidau/providers/query_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _params = (tournamentId: 'tournament-1', matchId: 'match-1');
 
@@ -30,13 +31,15 @@ const _config = SportConfig(
 
 /// Score panel that really changes its state, so undo has something to restore.
 class _LiveScorePanel extends ScorePanelNotifier {
-  _LiveScorePanel(super.arg);
+  _LiveScorePanel(super.arg, this.rally);
+
+  final RallySetState rally;
 
   @override
-  ScorePanelState build() => const ScorePanelState(
+  ScorePanelState build() => ScorePanelState(
     config: _config,
-    pickleball: PickleballServeState(serverNumber: 1, openingDone: true),
-    rally: RallySetState(currentP1: 2, currentP2: 1),
+    pickleball: const PickleballServeState(serverNumber: 1, openingDone: true),
+    rally: rally,
   );
 
   @override
@@ -126,6 +129,7 @@ CourtContext _contextFromScore(Ref ref, MatchControlParams params) {
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   bool followScore = false,
+  RallySetState rally = const RallySetState(currentP1: 2, currentP2: 1),
 }) async {
   tester.view.physicalSize = const Size(360, 700);
   tester.view.devicePixelRatio = 1;
@@ -161,7 +165,9 @@ Future<ProviderContainer> _pump(
                   isDecidingSet: false,
                 ),
         ),
-        scorePanelNotifierProvider.overrideWith2((arg) => _LiveScorePanel(arg)),
+        scorePanelNotifierProvider.overrideWith2(
+          (arg) => _LiveScorePanel(arg, rally),
+        ),
         matchRepositoryProvider.overrideWithValue(_EchoCourtRepository()),
       ],
       child: MaterialApp(
@@ -316,5 +322,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(read().pickleball!.serverNumber, 1);
     expect(_undoTap(tester), isNull, reason: 'back at the start');
+  });
+
+  group('TC-UNDO-APP-11 undo steps survive closing the panel', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    /// Scores 3-1, closes the panel and opens it again on [reopenedAt].
+    Future<ProviderContainer> scoreCloseReopen(
+      WidgetTester tester,
+      RallySetState reopenedAt,
+    ) async {
+      await _pump(tester, followScore: true);
+      await tester.tap(find.byTooltip('Add point for team 1')); // 3-1
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      return _pump(tester, followScore: true, rally: reopenedAt);
+    }
+
+    testWidgets('the step is still there when the score is unchanged', (
+      tester,
+    ) async {
+      final container = await scoreCloseReopen(
+        tester,
+        const RallySetState(currentP1: 3, currentP2: 1),
+      );
+
+      expect(_undoTap(tester), isNotNull);
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pumpAndSettle();
+      final rally = container.read(scorePanelNotifierProvider(_params)).rally!;
+      expect((rally.currentP1, rally.currentP2), (2, 1));
+    });
+
+    testWidgets('steps saved at another score are not restored', (
+      tester,
+    ) async {
+      await scoreCloseReopen(
+        tester,
+        const RallySetState(currentP1: 5, currentP2: 1),
+      );
+
+      expect(_undoTap(tester), isNull);
+    });
   });
 }

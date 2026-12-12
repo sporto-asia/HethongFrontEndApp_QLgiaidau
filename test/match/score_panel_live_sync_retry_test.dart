@@ -166,4 +166,49 @@ void main() {
       });
     });
   }
+
+  test('TC-SYNC-11 points tapped without a pause are written within the '
+      'maximum wait, not only after the last tap', () {
+    fakeAsync((async) {
+      final writes = _FlakyWrites(0);
+      final container = _container(writes);
+      final panel = container.read(
+        scorePanelNotifierProvider(_params).notifier,
+      );
+
+      // One tap every 100 ms for a second: 40-0, 40-15, 40-30, ...
+      for (var i = 0; i < 10; i++) {
+        i.isEven ? panel.tennisRemovePoint(true) : panel.tennisAwardPoint(true);
+        async.elapse(const Duration(milliseconds: 100));
+        if (i == 2) expect(writes.attempts, greaterThanOrEqualTo(1));
+      }
+
+      expect(writes.attempts, greaterThanOrEqualTo(3));
+      async.elapse(const Duration(seconds: 1));
+    });
+  });
+
+  test('TC-SYNC-12 a new tap after a failed write is sent at once and starts '
+      'the retry wait over', () {
+    fakeAsync((async) {
+      final writes = _FlakyWrites(5);
+      final container = _container(writes);
+      final panel = container.read(
+        scorePanelNotifierProvider(_params).notifier,
+      );
+
+      panel.tennisAwardPoint(true);
+      // Four failed attempts: the next retry is several seconds away.
+      async.elapse(const Duration(seconds: 5));
+      expect(writes.attempts, 4);
+
+      panel.tennisAwardPoint(false);
+      async.elapse(const Duration(milliseconds: 10));
+      expect(writes.attempts, 5, reason: 'sent without waiting');
+
+      // That attempt failed too; the retry wait starts again from its minimum.
+      async.elapse(const Duration(milliseconds: 600));
+      expect(writes.sent, isNotEmpty);
+    });
+  });
 }

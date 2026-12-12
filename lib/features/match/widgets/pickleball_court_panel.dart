@@ -11,6 +11,7 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.da
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_undo.dart';
 import 'package:app_quanly_giaidau/features/match/utils/pickleball_court.dart';
+import 'package:app_quanly_giaidau/features/match/utils/score_undo_store.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_controls.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_scoreboard.dart';
@@ -65,8 +66,12 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
   int _pendingApplies = 0;
   bool _syncSkipped = false;
 
-  /// Scoring steps the referee can take back, oldest first (session only).
+  /// Scoring steps the referee can take back, oldest first. Saved on the
+  /// device at every change, so they survive closing the panel.
   List<ScoreUndoStep> _undoSteps = const [];
+
+  /// Steps an earlier session saved, waiting for the score they belong to.
+  SavedPickleballUndo? _savedUndo;
 
   /// True while the first point is starting a scheduled match; a second tap in
   /// that moment must not start it twice.
@@ -82,6 +87,39 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_sync());
     });
+    unawaited(_loadUndoSteps());
+  }
+
+  Future<void> _loadUndoSteps() async {
+    final saved = await loadPickleballUndo(widget.params.matchId);
+    if (!mounted || _undoSteps.isNotEmpty) return;
+    _savedUndo = saved;
+    _restoreUndoSteps();
+  }
+
+  /// Puts the saved steps back, only while the score is the one they were
+  /// saved at.
+  void _restoreUndoSteps() {
+    final saved = _savedUndo;
+    if (saved == null) return;
+    final score = ref.read(scorePanelNotifierProvider(widget.params));
+    if (saved.signature != undoScoreSignature(score)) return;
+    _savedUndo = null;
+    setState(() => _undoSteps = saved.steps);
+  }
+
+  /// Replaces the undo steps and saves them with the score shown now.
+  void _setUndoSteps(List<ScoreUndoStep> steps) {
+    _savedUndo = null;
+    setState(() => _undoSteps = steps);
+    final score = ref.read(scorePanelNotifierProvider(widget.params));
+    unawaited(
+      savePickleballUndo(
+        widget.params.matchId,
+        undoScoreSignature(score),
+        steps,
+      ),
+    );
   }
 
   Future<void> _enqueue(Future<void> Function() job) {
@@ -178,8 +216,8 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
         after.pickleball?.serverNumber == serve.serverNumber &&
         after.pickleball?.openingDone == serve.openingDone;
     if (unchanged) return;
-    setState(() {
-      _undoSteps = pushUndoStep(
+    _setUndoSteps(
+      pushUndoStep(
         _undoSteps,
         ScoreUndoStep(
           rally: rally,
@@ -187,8 +225,8 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
           court: court,
           finishedSetCount: before.finishedSets.length,
         ),
-      );
-    });
+      ),
+    );
   }
 
   /// Takes back the newest thing the referee did: a court edit made after the
@@ -207,10 +245,11 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     }
     if (action != UndoAction.score) return;
     final step = _undoSteps.last;
-    setState(() => _undoSteps = _undoSteps.sublist(0, _undoSteps.length - 1));
     ref
         .read(scorePanelNotifierProvider(widget.params).notifier)
         .pickleballRestoreStep(rally: step.rally, serve: step.serve);
+    // After the restore: the steps left are saved with the restored score.
+    _setUndoSteps(_undoSteps.sublist(0, _undoSteps.length - 1));
     unawaited(_apply((_, _) => step.court));
   }
 
@@ -478,6 +517,7 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
   Widget build(BuildContext context) {
     ref.listen(pickleballCourtContextProvider(widget.params), (previous, next) {
       if (next != null) unawaited(_sync());
+      _restoreUndoSteps();
     });
 
     final courtContext = ref.watch(
