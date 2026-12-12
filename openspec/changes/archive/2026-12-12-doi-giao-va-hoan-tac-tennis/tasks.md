@@ -11,4 +11,4 @@
 
 ## 3. Kiểm tra
 
-- [ ] 3.1 CI nhánh xanh (không thêm test đỏ so với main).
+- [x] 3.1 CI nhánh (run 48944123185): 5677 đạt, 129 đỏ, trùng đúng 129 test đỏ sẵn của main (so từng tên), không thêm test đỏ mới.
