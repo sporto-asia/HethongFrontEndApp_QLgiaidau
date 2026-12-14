@@ -1,6 +1,6 @@
 # Handoff: nút to hơn khi cầm ngang + bỏ thông báo "Đã đổi chỗ" che sân
 <!-- Đọc file này TRƯỚC khi làm tiếp nhánh. Cập nhật TRƯỚC khi báo xong, fast-handoff, hoặc hết phiên. -->
-Cập nhật: 2026-12-14 17:45 · bởi: claude (cc-c91d912b) · nhánh: san-ngang-nut-to · OpenSpec: chưa có (tạo `san-ngang-nut-to`)
+Cập nhật: 2026-12-14 17:46 · bởi: claude (cc-c91d912b) · nhánh: san-ngang-nut-to · OpenSpec: chưa có (tạo `san-ngang-nut-to`)
 
 ## Mục tiêu
 Màn bấm điểm sân (tennis, pickleball, cầu lông dùng chung widget), KHI CẦM ĐIỆN THOẠI NGANG:
@@ -32,6 +32,7 @@ Màn CẦM DỌC giữ nguyên. Plan có hình: https://claude.ai/artifact/RQXTt
 ## Đã thử
 | Cách | Kết quả | Vì sao / bằng chứng |
 |---|---|---|
+| fast-handoff lần 1 (tự chọn máy) | thất bại | danh1/danh3 đủ 3 việc; danh4/danh5 chưa clone App; danh6 thiếu cloud-giao; còn lại đang ngủ. Đã resume máy danh (tài khoản mặc định), giao lại bằng -Machine danh |
 | Đọc code origin/main 8fa40387 | thành công | Cụm ↶⇄↷ = `_CourtControls` dùng `_RoundControl` 44dp; hàng dưới = `_BottomBar`, nút `_BarButton` minWidth 56 cao 44, Row spacing 10, cao 64, FittedBox scaleDown với `_minBarWidth` 600; SnackBar "Đã đổi chỗ" ở racket_court_panel.dart `_announceSwap` |
 
 ## Ràng buộc đang có
