@@ -552,6 +552,68 @@ void main() {
     }
   });
 
+  group('TC-COURT-LAND sideways phone: bigger controls', () {
+    Size sizeOf(WidgetTester t, String tip) => t.getSize(find.byTooltip(tip));
+
+    testWidgets('TC-COURT-LAND-01 switch-ends is bigger than undo and redo', (
+      tester,
+    ) async {
+      for (final size in [const Size(915, 412), const Size(640, 360)]) {
+        await _pump(tester, _board(_Spy()), size: size);
+        final ends = sizeOf(tester, 'Switch ends');
+        expect(ends.width, greaterThan(sizeOf(tester, 'Undo').width));
+        expect(ends.height, greaterThan(sizeOf(tester, 'Undo').height));
+      }
+    });
+
+    testWidgets('TC-COURT-LAND-02 bottom buttons are tall and centred', (
+      tester,
+    ) async {
+      await _pump(tester, _board(_Spy()), size: const Size(915, 412));
+      for (final tip in [
+        'Add point for team 1',
+        'Remove point for team 1',
+        'Remove point for team 2',
+        'Add point for team 2',
+        'Change serve',
+      ]) {
+        expect(
+          sizeOf(tester, tip).height,
+          greaterThanOrEqualTo(58),
+          reason: tip,
+        );
+      }
+      final minusLeft = tester.getRect(
+        find.byTooltip('Remove point for team 1'),
+      );
+      final minusRight = tester.getRect(
+        find.byTooltip('Remove point for team 2'),
+      );
+      final serve = tester.getRect(find.byTooltip('Change serve'));
+      expect(
+        serve.left - minusLeft.right,
+        closeTo(minusRight.left - serve.right, 1),
+      );
+    });
+
+    for (final size in const [Size(568, 320), Size(640, 360), Size(915, 412)]) {
+      testWidgets(
+        'TC-COURT-LAND-03 no overflow at ${size.width.toInt()}x${size.height.toInt()}',
+        (tester) async {
+          await _pump(
+            tester,
+            _board(
+              _Spy(),
+              startedAt: DateTime.now().subtract(const Duration(minutes: 70)),
+            ),
+            size: size,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  });
+
   group('TC-COURT-09 the same scoreboard on an upright phone', () {
     const phone = Size(360, 640);
     Future<void> pumpUpright(

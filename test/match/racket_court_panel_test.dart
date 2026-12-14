@@ -551,6 +551,41 @@ void main() {
     },
   );
 
+  testWidgets('TC-COURT-LAND-04 a swap shows no SnackBar, undo restores', (
+    tester,
+  ) async {
+    await _pump(tester, _tennisDoubles(), doubles: true);
+    final chi = tester.getCenter(find.text('Chi'));
+    final dung = tester.getCenter(find.text('Dung'));
+    // Team 2 does not serve: its swap is a step that Undo takes back.
+    await tester.tap(find.byTooltip('Swap left and right').last);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Chi')), dung);
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Chi')), chi);
+    await _flush(tester);
+  });
+
+  testWidgets('TC-COURT-LAND-05 the serving pair swap shows no SnackBar', (
+    tester,
+  ) async {
+    await _pump(tester, _tennisDoubles(), doubles: true);
+    await tester.tap(find.text('Binh'));
+    await tester.pump();
+    final an = tester.getCenter(find.text('An'));
+    final swap = find.byTooltip('Swap left and right').first;
+    await tester.tap(swap);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    // Pressing the swap again puts them back.
+    await tester.tap(swap);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('An')), an);
+    await _flush(tester);
+  });
+
   testWidgets('TC-RACKET-P-12 picking the server twice moves nobody', (
     tester,
   ) async {

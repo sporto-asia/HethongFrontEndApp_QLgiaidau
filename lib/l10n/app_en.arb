@@ -862,7 +862,6 @@
   "courtEndMatchConfirm": "CONFIRM",
   "courtEndSetOnly": "End this set only",
   "courtEndMatchReason": "The referee ended the match at the score on court",
-  "courtSwapped": "Swapped {a} ↔ {b}",
   "tennisGamePointsInfo": "Game points",
   "tennisFormatSets": "Win {sets} sets",
   "tennisDeuce": "Deuce",

@@ -4604,12 +4604,6 @@ abstract class AppLocalizations {
   /// **'Trọng tài kết thúc trận theo tỉ số trên sân'**
   String get courtEndMatchReason;
 
-  /// No description provided for @courtSwapped.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đã đổi chỗ {a} ↔ {b}'**
-  String courtSwapped(String a, String b);
-
   /// No description provided for @tennisGamePointsInfo.
   ///
   /// In vi, this message translates to:

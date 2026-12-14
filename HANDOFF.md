@@ -1,6 +1,6 @@
 # Handoff: nút to hơn khi cầm ngang + bỏ thông báo "Đã đổi chỗ" che sân
 <!-- Đọc file này TRƯỚC khi làm tiếp nhánh. Cập nhật TRƯỚC khi báo xong, fast-handoff, hoặc hết phiên. -->
-Cập nhật: 2026-12-14 17:46 · bởi: claude (cc-c91d912b) · nhánh: san-ngang-nut-to · OpenSpec: chưa có (tạo `san-ngang-nut-to`)
+Cập nhật: 2026-12-14 · bởi: claude cloud · nhánh: san-ngang-nut-to · OpenSpec: chưa có (tạo `san-ngang-nut-to`)
 
 ## Mục tiêu
 Màn bấm điểm sân (tennis, pickleball, cầu lông dùng chung widget), KHI CẦM ĐIỆN THOẠI NGANG:
@@ -10,24 +10,9 @@ Màn bấm điểm sân (tennis, pickleball, cầu lông dùng chung widget), KH
 Màn CẦM DỌC giữ nguyên. Plan có hình: https://claude.ai/artifact/RQXTt6xGXzXjTPSY91kYft (chỉ chủ tài khoản mở được; số đo chép đủ ở dưới).
 
 ## Trạng thái
-- Xong: đọc code trên origin/main 8fa40387, chốt số đo, tạo worktree. Chưa sửa code.
-- Đang dở: không.
-- Tiếp theo:
-  1. `openspec new change "san-ngang-nut-to"`: proposal + 1 requirement có scenario (vào spec `referee-scoring-panel`) + tasks; `openspec validate san-ngang-nut-to --strict`.
-  2. Viết test TRƯỚC, thấy ĐỎ đúng lý do, trong `test/match/racket_court_panel_test.dart` (đọc test đang có trước):
-     - TC-COURT-LAND-01: cầm ngang (vd 915x412 và 640x360, tennis đôi): nút ⇄ (tooltip l10n.pickleballCourtActionSwitchEnds trong _CourtControls) có kích thước lớn hơn ↶ và ↷.
-     - TC-COURT-LAND-02: cầm ngang: nút + − và Đổi giao cao >= 58 (trước khi FittedBox thu nhỏ, đo ở màn đủ rộng 915x412); khoảng cách từ cạnh phải nút − trái tới cạnh trái Đổi giao bằng khoảng từ cạnh phải Đổi giao tới nút − phải (±1).
-     - TC-COURT-LAND-03: không tràn (không có lỗi overflow) ở 568x320, 640x360, 915x412, tennis đôi + pickleball đôi.
-     - TC-COURT-LAND-04: đổi chỗ 2 VĐV (nút ⇅ trong ô) KHÔNG hiện SnackBar nào; Hoàn tác (↶) vẫn trả lại chỗ cũ. Sửa/bỏ test cũ nào đang kiểm SnackBar "courtSwapped" cho khớp hành vi mới (giữ ý kiểm Undo).
-     - Màn cầm dọc: test cũ phải vẫn xanh.
-  3. Sửa `lib/features/match/widgets/pickleball_court_scoreboard.dart` (chỉ nhánh cầm ngang):
-     - `_RoundControl` (≈ dòng 624) thêm tham số cỡ (mặc định `_controlSize` 44, icon 26); `_CourtControls` (≈ dòng 1330) cho ⇄ dùng 60dp, icon 34; ↶ ↷ giữ 44.
-     - `_BarButton` (≈ dòng 1656) nhận chiều cao (mặc định 44 cho cầm dọc).
-     - `_BottomBar.build` nhánh cầm ngang (≈ dòng 1605-1650): + − rộng 88 cao 58, icon 36; Đổi giao rộng tối thiểu 150 cao 58, chữ 20; trong cặp cách 10, giữa cặp và Đổi giao cách 28 mỗi bên; SizedBox chiều cao hàng 64 -> 76; tăng `_minBarWidth` (600) cho vừa hàng mới để FittedBox thu nhỏ đúng trên máy hẹp. Đồng hồ trận vẫn ở góc trái.
-     - `_uprightRow` (cầm dọc) KHÔNG đụng.
-  4. Bỏ SnackBar đổi chỗ: `lib/features/match/widgets/racket_court_panel.dart` hàm `_announceSwap` (≈ dòng 101) và chỗ gọi (≈ dòng 507). Giữ việc đổi chỗ + nhớ bước Hoàn tác. Key l10n `courtSwapped` hết dùng thì xoá ở `lib/l10n/app_vi.arb`, `app_en.arb` rồi `flutter gen-l10n`. SnackBar BÁO LỖI (lưu điểm lỗi, bắt đầu trận lỗi) ở pickleball_court_panel.dart / official_score_modal.dart GIỮ NGUYÊN.
-  5. Kiểm: `flutter analyze --no-pub` các file sửa; `flutter test --no-pub` từng file: test/match/racket_court_panel_test.dart, test/match/racket_court_view_test.dart, test/match/official_score_modal_pickleball_court_test.dart, test/match/score_panel_notifier_racket_test.dart (và test pickleball court nếu có test đụng _BottomBar: `rg -l "Đổi giao|pickleballCourtChangeServe|_BottomBar" test`). Ghi mã thoát thật.
-  6. Archive OpenSpec sau khi rebase lên origin/main mới nhất, commit hẹp, push nhánh, mở PR vào main. Không push main.
+- Xong (2026-12-14, cloud): test đỏ trước rồi code xong, 4 việc của mục Mục tiêu; OpenSpec đã archive `2026-12-14-san-ngang-nut-to`; test từng file liên quan xanh. Key l10n `courtSwapped` đã xoá.
+- Ghi chú: ⇅ của đội ĐANG GIAO (tennis đôi) chỉ đổi chỗ trong widget, không phải bước Hoàn tác; bấm ⇅ lần nữa để trả lại (TC-COURT-LAND-05). ⇅ đội còn lại là bước Hoàn tác (TC-COURT-LAND-04). Test cũ đổi theo hợp đồng mới: pickleball_court_view_layout_test (sân thấp hơn 12dp), racket_court_view_test W-15 (⇄ to hơn).
+- Đang dở: không. Tiếp theo: người dùng xem PR rồi bảo gộp (merge-lane --push).
 
 ## Đã thử
 | Cách | Kết quả | Vì sao / bằng chứng |

@@ -241,10 +241,10 @@ void main() {
       await _pump(tester, _view(_Spy()), size: const Size(844, 390));
 
       expect(tester.takeException(), isNull);
-      // Between the top row (56dp) and the bottom bar (64dp), edge to edge.
+      // Between the top row (56dp) and the bottom bar (76dp), edge to edge.
       expect(
         tester.getRect(find.byKey(courtSurfaceKey)),
-        const Rect.fromLTWH(16, 72, 812, 238),
+        const Rect.fromLTWH(16, 72, 812, 226),
       );
     });
 
@@ -252,7 +252,7 @@ void main() {
       await _pump(tester, _view(_Spy(), axis: Axis.vertical));
 
       expect(tester.takeException(), isNull);
-      // Between the top row (56dp) and the bottom bar (64dp), edge to edge.
+      // Between the top row (56dp) and the bottom bar (76dp), edge to edge.
       expect(
         tester.getRect(find.byKey(courtSurfaceKey)),
         const Rect.fromLTWH(16, 72, 328, 488),

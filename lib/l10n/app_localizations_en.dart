@@ -2419,11 +2419,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The referee ended the match at the score on court';
 
   @override
-  String courtSwapped(String a, String b) {
-    return 'Swapped $a ↔ $b';
-  }
-
-  @override
   String get tennisGamePointsInfo => 'Game points';
 
   @override

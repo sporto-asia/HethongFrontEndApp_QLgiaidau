@@ -2409,11 +2409,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Trọng tài kết thúc trận theo tỉ số trên sân';
 
   @override
-  String courtSwapped(String a, String b) {
-    return 'Đã đổi chỗ $a ↔ $b';
-  }
-
-  @override
   String get tennisGamePointsInfo => 'Điểm game';
 
   @override
