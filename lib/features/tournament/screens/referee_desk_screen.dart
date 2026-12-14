@@ -155,7 +155,9 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
         tournamentId: widget.tournamentId,
         matchId: match.id,
         match: activeMatch,
-        canScore: !activeMatch.isCompleted,
+        // A finished match: the page checks the scorer itself, to offer
+        // reopening it.
+        canScore: activeMatch.isCompleted ? null : true,
       );
     } catch (error) {
       if (!mounted) return;

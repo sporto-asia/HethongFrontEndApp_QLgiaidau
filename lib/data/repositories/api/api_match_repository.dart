@@ -1270,6 +1270,12 @@ class ApiMatchRepository implements IMatchRepository {
   }
 
   @override
+  Future<void> reopenMatch(String matchId) async {
+    _log.info('Reopening match $matchId via API');
+    await _dioClient.dio.post('/matches/$matchId/reopen');
+  }
+
+  @override
   Future<List<MatchModel>> getManagedMatches(
     String tournamentId, {
     String? divisionId,

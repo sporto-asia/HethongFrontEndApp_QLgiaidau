@@ -7686,6 +7686,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveOverlayMatchEnded => 'Match ended';
 
   @override
+  String get officialScoreReopenAction => 'Reopen to keep scoring';
+
+  @override
+  String get officialScoreReopenTitle => 'Reopen this finished match?';
+
+  @override
+  String get officialScoreReopenBody =>
+      'The match goes back to live with its scores kept. If the winner was already placed in a next match that has not started, it is taken out until this match finishes again.';
+
+  @override
+  String get officialScoreReopenConfirm => 'Reopen';
+
+  @override
+  String get officialScoreReopenError => 'Could not reopen the match.';
+
+  @override
   String get liveH2hTitle => 'HEAD TO HEAD';
 
   @override
