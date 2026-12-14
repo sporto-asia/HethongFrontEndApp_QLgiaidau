@@ -796,7 +796,7 @@ class _RefereeMatchCard extends StatelessWidget {
       match.isCompleted,
       slot,
     )) {
-      (true, false, 'PRIMARY') => (
+      (true, false, 'PRIMARY') when !match.isLive => (
         label: courtLabel.isNotEmpty
             ? l10n.refereeDeskCourtReady(courtLabel)
             : l10n.refereeDeskCourtReadyNoName,

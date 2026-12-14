@@ -14333,7 +14333,7 @@ abstract class AppLocalizations {
   /// No description provided for @liveMatchDetails.
   ///
   /// In vi, this message translates to:
-  /// **'Thông tin trận đấu chi tiết'**
+  /// **'Thông tin chi tiết'**
   String get liveMatchDetails;
 
   /// No description provided for @liveTournamentLabel.
@@ -37626,6 +37626,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đặt lại mặc định'**
   String get liveScoreboardReset;
+
+  /// No description provided for @liveSponsorOverlayToggle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiển thị logo nhà tài trợ'**
+  String get liveSponsorOverlayToggle;
+
+  /// No description provided for @liveSponsorPositionLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí logo nhà tài trợ'**
+  String get liveSponsorPositionLabel;
+
+  /// No description provided for @liveSponsorSizeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích cỡ logo'**
+  String get liveSponsorSizeLabel;
 
   /// No description provided for @refereeDeskScoringActive.
   ///

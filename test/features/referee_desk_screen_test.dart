@@ -451,4 +451,43 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'live match hides Sẵn sàng court suffix and completed match shows Thông tin chi tiết',
+    (tester) async {
+      final matches = [
+        _match(
+          id: 'm_live_prim',
+          status: 'ONGOING',
+          team1: 'Đang đấu A',
+          team2: 'Đang đấu B',
+          courtId: 'c1',
+          courtName: 'Sân 1',
+          operationsSlot: 'PRIMARY',
+        ),
+        _match(
+          id: 'm_done_1',
+          status: 'COMPLETED',
+          team1: 'Đã xong A',
+          team2: 'Đã xong B',
+          courtId: 'c2',
+          courtName: 'Sân 2',
+        ),
+      ];
+
+      await tester.pumpWidget(_buildApp(matches));
+      await tester.pumpAndSettle();
+
+      // Ongoing match should show court name without "· Sẵn sàng".
+      expect(find.text('Đang đấu A'), findsOneWidget);
+      expect(find.text('Sân 1'), findsOneWidget);
+      expect(find.text('Sân 1 · Sẵn sàng'), findsNothing);
+
+      // Switch to Đã xong tab -> completed match shows "Thông tin chi tiết".
+      await tester.tap(find.text('Đã xong (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã xong A'), findsOneWidget);
+      expect(find.text('Thông tin chi tiết'), findsOneWidget);
+    },
+  );
 }

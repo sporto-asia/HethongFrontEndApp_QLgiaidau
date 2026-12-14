@@ -21045,6 +21045,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveScoreboardReset => 'Reset to default';
 
   @override
+  String get liveSponsorOverlayToggle => 'Show sponsor logo';
+
+  @override
+  String get liveSponsorPositionLabel => 'Sponsor logo position';
+
+  @override
+  String get liveSponsorSizeLabel => 'Sponsor logo size';
+
+  @override
   String get refereeDeskScoringActive => 'Scoring in progress';
 
   @override

@@ -12,6 +12,7 @@ import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/status_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/tournament_location_formatter.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
+import 'package:app_quanly_giaidau/domain/entities/tournament_sponsor.dart';
 
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations_extensions.dart';
@@ -55,6 +56,7 @@ import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_viewer_hea
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_comment_input.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_h2h_overlay.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_scoreboard_overlay.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_sponsor_overlay.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_set_columns.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_sport.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/tennis_live_scoreboard_overlay.dart';
@@ -68,6 +70,7 @@ import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_match_side
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/live_new_messages_pill.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/viewer/scoreboard_overlay_settings_sheet.dart';
 import 'package:app_quanly_giaidau/providers/scoreboard_overlay_prefs_provider.dart';
+import 'package:app_quanly_giaidau/providers/tournament_sponsors_provider.dart';
 import 'package:app_quanly_giaidau/shared/widgets/report_sheet.dart';
 
 class _HeartModel {
@@ -2562,6 +2565,30 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                   ? null
                   : _replayOverlayAt(replayEvents, seconds);
               final overlayPrefs = ref.watch(scoreboardOverlayPrefsProvider);
+              final sponsorList = ref
+                  .watch(
+                    tournamentPublicSponsorsProvider(
+                      _effectiveTournamentId(match),
+                    ),
+                  )
+                  .maybeWhen(
+                    data: (list) => list,
+                    orElse: () => const <TournamentSponsor>[],
+                  );
+              final serverSponsor = match.overlayConfig?.sponsor;
+              final sponsorPos = overlayPrefs.sponsorPosition;
+              final sameCornerAsScoreboard =
+                  match.scoreboardVisible &&
+                  sponsorPos == overlayPrefs.position;
+              final sponsorTop = sponsorPos.isTop
+                  ? (sponsorPos == ScoreboardOverlayPosition.topRight
+                            ? 44.0
+                            : 8.0) +
+                        (sameCornerAsScoreboard ? 56.0 : 0.0)
+                  : null;
+              final sponsorBottom = sponsorPos.isTop
+                  ? null
+                  : 42.0 + (sameCornerAsScoreboard ? 56.0 : 0.0);
               return LiveOverlayVideoFrame(
                 aspectRatio: _videoAspect,
                 children: [
@@ -2619,6 +2646,32 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                       ),
                     ),
                   ),
+                  // Logo nhà tài trợ theo vị trí & kích cỡ người dùng chọn.
+                  if (overlayPrefs.sponsorEnabled &&
+                      videoShowing &&
+                      overlayToShow == null &&
+                      sponsorList.isNotEmpty)
+                    Positioned(
+                      top: sponsorTop,
+                      bottom: sponsorBottom,
+                      left: sponsorPos.isLeft ? 8 : null,
+                      right: sponsorPos.isLeft ? null : 8,
+                      child: IgnorePointer(
+                        child: Align(
+                          alignment: sponsorPos.alignment,
+                          child: LiveSponsorOverlay(
+                            sponsors: sponsorList,
+                            scale: overlayPrefs.sponsorScale,
+                            intervalSeconds:
+                                serverSponsor?.intervalSeconds ?? 8,
+                            sponsorIds: serverSponsor?.sponsorIds ?? const [],
+                            pinnedSponsorId:
+                                overlayPrefs.pinnedSponsorId ??
+                                serverSponsor?.pinnedSponsorId,
+                          ),
+                        ),
+                      ),
+                    ),
                   // Overlay theo cờ server: một overlay một lúc, 240 ms easeOutCubic.
                   AnimatedPositioned(
                     duration: liveOverlayMotionDuration(context),
@@ -2875,10 +2928,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
             () => _shareMatch(match),
             l10n.liveShareAction,
           ),
-          if (canControl)
-            _scorerMoreMenu(match)
-          else
-            _viewerMoreMenu(match),
+          if (canControl) _scorerMoreMenu(match) else _viewerMoreMenu(match),
         ],
       ),
     );
@@ -2904,7 +2954,11 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           case 'details':
             _showDetailsSheet(match);
           case 'layout':
-            ScoreboardOverlaySettingsSheet.show(context);
+            ScoreboardOverlaySettingsSheet.show(
+              context,
+              match: match,
+              canSyncServer: true,
+            );
           case 'board':
             _toggleScoreboardVisibility(match);
           case 'h2h':
@@ -2989,7 +3043,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           case 'details':
             _showDetailsSheet(match);
           case 'layout':
-            ScoreboardOverlaySettingsSheet.show(context);
+            ScoreboardOverlaySettingsSheet.show(context, match: match);
         }
       },
       itemBuilder: (_) => [

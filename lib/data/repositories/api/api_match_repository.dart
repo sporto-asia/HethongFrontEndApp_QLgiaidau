@@ -11,6 +11,7 @@ import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/data/models/match_event_model.dart';
 import 'package:app_quanly_giaidau/data/models/penalty_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/live_overlay_kind.dart';
+import 'package:app_quanly_giaidau/domain/entities/match_overlay_config.dart';
 import 'package:app_quanly_giaidau/domain/entities/match_schedule.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
@@ -640,6 +641,11 @@ class ApiMatchRepository implements IMatchRepository {
       scoreboardVisible: json['scoreboardVisible'] != false,
       h2hOverlayVisible: json['h2hOverlayVisible'] == true,
       bracketOverlayVisible: json['bracketOverlayVisible'] == true,
+      overlayConfig: json['overlayConfig'] is Map
+          ? MatchOverlayConfig.fromJson(
+              Map<String, dynamic>.from(json['overlayConfig'] as Map),
+            )
+          : null,
       tournamentId:
           json['tournamentId']?.toString() ??
           json['tournament_id']?.toString() ??

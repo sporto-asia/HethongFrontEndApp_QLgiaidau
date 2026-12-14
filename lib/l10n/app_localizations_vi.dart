@@ -7727,7 +7727,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get liveSetScoresTitle => 'TỈ SỐ CÁC SET';
 
   @override
-  String get liveMatchDetails => 'Thông tin trận đấu chi tiết';
+  String get liveMatchDetails => 'Thông tin chi tiết';
 
   @override
   String get liveTournamentLabel => 'Giải đấu';
@@ -20954,6 +20954,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get liveScoreboardReset => 'Đặt lại mặc định';
+
+  @override
+  String get liveSponsorOverlayToggle => 'Hiển thị logo nhà tài trợ';
+
+  @override
+  String get liveSponsorPositionLabel => 'Vị trí logo nhà tài trợ';
+
+  @override
+  String get liveSponsorSizeLabel => 'Kích cỡ logo';
 
   @override
   String get refereeDeskScoringActive => 'Đang có người chấm';

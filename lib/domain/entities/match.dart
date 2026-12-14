@@ -2,6 +2,7 @@ import 'package:app_quanly_giaidau/core/utils/date_parser.dart';
 import 'package:app_quanly_giaidau/core/utils/json_parser.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/domain/entities/match_event.dart';
+import 'package:app_quanly_giaidau/domain/entities/match_overlay_config.dart';
 import 'package:app_quanly_giaidau/domain/entities/penalty.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 
@@ -270,6 +271,9 @@ class MatchModel {
   /// Sơ đồ nhánh overlay đang hiện theo cờ server.
   final bool bracketOverlayVisible;
 
+  /// Cấu hình vị trí/hiển thị overlay (bảng điểm + logo nhà tài trợ) đồng bộ với Web.
+  final MatchOverlayConfig? overlayConfig;
+
   const MatchModel({
     required this.id,
     this.tournamentId,
@@ -343,6 +347,7 @@ class MatchModel {
     this.scoreboardVisible = true,
     this.h2hOverlayVisible = false,
     this.bracketOverlayVisible = false,
+    this.overlayConfig,
   });
 
   static int? durationMinutesFromJson(Map<String, dynamic> json) {
@@ -808,6 +813,11 @@ class MatchModel {
       scoreboardVisible: json['scoreboardVisible'] != false,
       h2hOverlayVisible: json['h2hOverlayVisible'] == true,
       bracketOverlayVisible: json['bracketOverlayVisible'] == true,
+      overlayConfig: json['overlayConfig'] is Map
+          ? MatchOverlayConfig.fromJson(
+              Map<String, dynamic>.from(json['overlayConfig'] as Map),
+            )
+          : null,
     );
   }
 
@@ -948,6 +958,7 @@ class MatchModel {
     bool? scoreboardVisible,
     bool? h2hOverlayVisible,
     bool? bracketOverlayVisible,
+    MatchOverlayConfig? overlayConfig,
   }) {
     return MatchModel(
       id: id ?? this.id,
@@ -1023,6 +1034,7 @@ class MatchModel {
       h2hOverlayVisible: h2hOverlayVisible ?? this.h2hOverlayVisible,
       bracketOverlayVisible:
           bracketOverlayVisible ?? this.bracketOverlayVisible,
+      overlayConfig: overlayConfig ?? this.overlayConfig,
     );
   }
 

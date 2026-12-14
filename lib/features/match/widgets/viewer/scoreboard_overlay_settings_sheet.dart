@@ -1,20 +1,65 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/domain/entities/match.dart';
+import 'package:app_quanly_giaidau/domain/entities/match_overlay_config.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/scoreboard_overlay_prefs_provider.dart';
+import 'package:app_quanly_giaidau/providers/tournament_sponsors_provider.dart';
 
-/// Bottom sheet opened inside the live screen to adjust the scoreboard
-/// overlay size and corner position over the video.
+/// Bottom sheet opened inside the live screen to adjust the scoreboard and
+/// sponsor logo overlay size and corner position over the video.
 class ScoreboardOverlaySettingsSheet extends ConsumerWidget {
-  const ScoreboardOverlaySettingsSheet({super.key});
+  const ScoreboardOverlaySettingsSheet({
+    super.key,
+    this.match,
+    this.canSyncServer = false,
+  });
 
-  static Future<void> show(BuildContext context) {
+  final MatchModel? match;
+  final bool canSyncServer;
+
+  static Future<void> show(
+    BuildContext context, {
+    MatchModel? match,
+    bool canSyncServer = false,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const ScoreboardOverlaySettingsSheet(),
+      builder: (_) => ScoreboardOverlaySettingsSheet(
+        match: match,
+        canSyncServer: canSyncServer,
+      ),
+    );
+  }
+
+  void _syncToServerIfAllowed(WidgetRef ref, ScoreboardOverlayPrefs next) {
+    final targetMatch = match;
+    if (!canSyncServer || targetMatch == null) return;
+    final currentConfig = targetMatch.overlayConfig ?? const MatchOverlayConfig();
+    final currentSponsor =
+        currentConfig.sponsor ?? const SponsorOverlayConfig();
+    final updated = currentConfig.copyWith(
+      position: next.position.wireValue,
+      scale: next.scale,
+      sponsor: currentSponsor.copyWith(
+        enabled: next.sponsorEnabled,
+        position: next.sponsorPosition.wireValue,
+        scale: next.sponsorScale,
+        pinnedSponsorId: next.pinnedSponsorId,
+        clearPinnedSponsor: next.pinnedSponsorId == null,
+      ),
+    );
+    unawaited(
+      ref
+          .read(matchOverlaySyncServiceProvider)
+          .updateOverlayConfig(targetMatch.id, updated)
+          .catchError((_) {}),
     );
   }
 
@@ -25,8 +70,12 @@ class ScoreboardOverlaySettingsSheet extends ConsumerWidget {
     final prefs = ref.watch(scoreboardOverlayPrefsProvider);
     final notifier = ref.read(scoreboardOverlayPrefsProvider.notifier);
     final percent = (prefs.scale * 100).round();
+    final sponsorPercent = (prefs.sponsorScale * 100).round();
 
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
       decoration: BoxDecoration(
         color: colors.bgCard,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -37,10 +86,11 @@ class ScoreboardOverlaySettingsSheet extends ConsumerWidget {
         16,
         16 + MediaQuery.of(context).padding.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           Center(
             child: Container(
               width: 36,
@@ -165,12 +215,181 @@ class ScoreboardOverlaySettingsSheet extends ConsumerWidget {
                 label: l10n.liveScoreboardPosBottomRight,
                 selected:
                     prefs.position == ScoreboardOverlayPosition.bottomRight,
-                onTap: () =>
-                    notifier.setPosition(ScoreboardOverlayPosition.bottomRight),
+                onTap: () async {
+                  await notifier.setPosition(
+                    ScoreboardOverlayPosition.bottomRight,
+                  );
+                  _syncToServerIfAllowed(
+                    ref,
+                    prefs.copyWith(
+                      position: ScoreboardOverlayPosition.bottomRight,
+                    ),
+                  );
+                },
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          Divider(height: 1, color: colors.border),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.liveSponsorOverlayToggle,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+              Switch.adaptive(
+                key: const ValueKey('sponsor-overlay-toggle'),
+                value: prefs.sponsorEnabled,
+                activeTrackColor: AppTheme.primary,
+                onChanged: (value) async {
+                  await notifier.setSponsorEnabled(value);
+                  _syncToServerIfAllowed(
+                    ref,
+                    prefs.copyWith(sponsorEnabled: value),
+                  );
+                },
+              ),
+            ],
+          ),
+          if (prefs.sponsorEnabled) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Text(
+                  l10n.liveSponsorSizeLabel,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '$sponsorPercent%',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              value: prefs.sponsorScale,
+              min: ScoreboardOverlayPrefs.minSponsorScale,
+              max: ScoreboardOverlayPrefs.maxSponsorScale,
+              divisions: 9,
+              label: '$sponsorPercent%',
+              onChanged: (value) async {
+                await notifier.setSponsorScale(value);
+                _syncToServerIfAllowed(
+                  ref,
+                  prefs.copyWith(sponsorScale: value),
+                );
+              },
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l10n.liveSponsorPositionLabel,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 3.1,
+              children: [
+                _PositionTile(
+                  key: const ValueKey('sponsor-pos-topLeft'),
+                  label: l10n.liveScoreboardPosTopLeft,
+                  selected:
+                      prefs.sponsorPosition ==
+                      ScoreboardOverlayPosition.topLeft,
+                  onTap: () async {
+                    await notifier.setSponsorPosition(
+                      ScoreboardOverlayPosition.topLeft,
+                    );
+                    _syncToServerIfAllowed(
+                      ref,
+                      prefs.copyWith(
+                        sponsorPosition: ScoreboardOverlayPosition.topLeft,
+                      ),
+                    );
+                  },
+                ),
+                _PositionTile(
+                  key: const ValueKey('sponsor-pos-topRight'),
+                  label: l10n.liveScoreboardPosTopRight,
+                  selected:
+                      prefs.sponsorPosition ==
+                      ScoreboardOverlayPosition.topRight,
+                  onTap: () async {
+                    await notifier.setSponsorPosition(
+                      ScoreboardOverlayPosition.topRight,
+                    );
+                    _syncToServerIfAllowed(
+                      ref,
+                      prefs.copyWith(
+                        sponsorPosition: ScoreboardOverlayPosition.topRight,
+                      ),
+                    );
+                  },
+                ),
+                _PositionTile(
+                  key: const ValueKey('sponsor-pos-bottomLeft'),
+                  label: l10n.liveScoreboardPosBottomLeft,
+                  selected:
+                      prefs.sponsorPosition ==
+                      ScoreboardOverlayPosition.bottomLeft,
+                  onTap: () async {
+                    await notifier.setSponsorPosition(
+                      ScoreboardOverlayPosition.bottomLeft,
+                    );
+                    _syncToServerIfAllowed(
+                      ref,
+                      prefs.copyWith(
+                        sponsorPosition: ScoreboardOverlayPosition.bottomLeft,
+                      ),
+                    );
+                  },
+                ),
+                _PositionTile(
+                  key: const ValueKey('sponsor-pos-bottomRight'),
+                  label: l10n.liveScoreboardPosBottomRight,
+                  selected:
+                      prefs.sponsorPosition ==
+                      ScoreboardOverlayPosition.bottomRight,
+                  onTap: () async {
+                    await notifier.setSponsorPosition(
+                      ScoreboardOverlayPosition.bottomRight,
+                    );
+                    _syncToServerIfAllowed(
+                      ref,
+                      prefs.copyWith(
+                        sponsorPosition: ScoreboardOverlayPosition.bottomRight,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
         ],
+        ),
       ),
     );
   }
