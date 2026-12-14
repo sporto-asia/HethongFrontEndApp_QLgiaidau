@@ -2,6 +2,7 @@ import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/core/widgets/sport_icon_widget.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/pickleball_court_notifier.dart';
@@ -37,6 +38,15 @@ class _Viewer extends AuthNotifier {
 }
 
 class _EchoCourtRepository extends Fake implements IMatchRepository {
+  final reopened = <String>[];
+  VoidCallback? onReopen;
+
+  @override
+  Future<void> reopenMatch(String matchId) async {
+    reopened.add(matchId);
+    onReopen?.call();
+  }
+
   @override
   Future<MatchModel> updateCourtState(
     String matchId,
@@ -72,15 +82,16 @@ SportConfig _config(SportRuleKind kind, SportScoringModel model, bool open) =>
     );
 
 MatchModel _match(
-  String sportKey, {
+  String? sportKey, {
   bool clubMatch = false,
   bool lite = false,
+  String status = 'LIVE',
 }) =>
     MatchModel.fromJson({
       'id': 'match-1',
       if (!clubMatch) 'tournamentId': 'tournament-1',
-      'status': 'LIVE',
-      'sport': sportKey,
+      'status': status,
+      'sport': ?sportKey,
       // The page reads Lite from the match rules, not from the panel state.
       if (lite) 'sportRules': {'isLite': true},
       'team1Members': ['Lan Anh', 'Minh'],
@@ -103,7 +114,7 @@ const _context = CourtContext(
 
 Future<void> _pump(
   WidgetTester tester, {
-  required String sportKey,
+  required String? sportKey,
   SportRuleKind kind = SportRuleKind.pickleball,
   SportScoringModel model = SportScoringModel.pickleballSideOut,
   bool lite = false,
@@ -113,17 +124,29 @@ Future<void> _pump(
   AuthNotifier Function()? authOverride,
   bool clubMatch = false,
   TennisGameState? tennis,
+  String status = 'LIVE',
+  Map<String, dynamic>? tournamentJson,
+  _EchoCourtRepository? repository,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final match = _match(sportKey, clubMatch: clubMatch, lite: lite);
+  final match = _match(sportKey, clubMatch: clubMatch, lite: lite, status: status);
+  var current = match;
+  final repo = repository ?? _EchoCourtRepository();
+  repo.onReopen ??= () => current = _match(sportKey, clubMatch: clubMatch, lite: lite);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authProvider.overrideWith(authOverride ?? _Referee.new),
-        singleMatchProvider.overrideWith((ref, params) => Stream.value(match)),
-        tournamentProvider.overrideWith((ref, id) => Stream.value(null)),
+        singleMatchProvider.overrideWith((ref, params) => Stream.value(current)),
+        tournamentProvider.overrideWith(
+          (ref, id) => Stream.value(
+            tournamentJson == null
+                ? null
+                : Tournament.fromJson(tournamentJson, 'tournament-1'),
+          ),
+        ),
         pickleballCourtContextProvider.overrideWith((ref, params) => _context),
         scorePanelNotifierProvider.overrideWith2(
           (arg) => _FakeScorePanel(
@@ -138,7 +161,7 @@ Future<void> _pump(
             ),
           ),
         ),
-        matchRepositoryProvider.overrideWithValue(_EchoCourtRepository()),
+        matchRepositoryProvider.overrideWithValue(repo),
       ],
       child: MaterialApp(
         theme: AppTheme.darkTheme.copyWith(
@@ -631,5 +654,90 @@ void main() {
 
     expect(find.byType(RacketCourtPanel), findsOneWidget);
     expect(find.byType(FilterChip), findsNothing);
+  });
+
+  // TC-REOPEN-APP-01: the referee desk lists matches without their sport; the
+  // page must take the sport from the tournament, not fall back to badminton.
+  testWidgets('TC-REOPEN-APP-01 a pickleball match without its own sport '
+      'opens the pickleball court', (tester) async {
+    await _pump(
+      tester,
+      sportKey: null,
+      tournamentJson: {
+        'id': 'tournament-1',
+        'name': 'Giải pickleball',
+        'sportRules': {'kind': 'PICKLEBALL_SIDE_OUT'},
+      },
+    );
+
+    expect(find.byType(PickleballCourtPanel), findsOneWidget);
+    expect(find.byType(RacketCourtPanel), findsNothing);
+  });
+
+  group('TC-REOPEN-APP finished match', () {
+    testWidgets('TC-REOPEN-APP-02 the scorer reopens it and keeps scoring', (
+      tester,
+    ) async {
+      final repository = _EchoCourtRepository();
+      await _pump(
+        tester,
+        sportKey: 'PICKLEBALL',
+        status: 'COMPLETED',
+        canScore: true,
+        repository: repository,
+      );
+      expect(
+        tester.widget<PickleballCourtPanel>(find.byType(PickleballCourtPanel))
+            .canScore,
+        isFalse,
+      );
+
+      await tester.tap(find.text('Reopen to keep scoring'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reopen'));
+      await tester.pumpAndSettle();
+
+      expect(repository.reopened, ['match-1']);
+      expect(find.text('Reopen to keep scoring'), findsNothing);
+      expect(
+        tester.widget<PickleballCourtPanel>(find.byType(PickleballCourtPanel))
+            .canScore,
+        isTrue,
+      );
+    });
+
+    testWidgets('TC-REOPEN-APP-03 cancelling the confirm reopens nothing', (
+      tester,
+    ) async {
+      final repository = _EchoCourtRepository();
+      await _pump(
+        tester,
+        sportKey: 'PICKLEBALL',
+        status: 'COMPLETED',
+        canScore: true,
+        repository: repository,
+      );
+
+      await tester.tap(find.text('Reopen to keep scoring'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(repository.reopened, isEmpty);
+    });
+
+    testWidgets('TC-REOPEN-APP-04 a viewer gets no reopen button', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        sportKey: 'PICKLEBALL',
+        status: 'COMPLETED',
+        canScore: false,
+        authOverride: _Viewer.new,
+      );
+
+      expect(find.text('Reopen to keep scoring'), findsNothing);
+    });
   });
 }

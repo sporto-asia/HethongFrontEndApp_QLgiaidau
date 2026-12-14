@@ -14234,6 +14234,36 @@ abstract class AppLocalizations {
   /// **'Trận đã kết thúc'**
   String get liveOverlayMatchEnded;
 
+  /// No description provided for @officialScoreReopenAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại để bấm tiếp'**
+  String get officialScoreReopenAction;
+
+  /// No description provided for @officialScoreReopenTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại trận đã kết thúc?'**
+  String get officialScoreReopenTitle;
+
+  /// No description provided for @officialScoreReopenBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trận quay lại trạng thái đang đấu, giữ nguyên điểm đã bấm. Nếu đội thắng đã được xếp vào trận sau (trận đó chưa đấu), đội sẽ được gỡ ra cho tới khi trận này kết thúc lại.'**
+  String get officialScoreReopenBody;
+
+  /// No description provided for @officialScoreReopenConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại'**
+  String get officialScoreReopenConfirm;
+
+  /// No description provided for @officialScoreReopenError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở lại được trận.'**
+  String get officialScoreReopenError;
+
   /// No description provided for @liveH2hTitle.
   ///
   /// In vi, this message translates to:

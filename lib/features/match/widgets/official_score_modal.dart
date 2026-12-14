@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/config/app_constants.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
+import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/core/strategy/penalty_strategy.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/match_stream_toggle_row.dart';
@@ -27,14 +29,23 @@ import 'package:app_quanly_giaidau/providers/user_provider.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 
-SportRuleKind _resolveMatchSportKind(MatchModel match) {
-  final sportRules = match.sportRules;
-  final configuredKind = sportRules?['kind']?.toString().trim();
-  if (configuredKind != null && configuredKind.isNotEmpty) {
-    return SportRuleKind.fromString(configuredKind);
-  }
-  return SportRuleKind.fromString(match.sportKey);
+String? _nonEmpty(Object? value) {
+  final text = value?.toString().trim() ?? '';
+  return text.isEmpty ? null : text;
 }
+
+/// The sport the match itself names: its rule kind, then its sport key.
+String? _matchSportHint(MatchModel match) =>
+    _nonEmpty(match.sportRules?['kind']) ?? _nonEmpty(match.sportKey);
+
+/// The match's own sport, else the tournament's: the referee desk lists
+/// matches without a sport, and a bare null falls back to badminton.
+SportRuleKind _resolveMatchSportKind(MatchModel match, Tournament? tournament) =>
+    SportRuleKind.fromString(
+      _matchSportHint(match) ??
+          _nonEmpty(tournament?.sportRules?['kind']) ??
+          _nonEmpty(tournament?.sport),
+    );
 
 /// Tự động chọn panel theo môn: Tennis / Pickleball / Rally (badminton, table tennis)
 void showOfficialScoreModal(
@@ -100,6 +111,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
   int? _selectedPenaltySide;
   PenaltyOption? _selectedPenalty;
   bool _penaltySelectionError = false;
+  bool _reopening = false;
   final _penaltyReasonController = TextEditingController();
 
   /// The system bars are hidden (sideways pickleball court).
@@ -144,11 +156,88 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     super.dispose();
   }
 
+  Widget _reopenBar(
+    ({String tournamentId, String matchId}) params,
+    AppColorsExtension colors,
+    AppLocalizations l10n,
+  ) {
+    return Container(
+      color: colors.bgSurface,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              l10n.liveOverlayMatchEnded,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: colors.textPrimary,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Both shrink on a narrow phone: the label cuts, nothing overflows.
+          Flexible(
+            child: FilledButton.icon(
+              onPressed: _reopening ? null : () => _reopenMatch(params),
+              icon: const Icon(Icons.replay_rounded, size: 18),
+              label: Text(
+                l10n.officialScoreReopenAction,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Puts a finished match back to live, scores kept, after a confirm.
+  Future<void> _reopenMatch(({String tournamentId, String matchId}) params) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.officialScoreReopenTitle),
+        content: Text(l10n.officialScoreReopenBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.officialScoreReopenConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _reopening = true);
+    try {
+      await ref.read(matchRepositoryProvider).reopenMatch(widget.matchId);
+      ref.invalidate(singleMatchProvider(params));
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ErrorParser.parse(error, l10n.officialScoreReopenError, l10n),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _reopening = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).extension<AppColorsExtension>()!;
-    final kind = _resolveMatchSportKind(widget.match);
     final effectiveTournamentId = widget.tournamentId.isNotEmpty
         ? widget.tournamentId
         : (widget.match.tournamentId ?? '');
@@ -156,10 +245,21 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
       tournamentId: effectiveTournamentId,
       matchId: widget.matchId,
     );
-    final strategy = PenaltyStrategyFactory.getStrategy(_sportKeyForKind(kind));
     final tournamentAsync = effectiveTournamentId.isNotEmpty
         ? ref.watch(tournamentProvider(effectiveTournamentId))
         : null;
+    // A match without a sport waits for its tournament: drawing the
+    // badminton fallback first would open the wrong court.
+    if (_matchSportHint(widget.match) == null &&
+        (tournamentAsync?.isLoading ?? false) &&
+        !(tournamentAsync?.hasValue ?? false)) {
+      return Scaffold(
+        backgroundColor: colors.bgCard,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final kind = _resolveMatchSportKind(widget.match, tournamentAsync?.value);
+    final strategy = PenaltyStrategyFactory.getStrategy(_sportKeyForKind(kind));
     final tournamentRules = tournamentAsync?.value?.sportRules;
     final effectiveSportRules =
         tournamentRules != null && tournamentRules.isNotEmpty
@@ -203,9 +303,11 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 false));
     // Club / social matches have no tournament: any signed-in member scores
     // them, as the live page does for Super Lite matches.
-    final resolvedCanScore =
-        !widget.match.isCompleted &&
-        (widget.canScore ??
+    // Live status: a match reopened on this page scores again at once.
+    final liveMatch =
+        ref.watch(singleMatchProvider(params)).value ?? widget.match;
+    final canScoreMatch =
+        widget.canScore ??
             (auth.canScore ||
                 (effectiveTournamentId.isEmpty && auth.isAuthenticated) ||
                 isTokenReferee ||
@@ -217,7 +319,13 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                       refereeId: widget.match.refereeId,
                       isTournamentStaff: isTournamentStaff,
                       scoreAccess: scoreAccess,
-                    ))));
+                    )));
+    final resolvedCanScore = !liveMatch.isCompleted && canScoreMatch;
+    // Only a tournament match reopens; the server checks the scorer again.
+    final canReopen =
+        liveMatch.isCompleted &&
+        canScoreMatch &&
+        effectiveTournamentId.isNotEmpty;
 
     // Badminton / tennis: a court with drag targets, no tab swiping.
     final racketCourt = _usesRacketCourt(kind);
@@ -251,8 +359,6 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
             );
             // Info and close live on the title row, or on the tab row of the
             // pickleball court, whose names are already on the court.
-            final liveMatch =
-                ref.watch(singleMatchProvider(params)).value ?? widget.match;
             final side1Title = matchSideLabel(liveMatch, 1).trim();
             final side2Title = matchSideLabel(liveMatch, 2).trim();
             final resolvedTeam1Title = side1Title.isNotEmpty
@@ -380,6 +486,8 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                   const Divider(height: 1, thickness: 1),
                 ],
 
+
+                if (canReopen) _reopenBar(params, colors, l10n),
 
                 // 2. CENTER SCORE ARENA (BẢNG TÍNH ĐIỂM CHÍNH - GIÃN FULL CHIỀU CAO NGHỆ THUẬT)
                 Expanded(

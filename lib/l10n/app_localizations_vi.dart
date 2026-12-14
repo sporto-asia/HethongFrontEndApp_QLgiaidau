@@ -7675,6 +7675,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get liveOverlayMatchEnded => 'Trận đã kết thúc';
 
   @override
+  String get officialScoreReopenAction => 'Mở lại để bấm tiếp';
+
+  @override
+  String get officialScoreReopenTitle => 'Mở lại trận đã kết thúc?';
+
+  @override
+  String get officialScoreReopenBody =>
+      'Trận quay lại trạng thái đang đấu, giữ nguyên điểm đã bấm. Nếu đội thắng đã được xếp vào trận sau (trận đó chưa đấu), đội sẽ được gỡ ra cho tới khi trận này kết thúc lại.';
+
+  @override
+  String get officialScoreReopenConfirm => 'Mở lại';
+
+  @override
+  String get officialScoreReopenError => 'Không mở lại được trận.';
+
+  @override
   String get liveH2hTitle => 'ĐỐI ĐẦU';
 
   @override

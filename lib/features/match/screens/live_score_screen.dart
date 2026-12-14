@@ -2789,7 +2789,9 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
                 _submitPenalty(activeMatch, teamSide, option, reason)
           : null,
       onForceWin: canEdit ? () => _showForceWinDialog(activeMatch) : null,
-      canScore: canEdit,
+      // A finished match: the page checks the scorer itself, to offer
+      // reopening it.
+      canScore: canEdit ? true : null,
     );
   }
 

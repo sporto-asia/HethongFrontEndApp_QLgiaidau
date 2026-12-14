@@ -116,6 +116,10 @@ abstract class IMatchRepository {
     bool useLiteParticipantAccess = false,
   });
 
+  /// Reopens a finished tournament match to keep scoring it, scores kept
+  /// (`POST /matches/:id/reopen`; manager or the match's referee).
+  Future<void> reopenMatch(String matchId);
+
   /// Lấy danh sách trận quản lý hiện tại (activeStageOnly=true) từ server.
   Future<List<MatchModel>> getManagedMatches(
     String tournamentId, {
