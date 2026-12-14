@@ -291,7 +291,7 @@ void main() {
   });
 
   testWidgets(
-    'TC-RACKET-W-15 round controls are one size and carry no words',
+    'TC-RACKET-W-15 round controls carry no words, switch ends is bigger',
     (tester) async {
       await _pump(
         tester,
@@ -301,10 +301,15 @@ void main() {
         expect(find.text(word), findsNothing);
       }
       final sizes = {
-        for (final tip in ['Undo', 'Redo', 'Switch ends', 'More actions'])
+        for (final tip in ['Undo', 'Redo', 'More actions'])
           tester.getSize(find.byTooltip(tip)),
       };
       expect(sizes, hasLength(1));
+      // Switch ends is the biggest of the round controls (TC-COURT-LAND-01).
+      expect(
+        tester.getSize(find.byTooltip('Switch ends')).width,
+        greaterThan(sizes.single.width),
+      );
       // The Tiebreak switch is as tall, with the word in small letters.
       expect(tester.getSize(find.byTooltip('Tiebreak')).height, 44);
     },

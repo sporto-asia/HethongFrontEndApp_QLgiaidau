@@ -97,24 +97,6 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     _keepPlaces(places, ref.read(scorePanelNotifierProvider(widget.params)));
   }
 
-  /// A swap moves two players; the bar says who, and Undo swaps them back.
-  void _announceSwap(SwapPlaces action, List<String> names, VoidCallback undo) {
-    if (names.length < 2) return;
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.courtSwapped(names[0], names[1])),
-          duration: const Duration(seconds: 3),
-          action: SnackBarAction(
-            label: l10n.pickleballCourtUndo,
-            onPressed: undo,
-          ),
-        ),
-      );
-  }
-
   /// A pick never moves anyone, the ball just goes to the tapped player's
   /// cell. Every later point of the same game moves the server to the other
   /// cell from there, so the serve still alternates point by point.
@@ -512,16 +494,7 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
           isTennis: tennis,
           finished: finished,
         ),
-        onDrop: (action) {
-          swap(action);
-          if (action is SwapPlaces) {
-            _announceSwap(
-              action,
-              action.team == 1 ? players1 : players2,
-              () => swap(action),
-            );
-          }
-        },
+        onDrop: swap,
       ),
     );
     return courtView;
