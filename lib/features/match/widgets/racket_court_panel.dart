@@ -115,24 +115,30 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
       );
   }
 
-  /// Where the server picked last stands, until the next point is played: a
-  /// pick never moves anyone, the ball just goes to the tapped player's cell.
-  ({Map<(int, int), bool> places, String scoreKey})? _stayPut;
+  /// A pick never moves anyone, the ball just goes to the tapped player's
+  /// cell. Every later point of the same game moves the server to the other
+  /// cell from there, so the serve still alternates point by point.
+  ({Map<(int, int), bool> places, String gameKey, int points})? _stayPut;
 
-  String _scoreKey(ScorePanelState s) {
+  String _gameKey(ScorePanelState s) {
     final i = s.racketTennisInput;
-    return '${i.setIndex}/${i.gamesBefore}/${i.games1}/${i.games2}/'
-        '${i.points1}/${i.points2}';
+    return '${i.setIndex}/${i.gamesBefore}/${i.games1}/${i.games2}';
   }
 
-  /// The server cell side to draw, null once the score moved on.
+  /// The server cell side to draw, null outside the game of the last pick
+  /// and on a No-Ad deciding point (the receiving team chose the court).
   bool? _serverRightOverride(ScorePanelState s) {
     final stay = _stayPut;
-    if (stay == null || stay.scoreKey != _scoreKey(s)) return null;
+    final input = s.racketTennisInput;
+    if (stay == null || stay.gameKey != _gameKey(s)) return null;
+    if (input.isDecidingPoint) return null;
     final team = s.racketServerTeam;
     final index = s.racketServerPlayerIndex(doubles: true);
     if (team == null || index == null) return null;
-    return stay.places[(team, index)];
+    final stood = stay.places[(team, index)];
+    if (stood == null) return null;
+    final moved = (input.pointsPlayed - stay.points).isOdd;
+    return stood != moved;
   }
 
   /// Where each player is drawn now: (team, player index) -> right cell.
@@ -144,8 +150,13 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
       if (c.playerIndex case final i?) (c.team, i): c.rightCourt,
   };
 
-  void _keepPlaces(Map<(int, int), bool> places, ScorePanelState s) =>
-      setState(() => _stayPut = (places: places, scoreKey: _scoreKey(s)));
+  void _keepPlaces(Map<(int, int), bool> places, ScorePanelState s) => setState(
+    () => _stayPut = (
+      places: places,
+      gameKey: _gameKey(s),
+      points: s.racketTennisInput.pointsPlayed,
+    ),
+  );
 
   /// Runs a server pick and keeps the picked player in the cell where they
   /// stood. The rules would put the server in the cell of the point parity.

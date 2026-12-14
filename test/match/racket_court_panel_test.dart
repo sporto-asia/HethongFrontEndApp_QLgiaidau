@@ -181,10 +181,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final c = await _pump(tester, _badminton(), doubles: true);
     // No hint strip over the court: the server cell says who serves.
-    expect(
-      find.text('Tap a player to choose who serves first.'),
-      findsNothing,
-    );
+    expect(find.text('Tap a player to choose who serves first.'), findsNothing);
     // Team 1 serves by default until the referee taps someone else.
     expect(_read(c).racketServerTeam, 1);
     await tester.tap(find.text('Dung'));
@@ -569,6 +566,27 @@ void main() {
     expect(_read(c).racketServerPlayerIndex(doubles: true), 0);
     expect(tester.getCenter(find.text('An')), an);
     expect(tester.getCenter(find.text('Binh')), binh);
+    await _flush(tester);
+  });
+
+  testWidgets('TC-RACKET-P-14 a server picked in place still changes cell '
+      'every point', (tester) async {
+    final c = await _pump(tester, _tennisDoubles(), doubles: true);
+    final an = tester.getCenter(find.text('An'));
+    final binh = tester.getCenter(find.text('Binh'));
+    // Binh stands in the left cell; the pick keeps him there.
+    await tester.tap(find.text('Binh'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Binh')), binh);
+    final notifier = c.read(scorePanelNotifierProvider(_params).notifier);
+    notifier.tennisAwardPoint(false); // 0-15: the pair swaps cells
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Binh')), an);
+    expect(tester.getCenter(find.text('An')), binh);
+    notifier.tennisAwardPoint(true); // 15-15: back where they started
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Binh')), binh);
+    expect(tester.getCenter(find.text('An')), an);
     await _flush(tester);
   });
 
