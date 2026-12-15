@@ -8226,6 +8226,7 @@
   "refereeDeskFilterLive": "Live",
   "refereeDeskFilterAll": "All",
   "refereeDeskFilterDone": "Completed",
+  "refereeDeskLivestreamBadge": "Live stream",
   "refereeDeskOpenScoreboard": "OPEN BOARD",
   "refereeDeskEmpty": "No matching matches",
   "refereeDeskMatchStarting": "Starting match...",
@@ -8329,5 +8330,96 @@
   "tennisNearEndBadge": "Near end",
   "tennisNearEndPanelHint": "Match near end · Prepare next players",
   "checkInReadyShort": "Ready",
-  "checkInManageAthletesToggle": "Manage athletes & pairing"
+  "checkInManageAthletesToggle": "Manage athletes & pairing",
+  "tournamentPublicTabOverview": "Overview",
+  "tournamentPublicTabBracket": "Bracket",
+  "tournamentPublicTabResults": "Results",
+  "tournamentClubOnlyAccessRequired": "This is a private club tournament. Please join the club or enter an invite code from the organizer to view details.",
+  "tournamentClubOnlyInviteRequired": "This tournament requires an invite code to view details.",
+  "tournamentClubOnlyTitle": "Private club tournament",
+  "tournamentClubOnlyDescription": "This tournament is exclusively for club members or invite code holders. Please join the club or enter an invite code to view details.",
+  "tournamentClubOnlyViewClub": "View club",
+  "tournamentCountdownEnded": "Ended",
+  "tournamentCountdownEndsIn": "Ends in",
+  "tournamentCountdownRegEndsIn": "Registration closes in",
+  "tournamentCountdownStartsIn": "Starts in",
+  "tournamentCountdownDaysFormat": "{days}d {time}",
+  "@tournamentCountdownDaysFormat": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tournamentOverviewUpdating": "Updating",
+  "tournamentOverviewMonthYear": "Month {month}, {year}",
+  "@tournamentOverviewMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "tournamentOverviewExpected": "Expected",
+  "tournamentOverviewEntryFee": "Entry fee",
+  "tournamentOverviewDirectQrPayment": "Direct / QR payment",
+  "tournamentOverviewSeeMore": "See more",
+  "tournamentOverviewIntroTitle": "ABOUT",
+  "tournamentOverviewPrizeTitle": "PRIZE STRUCTURE",
+  "tournamentOverviewIntroEmpty": "The organizer has not updated detailed information for this tournament yet.",
+  "tournamentTimelineTitle": "TOURNAMENT TIMELINE",
+  "tournamentTimelineOpenReg": "Registration opens",
+  "tournamentTimelineRegDeadline": "Registration deadline",
+  "tournamentTimelineOpening": "Tournament opening",
+  "tournamentTimelineClosing": "Tournament closing",
+  "tournamentOrganizerSectionTitle": "TOURNAMENT ORGANIZER",
+  "tournamentOrganizerRole": "Tournament organizer",
+  "tournamentOrganizerPublicTooltip": "Publicly visible — tap to hide",
+  "tournamentOrganizerHiddenTooltip": "Hidden — tap to make public",
+  "tournamentGalleryTitle": "PHOTO ALBUM",
+  "playoffPhaseOpening": "Opening",
+  "playoffPhaseGroup": "Sub-group",
+  "playoffPhasePlayoff": "Play-off",
+  "playoffPhaseFinal": "Final",
+  "playoffPhaseSemifinal": "Semifinals",
+  "playoffPhaseQuarterfinal": "Quarterfinals",
+  "playoffPhaseRound": "Round {round}",
+  "@playoffPhaseRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "playoffGroupStatusWaiting": "Waiting for sub-group results",
+  "playoffGroupStatusTied": "Tied — awaiting organizer decision",
+  "playoffGroupStatusRanked": "Sub-group ranked",
+  "playoffMatchCode": "Match {code}",
+  "@playoffMatchCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "playoffFinalGame": "Game {game}",
+  "@playoffFinalGame": {
+    "placeholders": {
+      "game": {
+        "type": "int"
+      }
+    }
+  },
+  "playoffFinalResultsTitle": "Final results",
+  "playoffChampionLabel": "Champion",
+  "playoffRunnerUpLabel": "Runner-up",
+  "playoffBronzeLabel": "3rd place",
+  "playoffOrganizerWebHint": "Edit Playoff bracket on Web",
+  "officialScoreReopenWebHint": "Knockout / Playoff matches can only be edited or reopened on Web."
 }

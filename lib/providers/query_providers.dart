@@ -250,23 +250,80 @@ Future<List<MatchModel>> Function() _liteSnapshotLoader(
   };
 }
 
+Stream<List<MatchModel>> _watchLiteBracketMatches(
+  Ref ref,
+  String tournamentId, {
+  String? divisionId,
+}) {
+  final loadSnapshot = _liteSnapshotLoader(
+    ref.watch(tournamentRepositoryProvider),
+    tournamentId,
+    divisionId: divisionId,
+  );
+  final socketService = ref.watch(matchSocketServiceProvider);
+  final controller = StreamController<List<MatchModel>>();
+  StreamSubscription<Map<String, dynamic>>? matchUpdateSub;
+  Timer? refreshTimer;
+  var refreshing = false;
+  var refreshQueued = false;
+
+  Future<void> refresh() async {
+    if (refreshing) {
+      refreshQueued = true;
+      return;
+    }
+    refreshing = true;
+    try {
+      final snapshot = await loadSnapshot();
+      if (!controller.isClosed) controller.add(snapshot);
+    } finally {
+      refreshing = false;
+      if (refreshQueued && !controller.isClosed) {
+        refreshQueued = false;
+        unawaited(refresh());
+      }
+    }
+  }
+
+  controller.onListen = () {
+    matchUpdateSub = socketService.onTournamentMatchUpdate
+        .where(
+          (payload) =>
+              payload['tournamentId']?.toString() == tournamentId &&
+              (divisionId == null ||
+                  divisionId.isEmpty ||
+                  payload['divisionId'] == null ||
+                  payload['divisionId']?.toString() == divisionId),
+        )
+        .listen((_) => unawaited(refresh()));
+    unawaited(socketService.connect(null, joinMatch: false));
+    socketService.joinTournament(tournamentId);
+    unawaited(refresh());
+    refreshTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => unawaited(refresh()),
+    );
+  };
+
+  controller.onCancel = () async {
+    refreshTimer?.cancel();
+    socketService.leaveTournament(tournamentId);
+    await matchUpdateSub?.cancel();
+    await controller.close();
+  };
+
+  return controller.stream;
+}
+
 /// Lite tournaments are rendered from the bracket projection. The public flat
 /// `/matches?publicOnly=true` feed intentionally excludes Lite records, so a
 /// Lite screen must never fall back to that feed after a bracket read fails.
 /// Keep the first paint bounded and retry the authoritative projection in the
 /// background so a transient API failure does not leave the screen spinning.
 final liteBracketMatchesProvider =
-    StreamProvider.family<List<MatchModel>, String>((ref, tournamentId) async* {
-      final loadSnapshot = _liteSnapshotLoader(
-        ref.watch(tournamentRepositoryProvider),
-        tournamentId,
-      );
-
-      yield await loadSnapshot();
-      yield* Stream.periodic(const Duration(seconds: 15))
-          .asyncMap((_) => loadSnapshot())
-          .handleError((_) => const <MatchModel>[]);
-    });
+    StreamProvider.family<List<MatchModel>, String>(
+      (ref, tournamentId) => _watchLiteBracketMatches(ref, tournamentId),
+    );
 
 /// Division-scoped Lite projection for the live tournament screen. Keep it
 /// separate from the generic provider so normal tournaments retain their
@@ -276,18 +333,13 @@ final liteBracketMatchesWithDivisionProvider =
     StreamProvider.family<
       List<MatchModel>,
       ({String tournamentId, String? divisionId})
-    >((ref, params) async* {
-      final loadSnapshot = _liteSnapshotLoader(
-        ref.watch(tournamentRepositoryProvider),
+    >(
+      (ref, params) => _watchLiteBracketMatches(
+        ref,
         params.tournamentId,
         divisionId: params.divisionId,
-      );
-
-      yield await loadSnapshot();
-      yield* Stream.periodic(const Duration(seconds: 15))
-          .asyncMap((_) => loadSnapshot())
-          .handleError((_) => const <MatchModel>[]);
-    });
+      ),
+    );
 
 final bracketMatchesWithDivisionProvider =
     StreamProvider.family<

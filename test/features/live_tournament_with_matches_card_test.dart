@@ -385,6 +385,39 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'live and scheduled cards resolve round from tournament, not partial page count',
+    (tester) async {
+      _phone(tester);
+      // 1 live match in Round 1 of a 16-team knockout tournament must show
+      // ROUND OF 16, not FINAL (which happened when counting the 1-match page).
+      final liveRepo = _PagedMatchRepository({
+        null: (matches: [_liveMatch()], nextCursor: null),
+      });
+      await tester.pumpWidget(
+        _cardApp(liveRepo, MatchStatusFilter.live, const {}),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ROUND OF 16'), findsOneWidget);
+      expect(find.text('FINAL'), findsNothing);
+
+      // 2 scheduled matches in Round 1 of a 16-team knockout tournament must
+      // show ROUND OF 16, not SEMIFINAL.
+      final scheduledRepo = _PagedMatchRepository({
+        null: (matches: [_visibleMatch, _secondPageMatch], nextCursor: null),
+      });
+      await tester.pumpWidget(
+        _cardApp(scheduledRepo, MatchStatusFilter.scheduled),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ROUND OF 16'), findsNWidgets(2));
+      expect(find.text('SEMIFINAL'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Widget _cardApp(

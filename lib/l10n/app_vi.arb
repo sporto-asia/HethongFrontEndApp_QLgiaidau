@@ -2829,7 +2829,7 @@
   "liveMatchStartError": "Không thể bắt đầu trận đấu.",
   "liveStartShort": "BẮT ĐẦU",
   "liveOpenScoreboard": "MỞ BẢNG CHẤM ĐIỂM",
-  "liveOpenScoreboardShort": "MỞ BẢNG",
+  "liveOpenScoreboardShort": "NHẬP TỈ SỐ",
   "liveRefereeNotStarted": "BÀN TRỌNG TÀI - CHƯA BẮT ĐẦU",
   "liveRefereeInProgress": "BÀN TRỌNG TÀI - ĐANG THI ĐẤU",
   "liveStartAndScoreHint": "Bấm nút để bắt đầu & chấm điểm",
@@ -8261,7 +8261,8 @@
   "refereeDeskFilterLive": "Đang đấu",
   "refereeDeskFilterAll": "Tất cả",
   "refereeDeskFilterDone": "Đã xong",
-  "refereeDeskOpenScoreboard": "MỞ BẢNG",
+  "refereeDeskLivestreamBadge": "Đang Live",
+  "refereeDeskOpenScoreboard": "NHẬP TỈ SỐ",
   "refereeDeskEmpty": "Không có trận phù hợp",
   "refereeDeskMatchStarting": "Đang bắt đầu trận...",
   "refereeDeskUnscheduled": "Chưa xếp lịch",
@@ -8364,5 +8365,96 @@
   "tennisNearEndBadge": "Sắp kết thúc",
   "tennisNearEndPanelHint": "Trận sắp kết thúc · Chuẩn bị gọi cặp tiếp theo",
   "checkInReadyShort": "Đủ người",
-  "checkInManageAthletesToggle": "Quản lý VĐV & Ghép cặp"
+  "checkInManageAthletesToggle": "Quản lý VĐV & Ghép cặp",
+  "tournamentPublicTabOverview": "Tổng quan",
+  "tournamentPublicTabBracket": "Bảng đấu",
+  "tournamentPublicTabResults": "Kết quả",
+  "tournamentClubOnlyAccessRequired": "Đây là giải đấu nội bộ của Câu Lạc Bộ. Bạn cần tham gia Câu Lạc Bộ hoặc nhập mã mời từ Ban tổ chức để xem chi tiết.",
+  "tournamentClubOnlyInviteRequired": "Giải đấu này yêu cầu mã mời để xem thông tin chi tiết.",
+  "tournamentClubOnlyTitle": "Giải đấu nội bộ câu lạc bộ",
+  "tournamentClubOnlyDescription": "Giải đấu này chỉ dành riêng cho thành viên của câu lạc bộ hoặc người có mã mời. Vui lòng tham gia câu lạc bộ hoặc nhập mã mời để xem chi tiết.",
+  "tournamentClubOnlyViewClub": "Xem câu lạc bộ",
+  "tournamentCountdownEnded": "Đã kết thúc",
+  "tournamentCountdownEndsIn": "Kết thúc sau",
+  "tournamentCountdownRegEndsIn": "Hạn đăng ký còn",
+  "tournamentCountdownStartsIn": "Khai mạc sau",
+  "tournamentCountdownDaysFormat": "{days} ngày {time}",
+  "@tournamentCountdownDaysFormat": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tournamentOverviewUpdating": "Đang cập nhật",
+  "tournamentOverviewMonthYear": "Tháng {month}, {year}",
+  "@tournamentOverviewMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "tournamentOverviewExpected": "Dự kiến",
+  "tournamentOverviewEntryFee": "Lệ phí giải",
+  "tournamentOverviewDirectQrPayment": "Thanh toán trực tiếp / QR",
+  "tournamentOverviewSeeMore": "Xem thêm",
+  "tournamentOverviewIntroTitle": "THÔNG TIN GIỚI THIỆU",
+  "tournamentOverviewPrizeTitle": "CƠ CẤU GIẢI THƯỞNG",
+  "tournamentOverviewIntroEmpty": "Ban tổ chức chưa cập nhật thông tin giới thiệu chi tiết cho giải đấu này.",
+  "tournamentTimelineTitle": "LỘ TRÌNH GIẢI ĐẤU",
+  "tournamentTimelineOpenReg": "Mở đăng ký",
+  "tournamentTimelineRegDeadline": "Hạn chót đăng ký",
+  "tournamentTimelineOpening": "Khai mạc thi đấu",
+  "tournamentTimelineClosing": "Kết thúc giải đấu",
+  "tournamentOrganizerSectionTitle": "BAN TỔ CHỨC GIẢI ĐẤU",
+  "tournamentOrganizerRole": "Ban tổ chức giải đấu",
+  "tournamentOrganizerPublicTooltip": "Đang hiện công khai — bấm để ẩn",
+  "tournamentOrganizerHiddenTooltip": "Đang ẩn — bấm để hiện công khai",
+  "tournamentGalleryTitle": "ALBUM ẢNH",
+  "playoffPhaseOpening": "Mở màn",
+  "playoffPhaseGroup": "Bảng phụ",
+  "playoffPhasePlayoff": "Play-off",
+  "playoffPhaseFinal": "Chung kết",
+  "playoffPhaseSemifinal": "Bán kết",
+  "playoffPhaseQuarterfinal": "Tứ kết",
+  "playoffPhaseRound": "Vòng {round}",
+  "@playoffPhaseRound": {
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
+  },
+  "playoffGroupStatusWaiting": "Đang chờ kết quả bảng phụ",
+  "playoffGroupStatusTied": "Hoà — chờ BTC phân định",
+  "playoffGroupStatusRanked": "Đã xếp hạng bảng phụ",
+  "playoffMatchCode": "Trận {code}",
+  "@playoffMatchCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "playoffFinalGame": "Ván {game}",
+  "@playoffFinalGame": {
+    "placeholders": {
+      "game": {
+        "type": "int"
+      }
+    }
+  },
+  "playoffFinalResultsTitle": "Kết quả cuối",
+  "playoffChampionLabel": "Vô địch",
+  "playoffRunnerUpLabel": "Á quân",
+  "playoffBronzeLabel": "Đồng hạng 3",
+  "playoffOrganizerWebHint": "Chỉnh sơ đồ Playoff trên Web",
+  "officialScoreReopenWebHint": "Trận loại trực tiếp / Playoff chỉ sửa hoặc mở lại trên Web."
 }

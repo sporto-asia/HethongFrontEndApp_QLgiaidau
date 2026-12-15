@@ -73,9 +73,9 @@ Future<_FakeAuth> _pump(WidgetTester tester, _FakeAuth auth) async {
   return auth;
 }
 
-/// Qua mốc 1,5 giây của splash rồi cho chuyển trang chạy xong.
+/// Qua mốc tối thiểu của splash rồi cho chuyển trang chạy xong.
 Future<void> _waitForNavigation(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 1600));
+  await tester.pump(const Duration(milliseconds: 400));
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 500));
   }
@@ -92,16 +92,17 @@ void main() {
   final l10n = lookupAppLocalizations(const Locale('vi'));
 
   testWidgets(
-    'hiện khẩu hiệu và chưa điều hướng hay khởi tạo auth trước 1,5 giây',
+    'khởi tạo auth ngay nhưng chưa điều hướng trước 350ms',
     (tester) async {
       final auth = await _pump(tester, _FakeAuth());
-      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pump(const Duration(milliseconds: 150));
 
       expect(find.text(l10n.appTagline), findsOneWidget);
-      expect(auth.initCalls, 0);
+      expect(auth.initCalls, 1);
       expect(find.text('AT /home'), findsNothing);
 
       await _waitForNavigation(tester);
+      expect(find.text('AT /home'), findsOneWidget);
     },
   );
 
@@ -199,14 +200,14 @@ void main() {
     expect(find.text('AT /home'), findsOneWidget);
   });
 
-  testWidgets('rời màn trước 1,5 giây thì huỷ hẹn giờ, không khởi tạo auth', (
+  testWidgets('rời màn trước 350ms thì huỷ hẹn giờ, không điều hướng sang /home', (
     tester,
   ) async {
-    final auth = await _pump(tester, _FakeAuth());
+    await _pump(tester, _FakeAuth(hang: true));
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 5));
 
-    expect(auth.initCalls, 0);
+    expect(find.text('AT /home'), findsNothing);
   });
 }

@@ -230,17 +230,9 @@ class _LiveTournamentWithMatchesCardState
                 children: currentMatches.map((match) {
                   final Widget matchWidget;
                   if (widget.filter == MatchStatusFilter.scheduled) {
-                    matchWidget = _buildHorizontalScheduleRow(
-                      context,
-                      match,
-                      currentMatches,
-                    );
+                    matchWidget = _buildHorizontalScheduleRow(context, match);
                   } else {
-                    matchWidget = _buildMatchCard(
-                      context,
-                      match,
-                      currentMatches,
-                    );
+                    matchWidget = _buildMatchCard(context, match);
                   }
                   return Padding(
                     key: ValueKey<String>(match.id),
@@ -393,11 +385,7 @@ class _LiveTournamentWithMatchesCardState
     );
   }
 
-  Widget _buildMatchCard(
-    BuildContext context,
-    MatchModel match, [
-    List<MatchModel>? allMatches,
-  ]) {
+  Widget _buildMatchCard(BuildContext context, MatchModel match) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context)!;
     final isT1Tbd =
@@ -415,7 +403,6 @@ class _LiveTournamentWithMatchesCardState
 
     final roundText = MatchRoundLabel.formatRound(
       match: match,
-      allMatches: allMatches,
       tournament: widget.tournament,
       short: true,
       includeMatchCode: false,
@@ -771,17 +758,12 @@ class _LiveTournamentWithMatchesCardState
     );
   }
 
-  Widget _buildHorizontalScheduleRow(
-    BuildContext context,
-    MatchModel match, [
-    List<MatchModel>? allMatches,
-  ]) {
+  Widget _buildHorizontalScheduleRow(BuildContext context, MatchModel match) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context)!;
 
     final roundText = MatchRoundLabel.formatRound(
       match: match,
-      allMatches: allMatches,
       tournament: widget.tournament,
       short: true,
       includeMatchCode: false,

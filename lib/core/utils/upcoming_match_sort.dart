@@ -1,3 +1,4 @@
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 
 final RegExp _naturalChunkPattern = RegExp(r'\d+|\D+');
@@ -102,4 +103,70 @@ int compareUpcomingRefereeMatches(MatchModel a, MatchModel b) {
   final orderCmp = _effectiveMatchOrder(a).compareTo(_effectiveMatchOrder(b));
   if (orderCmp != 0) return orderCmp;
   return a.id.compareTo(b.id);
+}
+
+int _compareCourtAndScheduleTieBreaker(MatchModel a, MatchModel b) {
+  final courtA = normalizedCourtName(a) ?? a.courtId?.trim() ?? '';
+  final courtB = normalizedCourtName(b) ?? b.courtId?.trim() ?? '';
+  if (courtA.isEmpty != courtB.isEmpty) {
+    return courtA.isEmpty ? 1 : -1;
+  }
+  if (courtA.isNotEmpty) {
+    final courtCmp = compareNaturalCourtNames(courtA, courtB);
+    if (courtCmp != 0) return courtCmp;
+  }
+
+  final timeCmp = _compareNullableDateAsc(a.scheduledTime, b.scheduledTime);
+  if (timeCmp != 0) return timeCmp;
+
+  final roundCmp = _effectiveRoundNumber(a).compareTo(_effectiveRoundNumber(b));
+  if (roundCmp != 0) return roundCmp;
+
+  final orderCmp = _effectiveMatchOrder(a).compareTo(_effectiveMatchOrder(b));
+  if (orderCmp != 0) return orderCmp;
+  return a.id.compareTo(b.id);
+}
+
+bool _isLiveWithStream(
+  MatchModel match,
+  Map<String, MatchLivestreamSummary>? livestreams,
+) =>
+    match.isLive && !match.isCompleted && (livestreams?[match.id]?.isLive == true);
+
+/// Sorts in-progress referee desk matches, prioritizing matches that currently
+/// have an active livestream (`streamStatus == LIVE`) at the top.
+int compareLiveRefereeMatches(
+  MatchModel a,
+  MatchModel b, {
+  Map<String, MatchLivestreamSummary>? livestreams,
+}) {
+  final streamA = _isLiveWithStream(a, livestreams);
+  final streamB = _isLiveWithStream(b, livestreams);
+  if (streamA != streamB) return streamA ? -1 : 1;
+  return _compareCourtAndScheduleTieBreaker(a, b);
+}
+
+int _allRefereeMatchTier(
+  MatchModel match,
+  Map<String, MatchLivestreamSummary>? livestreams,
+) {
+  if (_isLiveWithStream(match, livestreams)) return 0;
+  if (match.isLive && !match.isCompleted) return 1;
+  if (!match.isCompleted) return 2;
+  return 3;
+}
+
+/// Sorts the "All" tab on the referee desk:
+/// 1) Live + actively streaming, 2) Other live matches,
+/// 3) Upcoming matches (via [compareUpcomingRefereeMatches]), 4) Completed.
+int compareAllRefereeMatches(
+  MatchModel a,
+  MatchModel b, {
+  Map<String, MatchLivestreamSummary>? livestreams,
+}) {
+  final tierA = _allRefereeMatchTier(a, livestreams);
+  final tierB = _allRefereeMatchTier(b, livestreams);
+  if (tierA != tierB) return tierA.compareTo(tierB);
+  if (tierA == 2) return compareUpcomingRefereeMatches(a, b);
+  return _compareCourtAndScheduleTieBreaker(a, b);
 }

@@ -7,6 +7,7 @@ import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/core/strategy/penalty_strategy.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/features/bracket/utils/bracket_stage_utils.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/match_stream_toggle_row.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/tennis_score_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_panel.dart';
@@ -194,7 +195,27 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     );
   }
 
-  /// Puts a finished match back to live, scores kept, after a confirm.
+  Widget _reopenWebHintBar(AppColorsExtension colors, AppLocalizations l10n) {
+    return Container(
+      width: double.infinity,
+      color: colors.bgSurface,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline_rounded, size: 16, color: colors.textMuted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.officialScoreReopenWebHint,
+              style: TextStyle(fontSize: 12.5, color: colors.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Puts a finished group-stage match back to live, scores kept, after a confirm.
   Future<void> _reopenMatch(({String tournamentId, String matchId}) params) async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
@@ -217,7 +238,9 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
     if (confirmed != true || !mounted) return;
     setState(() => _reopening = true);
     try {
-      await ref.read(matchRepositoryProvider).reopenMatch(widget.matchId);
+      await ref
+          .read(matchRepositoryProvider)
+          .reopenGroupResult(widget.matchId);
       ref.invalidate(singleMatchProvider(params));
     } on Exception catch (error) {
       if (!mounted) return;
@@ -321,11 +344,20 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                       scoreAccess: scoreAccess,
                     )));
     final resolvedCanScore = !liveMatch.isCompleted && canScoreMatch;
-    // Only a tournament match reopens; the server checks the scorer again.
+    // Only a group-stage tournament match reopens on App; knockout/playoff
+    // matches show a one-line hint to edit on Web.
     final canReopen =
         liveMatch.isCompleted &&
         canScoreMatch &&
         effectiveTournamentId.isNotEmpty;
+    final hasGroupId = (liveMatch.groupId ?? '').trim().isNotEmpty;
+    final stageType = normalizeStageText(liveMatch.stageType);
+    final isKnockoutOrPlayoff =
+        stageType == 'SINGLE_ELIMINATION' ||
+        stageType == 'DOUBLE_ELIMINATION' ||
+        stageType == 'PLAYOFF_KNOCKOUT' ||
+        isKnockoutMatch(liveMatch);
+    final isGroupReopenable = hasGroupId && !isKnockoutOrPlayoff;
 
     // Badminton / tennis: a court with drag targets, no tab swiping.
     final racketCourt = _usesRacketCourt(kind);
@@ -487,7 +519,10 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
                 ],
 
 
-                if (canReopen) _reopenBar(params, colors, l10n),
+                if (canReopen)
+                  isGroupReopenable
+                      ? _reopenBar(params, colors, l10n)
+                      : _reopenWebHintBar(colors, l10n),
 
                 // 2. CENTER SCORE ARENA (BẢNG TÍNH ĐIỂM CHÍNH - GIÃN FULL CHIỀU CAO NGHỆ THUẬT)
                 Expanded(

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:app_quanly_giaidau/core/widgets/rich_text/rich_text_display.dart';
+
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/core/widgets/rich_text/rich_text_display.dart';
 import 'package:app_quanly_giaidau/data/models/tournament_model.dart';
 import 'package:app_quanly_giaidau/features/profile/widgets/ranked_user_avatar_tap.dart';
+import 'package:app_quanly_giaidau/features/tournament/widgets/gallery_tab.dart';
+import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 
 class IntroTab extends StatelessWidget {
   final Tournament tournament;
@@ -20,6 +23,7 @@ class IntroTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final l10n = AppLocalizations.of(context)!;
     final t = tournament;
     final desc = t.description.trim();
     final hasPrize =
@@ -27,7 +31,7 @@ class IntroTab extends StatelessWidget {
         t.prizeDescription != null &&
         t.prizeDescription!.trim().isNotEmpty;
 
-    final creatorName = t.creatorFullName ?? 'Ban tổ chức';
+    final creatorName = t.creatorFullName ?? l10n.infoOrganizer;
     final resolvedAvatar = _resolve(t.creatorAvatarUrl);
 
     final hasContent = desc.isNotEmpty || hasPrize;
@@ -40,7 +44,7 @@ class IntroTab extends StatelessWidget {
         children: [
           // ─── THÔNG TIN GIỚI THIỆU ───
           if (desc.isNotEmpty) ...[
-            _buildSectionHeader(context, 'THÔNG TIN GIỚI THIỆU'),
+            _buildSectionHeader(context, l10n.tournamentOverviewIntroTitle),
             const SizedBox(height: 10),
             _buildHtmlContent(context, desc),
           ],
@@ -52,7 +56,7 @@ class IntroTab extends StatelessWidget {
               Divider(color: colors.border.withValues(alpha: 0.6), height: 1),
               const SizedBox(height: 16),
             ],
-            _buildSectionHeader(context, 'CƠ CẤU GIẢI THƯỞNG'),
+            _buildSectionHeader(context, l10n.tournamentOverviewPrizeTitle),
             const SizedBox(height: 10),
             _buildHtmlContent(context, t.prizeDescription!.trim()),
           ],
@@ -76,7 +80,7 @@ class IntroTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Ban tổ chức chưa cập nhật thông tin giới thiệu chi tiết cho giải đấu này.',
+                    l10n.tournamentOverviewIntroEmpty,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13.5,
@@ -94,7 +98,7 @@ class IntroTab extends StatelessWidget {
             const SizedBox(height: 24),
             Divider(color: colors.border.withValues(alpha: 0.6), height: 1),
             const SizedBox(height: 16),
-            _buildSectionHeader(context, 'BAN TỔ CHỨC GIẢI ĐẤU'),
+            _buildSectionHeader(context, l10n.tournamentOrganizerSectionTitle),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(12),
@@ -119,7 +123,7 @@ class IntroTab extends StatelessWidget {
                         Text(
                           creatorName.isNotEmpty
                               ? creatorName
-                              : 'Ban tổ chức giải đấu',
+                              : l10n.tournamentOrganizerRole,
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -127,7 +131,7 @@ class IntroTab extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'Người sáng lập giải đấu',
+                          l10n.tournamentFounder,
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
@@ -139,6 +143,20 @@ class IntroTab extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ],
+
+          // ─── ALBUM ẢNH ───
+          if (t.galleryImages.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Divider(color: colors.border.withValues(alpha: 0.6), height: 1),
+            const SizedBox(height: 16),
+            _buildSectionHeader(context, l10n.tournamentGalleryTitle),
+            const SizedBox(height: 10),
+            TournamentGalleryGrid(
+              galleryImages: t.galleryImages,
+              resolveImageUrl: _resolve,
+              padding: EdgeInsets.zero,
             ),
           ],
         ],

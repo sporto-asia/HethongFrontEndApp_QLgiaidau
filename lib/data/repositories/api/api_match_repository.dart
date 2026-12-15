@@ -449,7 +449,12 @@ class ApiMatchRepository implements IMatchRepository {
       case 'LOSERS':
         return 'losers';
       case 'GRAND_FINALS':
+      case 'GRAND_FINAL':
         return 'grand_final';
+      case 'GRAND_FINAL_RESET':
+        return 'grand_final_reset';
+      case 'THIRD_PLACE':
+        return 'third_place';
       case 'PLAYOFF':
         return 'playoff';
       default:
@@ -755,6 +760,14 @@ class ApiMatchRepository implements IMatchRepository {
       groupName: groupName,
       stageName: stageName,
       stageType: stageType,
+      roundName: json['roundName']?.toString() ?? json['round_name']?.toString(),
+      totalRounds:
+          JsonParser.parseInt(json['totalRounds']) ??
+          JsonParser.parseInt(json['total_rounds']),
+      roundKind: json['roundKind']?.toString() ?? json['round_kind']?.toString(),
+      roundSize:
+          JsonParser.parseInt(json['roundSize']) ??
+          JsonParser.parseInt(json['round_size']),
       divisionId:
           json['divisionId']?.toString() ??
           json['division_id']?.toString() ??
@@ -1270,9 +1283,9 @@ class ApiMatchRepository implements IMatchRepository {
   }
 
   @override
-  Future<void> reopenMatch(String matchId) async {
-    _log.info('Reopening match $matchId via API');
-    await _dioClient.dio.post('/matches/$matchId/reopen');
+  Future<void> reopenGroupResult(String matchId) async {
+    _log.info('Reopening group-stage match $matchId via API');
+    await _dioClient.dio.post('/matches/$matchId/reopen-group-result');
   }
 
   @override

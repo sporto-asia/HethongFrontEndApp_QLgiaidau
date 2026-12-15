@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart';
+
+import '../../core/services/app_logger.dart';
+
 /// Role of the signed-in user on a tournament's management page, as answered
 /// by the Backend (`data.manageRole` of `GET /tournaments/:id?manage=true`).
 ///
@@ -7,12 +11,22 @@ enum ManageRole {
   manager,
   referee;
 
+  static const _log = AppLogger('ManageRole');
+
+  @visibleForTesting
+  static void Function(String message)? debugWarningHook;
+
   /// Missing or empty means an older Backend that only lets managers in, so
   /// manager. Any value other than MANAGER fails closed to referee.
   static ManageRole fromApi(Object? raw) {
     if (raw == null) return manager;
     final value = raw.toString().trim().toUpperCase();
     if (value.isEmpty || value == 'MANAGER') return manager;
+    if (value != 'REFEREE') {
+      final message = 'Unexpected manageRole value: "$raw", falling back to referee';
+      _log.warning(message);
+      debugWarningHook?.call(message);
+    }
     return referee;
   }
 }

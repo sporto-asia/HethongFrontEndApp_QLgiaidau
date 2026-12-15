@@ -21016,6 +21016,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refereeDeskFilterDone => 'Completed';
 
   @override
+  String get refereeDeskLivestreamBadge => 'Live stream';
+
+  @override
   String get refereeDeskOpenScoreboard => 'OPEN BOARD';
 
   @override
@@ -21251,4 +21254,170 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkInManageAthletesToggle => 'Manage athletes & pairing';
+
+  @override
+  String get tournamentPublicTabOverview => 'Overview';
+
+  @override
+  String get tournamentPublicTabBracket => 'Bracket';
+
+  @override
+  String get tournamentPublicTabResults => 'Results';
+
+  @override
+  String get tournamentClubOnlyAccessRequired =>
+      'This is a private club tournament. Please join the club or enter an invite code from the organizer to view details.';
+
+  @override
+  String get tournamentClubOnlyInviteRequired =>
+      'This tournament requires an invite code to view details.';
+
+  @override
+  String get tournamentClubOnlyTitle => 'Private club tournament';
+
+  @override
+  String get tournamentClubOnlyDescription =>
+      'This tournament is exclusively for club members or invite code holders. Please join the club or enter an invite code to view details.';
+
+  @override
+  String get tournamentClubOnlyViewClub => 'View club';
+
+  @override
+  String get tournamentCountdownEnded => 'Ended';
+
+  @override
+  String get tournamentCountdownEndsIn => 'Ends in';
+
+  @override
+  String get tournamentCountdownRegEndsIn => 'Registration closes in';
+
+  @override
+  String get tournamentCountdownStartsIn => 'Starts in';
+
+  @override
+  String tournamentCountdownDaysFormat(int days, String time) {
+    return '${days}d $time';
+  }
+
+  @override
+  String get tournamentOverviewUpdating => 'Updating';
+
+  @override
+  String tournamentOverviewMonthYear(int month, int year) {
+    return 'Month $month, $year';
+  }
+
+  @override
+  String get tournamentOverviewExpected => 'Expected';
+
+  @override
+  String get tournamentOverviewEntryFee => 'Entry fee';
+
+  @override
+  String get tournamentOverviewDirectQrPayment => 'Direct / QR payment';
+
+  @override
+  String get tournamentOverviewSeeMore => 'See more';
+
+  @override
+  String get tournamentOverviewIntroTitle => 'ABOUT';
+
+  @override
+  String get tournamentOverviewPrizeTitle => 'PRIZE STRUCTURE';
+
+  @override
+  String get tournamentOverviewIntroEmpty =>
+      'The organizer has not updated detailed information for this tournament yet.';
+
+  @override
+  String get tournamentTimelineTitle => 'TOURNAMENT TIMELINE';
+
+  @override
+  String get tournamentTimelineOpenReg => 'Registration opens';
+
+  @override
+  String get tournamentTimelineRegDeadline => 'Registration deadline';
+
+  @override
+  String get tournamentTimelineOpening => 'Tournament opening';
+
+  @override
+  String get tournamentTimelineClosing => 'Tournament closing';
+
+  @override
+  String get tournamentOrganizerSectionTitle => 'TOURNAMENT ORGANIZER';
+
+  @override
+  String get tournamentOrganizerRole => 'Tournament organizer';
+
+  @override
+  String get tournamentOrganizerPublicTooltip =>
+      'Publicly visible — tap to hide';
+
+  @override
+  String get tournamentOrganizerHiddenTooltip => 'Hidden — tap to make public';
+
+  @override
+  String get tournamentGalleryTitle => 'PHOTO ALBUM';
+
+  @override
+  String get playoffPhaseOpening => 'Opening';
+
+  @override
+  String get playoffPhaseGroup => 'Sub-group';
+
+  @override
+  String get playoffPhasePlayoff => 'Play-off';
+
+  @override
+  String get playoffPhaseFinal => 'Final';
+
+  @override
+  String get playoffPhaseSemifinal => 'Semifinals';
+
+  @override
+  String get playoffPhaseQuarterfinal => 'Quarterfinals';
+
+  @override
+  String playoffPhaseRound(int round) {
+    return 'Round $round';
+  }
+
+  @override
+  String get playoffGroupStatusWaiting => 'Waiting for sub-group results';
+
+  @override
+  String get playoffGroupStatusTied => 'Tied — awaiting organizer decision';
+
+  @override
+  String get playoffGroupStatusRanked => 'Sub-group ranked';
+
+  @override
+  String playoffMatchCode(int code) {
+    return 'Match $code';
+  }
+
+  @override
+  String playoffFinalGame(int game) {
+    return 'Game $game';
+  }
+
+  @override
+  String get playoffFinalResultsTitle => 'Final results';
+
+  @override
+  String get playoffChampionLabel => 'Champion';
+
+  @override
+  String get playoffRunnerUpLabel => 'Runner-up';
+
+  @override
+  String get playoffBronzeLabel => '3rd place';
+
+  @override
+  String get playoffOrganizerWebHint => 'Edit Playoff bracket on Web';
+
+  @override
+  String get officialScoreReopenWebHint =>
+      'Knockout / Playoff matches can only be edited or reopened on Web.';
 }

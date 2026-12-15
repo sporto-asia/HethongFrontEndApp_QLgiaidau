@@ -16,6 +16,7 @@ import 'package:app_quanly_giaidau/features/bracket/widgets/group_stage_view.dar
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_double_elim_view.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_editing_host.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_seed_labels.dart';
+import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_stage_view.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_bone_loading.dart';
@@ -30,7 +31,7 @@ enum _Kind { single, double, roundRobin, swiss }
 ///
 /// Sơ đồ mỗi trang hiện 2 vòng, đổi trang bằng Trước/Sau, không zoom, không
 /// kéo chéo. Chiều cao theo nội dung; cuộn dọc thuộc trang cha.
-class PublicBracketView extends StatelessWidget {
+class PublicBracketView extends ConsumerWidget {
   const PublicBracketView({
     super.key,
     required this.tournamentId,
@@ -99,9 +100,31 @@ class PublicBracketView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context)!;
+    final hasPlayoffKnockout = matches.any(
+      (m) => m.stageType == 'PLAYOFF_KNOCKOUT',
+    );
+    if (hasPlayoffKnockout) {
+      final playoff = ref
+          .watch(
+            playoffBracketProvider((
+              tournamentId: tournamentId,
+              divisionId: divisionId,
+            )),
+          )
+          .asData
+          ?.value;
+      if (playoff != null) {
+        return PlayoffStageView(
+          bracket: playoff,
+          tournamentId: tournamentId,
+          canScoreMatch: canScoreMatch,
+          canEditBracket: canEditBracket,
+        );
+      }
+    }
     final isGroupPlayoff = _isGroupStageKnockout(matches);
     if (matches.isEmpty && !isGroupPlayoff) {
       return Padding(

@@ -88,16 +88,21 @@ class _HeartModel {
   });
 }
 
+// Temporarily hide live stream comments/chat while keeping the code intact.
+const bool kLiveCommentsEnabled = false;
+
 class LiveScoreScreen extends ConsumerStatefulWidget {
   final String tournamentId;
   final String matchId;
   final bool isViewer;
+  final bool commentsEnabled;
 
   const LiveScoreScreen({
     super.key,
     required this.tournamentId,
     required this.matchId,
     this.isViewer = false,
+    this.commentsEnabled = kLiveCommentsEnabled,
   });
 
   @override
@@ -151,11 +156,8 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     }
   }
 
-  // Temporarily hide live stream comments/chat while keeping the code intact.
-  static const bool _showLiveComments = false;
-
   // Viewer layout: 0 = Chat, 1 = More videos.
-  int _liveTab = _showLiveComments ? 0 : 1;
+  late int _liveTab = widget.commentsEnabled ? 0 : 1;
   bool _landscapeChatOpen = true;
   bool _systemChromeTouched = false;
   Timer? _orientationReleaseTimer;
@@ -290,7 +292,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     ).animate(CurvedAnimation(parent: _livePulseCtrl, curve: Curves.easeInOut));
 
     // Fetch comments and connect WebSocket for all users
-    if (_showLiveComments) _fetchComments();
+    if (widget.commentsEnabled) _fetchComments();
     _setupSocketComments();
     _loadCheerCount();
     _chatScroll.addListener(_onChatScroll);
@@ -422,16 +424,18 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
     final socket = ref.read(matchSocketServiceProvider);
     socket.connect(widget.matchId);
 
-    _commentSub = socket.onCommentNew.listen((data) {
-      if (data['matchId'] == widget.matchId || data['matchId'] == null) {
-        if (!mounted) return;
-        setState(() {
-          if (!_comments.any((c) => c['id'] == data['id'])) {
-            _comments.insert(0, data);
-          }
-        });
-      }
-    });
+    if (widget.commentsEnabled) {
+      _commentSub = socket.onCommentNew.listen((data) {
+        if (data['matchId'] == widget.matchId || data['matchId'] == null) {
+          if (!mounted) return;
+          setState(() {
+            if (!_comments.any((c) => c['id'] == data['id'])) {
+              _comments.insert(0, data);
+            }
+          });
+        }
+      });
+    }
 
     _cheerSub = socket.onCheerUpdate.listen((data) {
       if (!mounted) return;
@@ -2911,7 +2915,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               MediaQuery.of(context).orientation == Orientation.landscape)
             _scoringAction(match),
           if (MediaQuery.of(context).orientation == Orientation.landscape) ...[
-            if (_showLiveComments)
+            if (widget.commentsEnabled)
               round(
                 _landscapeChatOpen
                     ? Icons.chat_bubble_rounded
@@ -3309,7 +3313,7 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
               ),
             ),
           ),
-          if (_showLiveComments && _landscapeChatOpen)
+          if (widget.commentsEnabled && _landscapeChatOpen)
             LiveLandscapeChat(
               lines: [
                 for (final c in _comments)
@@ -3392,13 +3396,13 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       ),
       Row(
         children: [
-          if (_showLiveComments) _viewerTabLabel(l10n.liveChatTab, 0),
+          if (widget.commentsEnabled) _viewerTabLabel(l10n.liveChatTab, 0),
           _viewerTabLabel(l10n.liveMoreVideosTab, 1),
         ],
       ),
       Divider(height: 1, color: context.colors.border),
       Expanded(
-        child: _showLiveComments && _liveTab == 0
+        child: widget.commentsEnabled && _liveTab == 0
             ? _buildChatTab(match)
             : LiveViewerSuggestions(
                 currentMatchId: match.id,

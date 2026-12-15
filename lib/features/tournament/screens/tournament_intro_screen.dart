@@ -14,6 +14,7 @@ import 'package:app_quanly_giaidau/data/models/tournament_model.dart';
 import 'package:app_quanly_giaidau/data/models/team_model.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_state_views.dart';
+import 'package:app_quanly_giaidau/features/tournament/utils/public_tournament_tabs.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/overview_tab.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/intro_tab.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/results_rounds.dart';
@@ -238,7 +239,8 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
                         ),
                         PrivateTournamentAccessView(
                           message:
-                              'Đây là giải đấu nội bộ của Câu Lạc Bộ. Bạn cần tham gia Câu Lạc Bộ hoặc nhập mã mời từ Ban tổ chức để xem chi tiết.',
+                              AppLocalizations.of(context)!
+                                  .tournamentClubOnlyAccessRequired,
                           onGoHome: () => context.go('/home'),
                           onSubmitInviteCode: (code) {
                             setState(() {
@@ -261,7 +263,8 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
                       ),
                       PrivateTournamentAccessView(
                         message:
-                            'Giải đấu này yêu cầu mã mời để xem thông tin chi tiết.',
+                            AppLocalizations.of(context)!
+                                .tournamentClubOnlyInviteRequired,
                         onGoHome: () => context.go('/home'),
                         onSubmitInviteCode: (code) {
                           setState(() {
@@ -458,7 +461,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
             PrivateTournamentAccessView(
               message: err is TournamentAccessDeniedException
                   ? err.message
-                  : 'Đây là giải đấu nội bộ của Câu Lạc Bộ. Bạn cần tham gia Câu Lạc Bộ hoặc nhập mã mời từ Ban tổ chức để xem chi tiết.',
+                  : l10n.tournamentClubOnlyAccessRequired,
               onGoHome: () => context.go('/home'),
               onSubmitInviteCode: (code) {
                 setState(() {
@@ -626,7 +629,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Giải đấu nội bộ câu lạc bộ',
+                    l10n.tournamentClubOnlyTitle,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -635,7 +638,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Giải đấu này chỉ dành riêng cho thành viên của câu lạc bộ hoặc người có mã mời. Vui lòng tham gia câu lạc bộ hoặc nhập mã mời để xem chi tiết.',
+                    l10n.tournamentClubOnlyDescription,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
@@ -648,7 +651,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
                       tournament.communityId!.isNotEmpty)
                     FilledButton.icon(
                       icon: const Icon(Icons.groups_rounded),
-                      label: const Text('Xem câu lạc bộ'),
+                      label: Text(l10n.tournamentClubOnlyViewClub),
                       onPressed: () => context.push(
                         '/communities/${tournament.communityId}',
                       ),
@@ -692,50 +695,38 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
         tournament.sport.toLowerCase() == 'bóng đá';
 
     final bool hasLive = matchSummary.liveCount > 0;
-    final bool showLiveTab =
-        StatusHelper.isTournamentInProgress(tournament.status) || hasLive;
-    final bool hasResults =
-        matchSummary.hasCompleted ||
-        tournament.status.toLowerCase() == 'completed';
     final bool hasSponsors = tournament.sponsors.isNotEmpty;
 
-    // Build Dynamic Tabs List & Pages List strictly according to Web Layout (Hình 2)
+    // Build Dynamic Tabs List & Pages List strictly according to Web Layout
+    final List<String> tabIds = publicTournamentTabIds(
+      hasSponsors: hasSponsors,
+    );
     final List<Widget> tabHeaders = [];
     final List<Widget> tabViews = [];
-    final List<String> tabIds = [];
 
     // 1. Tab [Tổng quan] (Mặc định khi vào màn hình)
-    final int overviewIndex = tabHeaders.length;
-    tabHeaders.add(const Tab(height: 28, text: 'Tổng quan'));
-    tabIds.add('overview');
+    const int overviewIndex = 0;
+    tabHeaders.add(Tab(height: 28, text: l10n.tournamentPublicTabOverview));
 
     // 2. Tab [Giới thiệu]
-    final int introIndex = tabHeaders.length;
-    _introTabIndex = introIndex;
-    tabHeaders.add(const Tab(height: 28, text: 'Giới thiệu'));
-    tabIds.add('intro');
+    _introTabIndex = 1;
+    tabHeaders.add(Tab(height: 28, text: l10n.tabAbout));
 
     // 3. Tab [Bảng đấu]
-    tabHeaders.add(const Tab(height: 28, text: 'Bảng đấu'));
-    tabIds.add('bracket');
+    tabHeaders.add(Tab(height: 28, text: l10n.tournamentPublicTabBracket));
 
     // 4. Tab [Vận động viên]
     tabHeaders.add(Tab(height: 28, text: l10n.tabTeams));
-    tabIds.add('teams');
 
-    // 6. Tab [Tài trợ] (nếu có).
+    // 5. Tab [Tài trợ] (nếu có).
     if (hasSponsors) {
       tabHeaders.add(Tab(height: 28, text: l10n.tabSponsors));
-      tabIds.add('sponsors');
     }
 
-    // 7. Tab [Kết quả] là tab cuối, như Web: gộp "Đang diễn ra" vào đây. Người
-    // xem thấy khi giải đang thi đấu hoặc đã có kết quả; Ban tổ chức luôn thấy.
-    final bool showResultsTab = showLiveTab || hasResults || canManage;
-    if (showResultsTab) {
-      tabHeaders.add(_resultsTabHeader(colors, hasLive, matchSummary.liveCount));
-      tabIds.add('results');
-    }
+    // 6. Tab [Kết quả] luôn hiện ở cuối (gộp bục vinh danh + bảng trận).
+    tabHeaders.add(
+      _resultsTabHeader(colors, l10n, hasLive, matchSummary.liveCount),
+    );
 
     _updateTabController(tabIds, defaultIndex: overviewIndex);
     final controller = _tabController!;
@@ -846,7 +837,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
 
     // Kết quả (tab cuối): bục vinh danh rồi bảng trận của hạng mục. Nhiều hạng
     // mục thì dùng danh sách hạng mục mở/thu như tab Đội, nội dung ngay dưới hàng.
-    if (showResultsTab) {
+    {
       ResultsMergedTab resultsFor(
         TournamentDivision? division, {
         bool inline = false,
@@ -934,16 +925,21 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
 
   /// "Kết quả" tab label: a red dot and the live count while a match is in
   /// play, the trophy otherwise.
-  Tab _resultsTabHeader(AppColorsExtension colors, bool hasLive, int liveCount) {
+  Tab _resultsTabHeader(
+    AppColorsExtension colors,
+    AppLocalizations l10n,
+    bool hasLive,
+    int liveCount,
+  ) {
     if (!hasLive) {
-      return const Tab(
+      return Tab(
         height: 28,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.emoji_events_rounded, size: 14),
-            SizedBox(width: 4),
-            Text('Kết quả'),
+            const Icon(Icons.emoji_events_rounded, size: 14),
+            const SizedBox(width: 4),
+            Text(l10n.tournamentPublicTabResults),
           ],
         ),
       );
@@ -963,7 +959,7 @@ class _TournamentIntroScreenState extends ConsumerState<TournamentIntroScreen>
           ),
           const SizedBox(width: 5),
           Text(
-            'Kết quả',
+            l10n.tournamentPublicTabResults,
             style: TextStyle(
               color: colors.error,
               fontWeight: FontWeight.w700,

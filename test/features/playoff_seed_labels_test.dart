@@ -147,6 +147,84 @@ void main() {
     });
   });
 
+  group('eight-group top-two knockout order', () {
+    test('TC-SEEDLABEL-14 defaultSlotOrder uses bracket-balanced order for 8 groups x 2 without wildcards', () {
+      final order = defaultSlotOrder(
+        numGroups: 8,
+        teamsAdvancing: 2,
+        allowWildcard: false,
+        wildcardTeams: 0,
+      );
+      expect(_keys(order), [
+        '0:1', '4:2', '5:2', '1:1',
+        '2:1', '6:2', '7:2', '3:1',
+        '4:1', '0:2', '1:2', '5:1',
+        '6:1', '2:2', '3:2', '7:1',
+      ]);
+      expect(_keys(order), _keys(buildEightGroupTopTwoOrder()));
+    });
+
+    test('TC-SEEDLABEL-15 8 groups x 2 with wildcards keeps adjacent pairing and wildcards last', () {
+      final order = defaultSlotOrder(
+        numGroups: 8,
+        teamsAdvancing: 2,
+        allowWildcard: true,
+        wildcardTeams: 2,
+      );
+      expect(_keys(order), [
+        '0:1', '1:2', '1:1', '0:2',
+        '2:1', '3:2', '3:1', '2:2',
+        '4:1', '5:2', '5:1', '4:2',
+        '6:1', '7:2', '7:1', '6:2',
+        'W', 'W',
+      ]);
+    });
+
+    test('TC-SEEDLABEL-16 saved legacy 8-group order upgrades to bracket-balanced order', () {
+      final legacy = [
+        for (var g = 0; g < 8; g += 2) ...[
+          {'groupIndex': g, 'rank': 1},
+          {'groupIndex': g + 1, 'rank': 2},
+          {'groupIndex': g + 1, 'rank': 1},
+          {'groupIndex': g, 'rank': 2},
+        ],
+      ];
+      final plan = KnockoutSeedPlan.fromStages(
+        _stages(
+          groupNames: const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+          mapping: {
+            'numGroups': 8,
+            'teamsAdvancing': 2,
+            'slotOrder': legacy,
+          },
+        ),
+      )!;
+      expect(_keys(plan.slotOrder), _keys(buildEightGroupTopTwoOrder()));
+    });
+
+    test('TC-SEEDLABEL-17 custom saved 8-group order is preserved without upgrade', () {
+      final custom = [
+        for (var g = 0; g < 8; g++) ...[
+          {'groupIndex': g, 'rank': 1},
+          {'groupIndex': g, 'rank': 2},
+        ],
+      ];
+      final plan = KnockoutSeedPlan.fromStages(
+        _stages(
+          groupNames: const ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+          mapping: {
+            'numGroups': 8,
+            'teamsAdvancing': 2,
+            'slotOrder': custom,
+          },
+        ),
+      )!;
+      expect(_keys(plan.slotOrder), [
+        for (var g = 0; g < 8; g++) ...['$g:1', '$g:2'],
+      ]);
+    });
+  });
+
   group('KnockoutSeedPlan.fromStages', () {
     test(
       'TC-SEEDLABEL-07 maps slots 2k and 2k+1 to the k-th round-one match',

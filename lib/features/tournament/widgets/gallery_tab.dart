@@ -36,12 +36,36 @@ class GalleryTab extends StatelessWidget {
       );
     }
 
-    final resolvedImages = galleryImages.map((img) => resolveImageUrl(img)).toList();
+    return TournamentGalleryGrid(
+      galleryImages: galleryImages,
+      resolveImageUrl: resolveImageUrl,
+    );
+  }
+}
+
+class TournamentGalleryGrid extends StatelessWidget {
+  final List<String> galleryImages;
+  final String Function(String? url) resolveImageUrl;
+  final EdgeInsetsGeometry padding;
+
+  const TournamentGalleryGrid({
+    super.key,
+    required this.galleryImages,
+    required this.resolveImageUrl,
+    this.padding = const EdgeInsets.all(16),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final resolvedImages = galleryImages
+        .map((img) => resolveImageUrl(img))
+        .toList();
 
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
-      padding: const EdgeInsets.all(16),
+      padding: padding,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
@@ -69,13 +93,18 @@ class GalleryTab extends StatelessWidget {
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
                     color: colors.bgSurface,
-                    child: Icon(Icons.broken_image_outlined, color: colors.textMuted),
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: colors.textMuted,
+                    ),
                   ),
                   loadingBuilder: (_, child, progress) {
                     if (progress == null) return child;
                     return Container(
                       color: colors.bgSurface,
-                      child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                      child: const Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     );
                   },
                 ),
@@ -89,7 +118,11 @@ class GalleryTab extends StatelessWidget {
                     color: Colors.black.withValues(alpha: 0.6),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.zoom_in_rounded, color: Colors.white, size: 16),
+                  child: const Icon(
+                    Icons.zoom_in_rounded,
+                    color: Colors.white,
+                    size: 16,
+                  ),
                 ),
               ),
             ],

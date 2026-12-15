@@ -239,7 +239,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (_currentIndex == 1) _fetchServerTournamentPage(isLoadMore: false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(authProvider.notifier).init();
+      if (ref.read(authProvider).status == AuthStatus.unauthenticated) {
+        ref.read(authProvider.notifier).init();
+      }
     });
 
     // Home supports landscape/tablet layouts; do not force portrait here.

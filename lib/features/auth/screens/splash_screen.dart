@@ -18,10 +18,14 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
+  static const Duration _minSplashDuration = Duration(milliseconds: 350);
+  static const Duration _authTimeout = Duration(seconds: 4);
+
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
-  late final Timer _authInitTimer;
+  Timer? _minDelayTimer;
+  Timer? _timeoutTimer;
 
   @override
   void initState() {
@@ -43,8 +47,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     _controller.forward();
 
-    // Khởi tạo auth và chuyển trang
-    _authInitTimer = Timer(const Duration(milliseconds: 1500), () {
+    // Khởi tạo auth song song với animation mở màn, chỉ giữ tối thiểu 350ms
+    // thay vì chờ cứng 1500ms rồi mới bắt đầu init.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _initAuth();
       }
@@ -52,21 +57,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _initAuth() async {
-    try {
-      await ref
-          .read(authProvider.notifier)
-          .init()
-          .timeout(
-            const Duration(seconds: 4),
-            onTimeout: () {
-              debugPrint(
-                '[SplashScreen] Auth init timed out, proceeding to /home',
-              );
-            },
-          );
-    } catch (e, stack) {
-      debugPrint('[SplashScreen] Error during auth init: $e\n$stack');
-    }
+    final minDelay = Completer<void>();
+    _minDelayTimer = Timer(_minSplashDuration, () {
+      if (!minDelay.isCompleted) minDelay.complete();
+    });
+
+    await Future.wait([_runAuthInit(), minDelay.future]);
 
     if (!mounted) return;
 
@@ -94,9 +90,37 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     }
   }
 
+  Future<void> _runAuthInit() async {
+    final done = Completer<void>();
+    _timeoutTimer = Timer(_authTimeout, () {
+      if (!done.isCompleted) {
+        debugPrint('[SplashScreen] Auth init timed out, proceeding to /home');
+        done.complete();
+      }
+    });
+    try {
+      unawaited(
+        ref
+            .read(authProvider.notifier)
+            .init()
+            .then((_) {
+              if (!done.isCompleted) done.complete();
+            })
+            .catchError((Object e, StackTrace stack) {
+              debugPrint('[SplashScreen] Error during auth init: $e\n$stack');
+              if (!done.isCompleted) done.complete();
+            }),
+      );
+      await done.future;
+    } finally {
+      _timeoutTimer?.cancel();
+    }
+  }
+
   @override
   void dispose() {
-    _authInitTimer.cancel();
+    _minDelayTimer?.cancel();
+    _timeoutTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

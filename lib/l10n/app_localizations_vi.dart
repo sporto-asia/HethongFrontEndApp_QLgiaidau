@@ -7511,7 +7511,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get liveOpenScoreboard => 'MỞ BẢNG CHẤM ĐIỂM';
 
   @override
-  String get liveOpenScoreboardShort => 'MỞ BẢNG';
+  String get liveOpenScoreboardShort => 'NHẬP TỈ SỐ';
 
   @override
   String get liveRefereeNotStarted => 'BÀN TRỌNG TÀI - CHƯA BẮT ĐẦU';
@@ -20927,7 +20927,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get refereeDeskFilterDone => 'Đã xong';
 
   @override
-  String get refereeDeskOpenScoreboard => 'MỞ BẢNG';
+  String get refereeDeskLivestreamBadge => 'Đang Live';
+
+  @override
+  String get refereeDeskOpenScoreboard => 'NHẬP TỈ SỐ';
 
   @override
   String get refereeDeskEmpty => 'Không có trận phù hợp';
@@ -21163,4 +21166,171 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkInManageAthletesToggle => 'Quản lý VĐV & Ghép cặp';
+
+  @override
+  String get tournamentPublicTabOverview => 'Tổng quan';
+
+  @override
+  String get tournamentPublicTabBracket => 'Bảng đấu';
+
+  @override
+  String get tournamentPublicTabResults => 'Kết quả';
+
+  @override
+  String get tournamentClubOnlyAccessRequired =>
+      'Đây là giải đấu nội bộ của Câu Lạc Bộ. Bạn cần tham gia Câu Lạc Bộ hoặc nhập mã mời từ Ban tổ chức để xem chi tiết.';
+
+  @override
+  String get tournamentClubOnlyInviteRequired =>
+      'Giải đấu này yêu cầu mã mời để xem thông tin chi tiết.';
+
+  @override
+  String get tournamentClubOnlyTitle => 'Giải đấu nội bộ câu lạc bộ';
+
+  @override
+  String get tournamentClubOnlyDescription =>
+      'Giải đấu này chỉ dành riêng cho thành viên của câu lạc bộ hoặc người có mã mời. Vui lòng tham gia câu lạc bộ hoặc nhập mã mời để xem chi tiết.';
+
+  @override
+  String get tournamentClubOnlyViewClub => 'Xem câu lạc bộ';
+
+  @override
+  String get tournamentCountdownEnded => 'Đã kết thúc';
+
+  @override
+  String get tournamentCountdownEndsIn => 'Kết thúc sau';
+
+  @override
+  String get tournamentCountdownRegEndsIn => 'Hạn đăng ký còn';
+
+  @override
+  String get tournamentCountdownStartsIn => 'Khai mạc sau';
+
+  @override
+  String tournamentCountdownDaysFormat(int days, String time) {
+    return '$days ngày $time';
+  }
+
+  @override
+  String get tournamentOverviewUpdating => 'Đang cập nhật';
+
+  @override
+  String tournamentOverviewMonthYear(int month, int year) {
+    return 'Tháng $month, $year';
+  }
+
+  @override
+  String get tournamentOverviewExpected => 'Dự kiến';
+
+  @override
+  String get tournamentOverviewEntryFee => 'Lệ phí giải';
+
+  @override
+  String get tournamentOverviewDirectQrPayment => 'Thanh toán trực tiếp / QR';
+
+  @override
+  String get tournamentOverviewSeeMore => 'Xem thêm';
+
+  @override
+  String get tournamentOverviewIntroTitle => 'THÔNG TIN GIỚI THIỆU';
+
+  @override
+  String get tournamentOverviewPrizeTitle => 'CƠ CẤU GIẢI THƯỞNG';
+
+  @override
+  String get tournamentOverviewIntroEmpty =>
+      'Ban tổ chức chưa cập nhật thông tin giới thiệu chi tiết cho giải đấu này.';
+
+  @override
+  String get tournamentTimelineTitle => 'LỘ TRÌNH GIẢI ĐẤU';
+
+  @override
+  String get tournamentTimelineOpenReg => 'Mở đăng ký';
+
+  @override
+  String get tournamentTimelineRegDeadline => 'Hạn chót đăng ký';
+
+  @override
+  String get tournamentTimelineOpening => 'Khai mạc thi đấu';
+
+  @override
+  String get tournamentTimelineClosing => 'Kết thúc giải đấu';
+
+  @override
+  String get tournamentOrganizerSectionTitle => 'BAN TỔ CHỨC GIẢI ĐẤU';
+
+  @override
+  String get tournamentOrganizerRole => 'Ban tổ chức giải đấu';
+
+  @override
+  String get tournamentOrganizerPublicTooltip =>
+      'Đang hiện công khai — bấm để ẩn';
+
+  @override
+  String get tournamentOrganizerHiddenTooltip =>
+      'Đang ẩn — bấm để hiện công khai';
+
+  @override
+  String get tournamentGalleryTitle => 'ALBUM ẢNH';
+
+  @override
+  String get playoffPhaseOpening => 'Mở màn';
+
+  @override
+  String get playoffPhaseGroup => 'Bảng phụ';
+
+  @override
+  String get playoffPhasePlayoff => 'Play-off';
+
+  @override
+  String get playoffPhaseFinal => 'Chung kết';
+
+  @override
+  String get playoffPhaseSemifinal => 'Bán kết';
+
+  @override
+  String get playoffPhaseQuarterfinal => 'Tứ kết';
+
+  @override
+  String playoffPhaseRound(int round) {
+    return 'Vòng $round';
+  }
+
+  @override
+  String get playoffGroupStatusWaiting => 'Đang chờ kết quả bảng phụ';
+
+  @override
+  String get playoffGroupStatusTied => 'Hoà — chờ BTC phân định';
+
+  @override
+  String get playoffGroupStatusRanked => 'Đã xếp hạng bảng phụ';
+
+  @override
+  String playoffMatchCode(int code) {
+    return 'Trận $code';
+  }
+
+  @override
+  String playoffFinalGame(int game) {
+    return 'Ván $game';
+  }
+
+  @override
+  String get playoffFinalResultsTitle => 'Kết quả cuối';
+
+  @override
+  String get playoffChampionLabel => 'Vô địch';
+
+  @override
+  String get playoffRunnerUpLabel => 'Á quân';
+
+  @override
+  String get playoffBronzeLabel => 'Đồng hạng 3';
+
+  @override
+  String get playoffOrganizerWebHint => 'Chỉnh sơ đồ Playoff trên Web';
+
+  @override
+  String get officialScoreReopenWebHint =>
+      'Trận loại trực tiếp / Playoff chỉ sửa hoặc mở lại trên Web.';
 }

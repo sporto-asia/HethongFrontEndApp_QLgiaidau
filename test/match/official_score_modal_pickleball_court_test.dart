@@ -18,6 +18,7 @@ import 'package:app_quanly_giaidau/features/match/widgets/table_tennis_score_pan
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/auth_provider.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,9 +41,11 @@ class _Viewer extends AuthNotifier {
 class _EchoCourtRepository extends Fake implements IMatchRepository {
   final reopened = <String>[];
   VoidCallback? onReopen;
+  Object? reopenError;
 
   @override
-  Future<void> reopenMatch(String matchId) async {
+  Future<void> reopenGroupResult(String matchId) async {
+    if (reopenError != null) throw reopenError!;
     reopened.add(matchId);
     onReopen?.call();
   }
@@ -86,10 +89,14 @@ MatchModel _match(
   bool clubMatch = false,
   bool lite = false,
   String status = 'LIVE',
+  String? groupId,
+  String? stageType,
 }) =>
     MatchModel.fromJson({
       'id': 'match-1',
       if (!clubMatch) 'tournamentId': 'tournament-1',
+      if (groupId != null) 'groupId': groupId,
+      if (stageType != null) 'stageType': stageType,
       'status': status,
       'sport': ?sportKey,
       // The page reads Lite from the match rules, not from the panel state.
@@ -127,11 +134,14 @@ Future<void> _pump(
   String status = 'LIVE',
   Map<String, dynamic>? tournamentJson,
   _EchoCourtRepository? repository,
+  MatchModel? initialMatch,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final match = _match(sportKey, clubMatch: clubMatch, lite: lite, status: status);
+  final match =
+      initialMatch ??
+      _match(sportKey, clubMatch: clubMatch, lite: lite, status: status);
   var current = match;
   final repo = repository ?? _EchoCourtRepository();
   repo.onReopen ??= () => current = _match(sportKey, clubMatch: clubMatch, lite: lite);
@@ -675,7 +685,7 @@ void main() {
   });
 
   group('TC-REOPEN-APP finished match', () {
-    testWidgets('TC-REOPEN-APP-02 the scorer reopens it and keeps scoring', (
+    testWidgets('TC-REOPEN-APP-02 the scorer reopens a group match and keeps scoring', (
       tester,
     ) async {
       final repository = _EchoCourtRepository();
@@ -685,6 +695,12 @@ void main() {
         status: 'COMPLETED',
         canScore: true,
         repository: repository,
+        initialMatch: _match(
+          'PICKLEBALL',
+          status: 'COMPLETED',
+          groupId: 'group-1',
+          stageType: 'ROUND_ROBIN',
+        ),
       );
       expect(
         tester.widget<PickleballCourtPanel>(find.byType(PickleballCourtPanel))
@@ -716,6 +732,12 @@ void main() {
         status: 'COMPLETED',
         canScore: true,
         repository: repository,
+        initialMatch: _match(
+          'PICKLEBALL',
+          status: 'COMPLETED',
+          groupId: 'group-1',
+          stageType: 'ROUND_ROBIN',
+        ),
       );
 
       await tester.tap(find.text('Reopen to keep scoring'));
@@ -735,9 +757,74 @@ void main() {
         status: 'COMPLETED',
         canScore: false,
         authOverride: _Viewer.new,
+        initialMatch: _match(
+          'PICKLEBALL',
+          status: 'COMPLETED',
+          groupId: 'group-1',
+          stageType: 'ROUND_ROBIN',
+        ),
       );
 
       expect(find.text('Reopen to keep scoring'), findsNothing);
+    });
+
+    testWidgets('TC-REOPEN-APP-05 knockout match hides reopen button and shows Web hint', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        sportKey: 'PICKLEBALL',
+        status: 'COMPLETED',
+        canScore: true,
+        initialMatch: _match(
+          'PICKLEBALL',
+          status: 'COMPLETED',
+          stageType: 'SINGLE_ELIMINATION',
+        ),
+      );
+
+      expect(find.text('Reopen to keep scoring'), findsNothing);
+      expect(
+        find.text('Knockout / Playoff matches can only be edited or reopened on Web.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('TC-REOPEN-APP-06 400/409 error shows snackbar message', (
+      tester,
+    ) async {
+      final repository = _EchoCourtRepository()
+        ..reopenError = DioException(
+          requestOptions: RequestOptions(path: '/matches/match-1/reopen-group-result'),
+          response: Response(
+            requestOptions: RequestOptions(path: '/matches/match-1/reopen-group-result'),
+            statusCode: 409,
+            data: {'message': 'Bảng đã chốt thứ hạng'},
+          ),
+          type: DioExceptionType.badResponse,
+        );
+      await _pump(
+        tester,
+        sportKey: 'PICKLEBALL',
+        status: 'COMPLETED',
+        canScore: true,
+        repository: repository,
+        initialMatch: _match(
+          'PICKLEBALL',
+          status: 'COMPLETED',
+          groupId: 'group-1',
+          stageType: 'ROUND_ROBIN',
+        ),
+      );
+
+      await tester.tap(find.text('Reopen to keep scoring'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reopen'));
+      await tester.pumpAndSettle();
+
+      expect(repository.reopened, isEmpty);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.textContaining('Bảng đã chốt thứ hạng'), findsOneWidget);
     });
   });
 }

@@ -67,10 +67,12 @@ class OverviewTab extends StatefulWidget {
   State<OverviewTab> createState() => _OverviewTabState();
 }
 
+enum _CountdownKind { none, ended, endsIn, regEndsIn, startsIn }
+
 class _OverviewTabState extends State<OverviewTab> {
   Timer? _countdownTimer;
   Duration _remainingTime = Duration.zero;
-  String _countdownLabel = '';
+  _CountdownKind _countdownKind = _CountdownKind.none;
   bool _savingFounder = false;
 
   Future<void> _toggleFounder(bool hidden) async {
@@ -123,12 +125,12 @@ class _OverviewTabState extends State<OverviewTab> {
       if (diff.isNegative) {
         setState(() {
           _remainingTime = Duration.zero;
-          _countdownLabel = 'Đã kết thúc';
+          _countdownKind = _CountdownKind.ended;
         });
       } else {
         setState(() {
           _remainingTime = diff;
-          _countdownLabel = 'Kết thúc sau';
+          _countdownKind = _CountdownKind.endsIn;
         });
       }
       return;
@@ -138,7 +140,7 @@ class _OverviewTabState extends State<OverviewTab> {
       final diff = t.registrationEndDate!.difference(now);
       setState(() {
         _remainingTime = diff;
-        _countdownLabel = 'Hạn đăng ký còn';
+        _countdownKind = _CountdownKind.regEndsIn;
       });
       return;
     }
@@ -147,36 +149,52 @@ class _OverviewTabState extends State<OverviewTab> {
       final diff = t.startDate!.difference(now);
       setState(() {
         _remainingTime = diff;
-        _countdownLabel = 'Khai mạc sau';
+        _countdownKind = _CountdownKind.startsIn;
       });
       return;
     }
 
     setState(() {
       _remainingTime = Duration.zero;
-      _countdownLabel = '';
+      _countdownKind = _CountdownKind.none;
     });
   }
 
-  String _formatDuration(Duration d) {
+  String _countdownLabelFor(AppLocalizations l10n) {
+    switch (_countdownKind) {
+      case _CountdownKind.ended:
+        return l10n.tournamentCountdownEnded;
+      case _CountdownKind.endsIn:
+        return l10n.tournamentCountdownEndsIn;
+      case _CountdownKind.regEndsIn:
+        return l10n.tournamentCountdownRegEndsIn;
+      case _CountdownKind.startsIn:
+        return l10n.tournamentCountdownStartsIn;
+      case _CountdownKind.none:
+        return '';
+    }
+  }
+
+  String _formatDuration(Duration d, AppLocalizations l10n) {
     if (d <= Duration.zero) return '00:00:00';
     final days = d.inDays;
     final hours = (d.inHours % 24).toString().padLeft(2, '0');
     final minutes = (d.inMinutes % 60).toString().padLeft(2, '0');
     final seconds = (d.inSeconds % 60).toString().padLeft(2, '0');
+    final time = '$hours:$minutes:$seconds';
     if (days > 0) {
-      return '$days ngày $hours:$minutes:$seconds';
+      return l10n.tournamentCountdownDaysFormat(days, time);
     }
-    return '$hours:$minutes:$seconds';
+    return time;
   }
 
-  String _formatDate(DateTime? date) {
-    if (date == null) return 'Chưa cập nhật';
+  String _formatDate(DateTime? date, AppLocalizations l10n) {
+    if (date == null) return l10n.notUpdated;
     return DateFormat('dd/MM/yyyy').format(date);
   }
 
-  String _formatCurrency(double? amount) {
-    if (amount == null || amount <= 0) return 'Miễn phí';
+  String _formatCurrency(double? amount, AppLocalizations l10n) {
+    if (amount == null || amount <= 0) return l10n.freePrice;
     final fmt = NumberFormat('#,###', 'vi_VN');
     return '${fmt.format(amount)} đ';
   }
@@ -234,10 +252,10 @@ class _OverviewTabState extends State<OverviewTab> {
     final locationLines = TournamentLocationFormatter.tournamentLocationLines(t);
     final locationTitle = locationLines.title.isNotEmpty
         ? locationLines.title
-        : 'Đang cập nhật';
+        : l10n.tournamentOverviewUpdating;
     final locationSubtitle = locationLines.subtitle.isNotEmpty
         ? locationLines.subtitle
-        : 'Việt Nam';
+        : l10n.vietnam;
 
     final contentTop = widget.compact
         ? 12.0
@@ -384,8 +402,11 @@ class _OverviewTabState extends State<OverviewTab> {
                                       const SizedBox(height: 2),
                                       Text(
                                         t.startDate != null
-                                            ? 'Tháng ${t.startDate!.month}, ${t.startDate!.year}'
-                                            : 'Dự kiến',
+                                            ? l10n.tournamentOverviewMonthYear(
+                                                t.startDate!.month,
+                                                t.startDate!.year,
+                                              )
+                                            : l10n.tournamentOverviewExpected,
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           color: colors.textMuted,
@@ -492,7 +513,7 @@ class _OverviewTabState extends State<OverviewTab> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        'Vận động viên',
+                                        l10n.tabTeams,
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           color: colors.textMuted,
@@ -611,7 +632,7 @@ class _OverviewTabState extends State<OverviewTab> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Lệ phí giải',
+                                            l10n.tournamentOverviewEntryFee,
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w700,
@@ -622,7 +643,7 @@ class _OverviewTabState extends State<OverviewTab> {
                                           ),
                                           if ((t.entryFee ?? 0) > 0)
                                             Text(
-                                              'Thanh toán trực tiếp / QR',
+                                              l10n.tournamentOverviewDirectQrPayment,
                                               style: TextStyle(
                                                 fontSize: 10.5,
                                                 color: colors.textMuted,
@@ -638,7 +659,7 @@ class _OverviewTabState extends State<OverviewTab> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                _formatCurrency(t.entryFee),
+                                _formatCurrency(t.entryFee, l10n),
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w900,
@@ -671,7 +692,7 @@ class _OverviewTabState extends State<OverviewTab> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      'Giới thiệu',
+                                      l10n.tabAbout,
                                       style: TextStyle(
                                         fontSize: 15.5,
                                         fontWeight: FontWeight.w900,
@@ -698,19 +719,19 @@ class _OverviewTabState extends State<OverviewTab> {
                                 const SizedBox(height: 4),
                                 GestureDetector(
                                   onTap: widget.onNavigateToIntro,
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        'Xem thêm',
-                                        style: TextStyle(
+                                        l10n.tournamentOverviewSeeMore,
+                                        style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
                                           color: AppTheme.primary,
                                         ),
                                       ),
-                                      SizedBox(width: 2),
-                                      Icon(
+                                      const SizedBox(width: 2),
+                                      const Icon(
                                         Icons.chevron_right_rounded,
                                         size: 16,
                                         color: AppTheme.primary,
@@ -725,7 +746,7 @@ class _OverviewTabState extends State<OverviewTab> {
                         const SizedBox(height: 14),
                       ],
                       // Đếm ngược (nếu có - tinh tế, tinh gọn)
-                      if (_countdownLabel.isNotEmpty &&
+                      if (_countdownKind != _CountdownKind.none &&
                           _remainingTime > Duration.zero) ...[
                         Container(
                           width: double.infinity,
@@ -755,7 +776,7 @@ class _OverviewTabState extends State<OverviewTab> {
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  '$_countdownLabel: ${_formatDuration(_remainingTime)}',
+                                  '${_countdownLabelFor(l10n)}: ${_formatDuration(_remainingTime, l10n)}',
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.center,
@@ -817,7 +838,7 @@ class _OverviewTabState extends State<OverviewTab> {
                                 children: [
                                   Expanded(
                                     child: _buildSectionHeader(
-                                      'LỘ TRÌNH GIẢI ĐẤU',
+                                      l10n.tournamentTimelineTitle,
                                     ),
                                   ),
                                   if (widget.onEditTimelineDate == null)
@@ -838,9 +859,10 @@ class _OverviewTabState extends State<OverviewTab> {
                                       focus: TournamentManagementFocus
                                           .registrationOpens,
                                       editKey: 'opens',
-                                      title: 'Mở đăng ký',
+                                      title: l10n.tournamentTimelineOpenReg,
                                       subtitle: _formatDate(
                                         t.registrationStartDate,
+                                        l10n,
                                       ),
                                       isFirst: true,
                                       isLast: false,
@@ -854,9 +876,10 @@ class _OverviewTabState extends State<OverviewTab> {
                                       focus: TournamentManagementFocus
                                           .registrationDeadline,
                                       editKey: 'deadline',
-                                      title: 'Hạn chót đăng ký',
+                                      title: l10n.tournamentTimelineRegDeadline,
                                       subtitle: _formatDate(
                                         t.registrationEndDate,
+                                        l10n,
                                       ),
                                       isFirst: false,
                                       isLast: false,
@@ -870,8 +893,8 @@ class _OverviewTabState extends State<OverviewTab> {
                                       focus: TournamentManagementFocus
                                           .tournamentOpening,
                                       editKey: 'opening',
-                                      title: 'Khai mạc thi đấu',
-                                      subtitle: _formatDate(t.startDate),
+                                      title: l10n.tournamentTimelineOpening,
+                                      subtitle: _formatDate(t.startDate, l10n),
                                       isFirst: false,
                                       isLast: !showClosingRow,
                                       isPassed:
@@ -883,8 +906,8 @@ class _OverviewTabState extends State<OverviewTab> {
                                         focus: TournamentManagementFocus
                                             .tournamentClosing,
                                         editKey: 'closing',
-                                        title: 'Kết thúc giải đấu',
-                                        subtitle: _formatDate(t.endDate),
+                                        title: l10n.tournamentTimelineClosing,
+                                        subtitle: _formatDate(t.endDate, l10n),
                                         isFirst: false,
                                         isLast: true,
                                         isPassed:
@@ -904,7 +927,9 @@ class _OverviewTabState extends State<OverviewTab> {
                           (resolvedAvatar.isNotEmpty ||
                               creatorName.isNotEmpty)) ...[
                         const SizedBox(height: 14),
-                        _buildSectionHeader('BAN TỔ CHỨC GIẢI ĐẤU'),
+                        _buildSectionHeader(
+                          l10n.tournamentOrganizerSectionTitle,
+                        ),
                         const SizedBox(height: 8),
                         Padding(
                           padding: const EdgeInsets.symmetric(
@@ -938,7 +963,7 @@ class _OverviewTabState extends State<OverviewTab> {
                                       ),
                                     ),
                                     Text(
-                                      'Ban tổ chức giải đấu',
+                                      l10n.tournamentOrganizerRole,
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w500,
@@ -952,8 +977,8 @@ class _OverviewTabState extends State<OverviewTab> {
                                 IconButton(
                                   key: const ValueKey('tournament-founder-eye'),
                                   tooltip: t.showFounder
-                                      ? 'Đang hiện công khai — bấm để ẩn'
-                                      : 'Đang ẩn — bấm để hiện công khai',
+                                      ? l10n.tournamentOrganizerPublicTooltip
+                                      : l10n.tournamentOrganizerHiddenTooltip,
                                   onPressed: _savingFounder
                                       ? null
                                       : () => _toggleFounder(t.showFounder),
@@ -1169,7 +1194,7 @@ class _OverviewTabState extends State<OverviewTab> {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        isRanked ? '★ ELO' : 'Phong trào',
+        isRanked ? '★ ELO' : AppLocalizations.of(context)!.unranked,
         style: const TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,

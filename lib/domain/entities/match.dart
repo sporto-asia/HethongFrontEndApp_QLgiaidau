@@ -48,6 +48,7 @@ class BracketPosition {
       'LOSERS' => 'losers',
       'GRAND_FINALS' || 'GRAND_FINAL' => 'grand_final',
       'GRAND_FINAL_RESET' => 'grand_final_reset',
+      'THIRD_PLACE' => 'third_place',
       'PLAYOFF' => 'playoff',
       _ => raw.toLowerCase(),
     };
@@ -254,10 +255,15 @@ class MatchModel {
   final Map<String, int> eloDelta;
   final String eloStatus;
 
+  final String? groupId;
   final String? groupName;
   final String? stageName;
   final String? stageType;
   final String? divisionId;
+  final String? roundName;
+  final int? totalRounds;
+  final String? roundKind;
+  final int? roundSize;
 
   /// True nếu đây là trận BYE (miễn đấu) do backend đánh dấu
   final bool isBye;
@@ -339,10 +345,15 @@ class MatchModel {
     this.team2EloPoints,
     this.eloDelta = const {},
     this.eloStatus = 'PENDING',
+    this.groupId,
     this.groupName,
     this.stageName,
     this.stageType,
     this.divisionId,
+    this.roundName,
+    this.totalRounds,
+    this.roundKind,
+    this.roundSize,
     this.isBye = false,
     this.scoreboardVisible = true,
     this.h2hOverlayVisible = false,
@@ -767,6 +778,10 @@ class MatchModel {
           json['eloStatus']?.toString() ??
           json['elo_status']?.toString() ??
           'PENDING',
+      groupId:
+          json['groupId']?.toString() ??
+          json['group_id']?.toString() ??
+          (json['group'] is Map ? json['group']['id']?.toString() : null),
       groupName:
           json['groupName']?.toString() ??
           json['group_name']?.toString() ??
@@ -806,6 +821,14 @@ class MatchModel {
               : null) ??
           scoreDetails?['division_id']?.toString() ??
           scoreDetails?['divisionId']?.toString(),
+      roundName: json['roundName']?.toString() ?? json['round_name']?.toString(),
+      totalRounds:
+          JsonParser.parseInt(json['totalRounds']) ??
+          JsonParser.parseInt(json['total_rounds']),
+      roundKind: json['roundKind']?.toString() ?? json['round_kind']?.toString(),
+      roundSize:
+          JsonParser.parseInt(json['roundSize']) ??
+          JsonParser.parseInt(json['round_size']),
       isBye:
           JsonParser.parseBool(json['isBye']) ??
           JsonParser.parseBool(json['is_bye']) ??
@@ -877,10 +900,15 @@ class MatchModel {
       if (team2EloPoints != null) 'team2EloPoints': team2EloPoints,
       if (eloDelta.isNotEmpty) 'eloDelta': eloDelta,
       'eloStatus': eloStatus,
+      if (groupId != null) 'groupId': groupId,
       if (groupName != null) 'groupName': groupName,
       if (stageName != null) 'stageName': stageName,
       if (stageType != null) 'stageType': stageType,
       if (divisionId != null) 'divisionId': divisionId,
+      if (roundName != null) 'roundName': roundName,
+      if (totalRounds != null) 'totalRounds': totalRounds,
+      if (roundKind != null) 'roundKind': roundKind,
+      if (roundSize != null) 'roundSize': roundSize,
       'isBye': isBye,
       'isStandaloneMatch': isStandaloneMatch,
     };
@@ -950,10 +978,15 @@ class MatchModel {
     int? team2EloPoints,
     Map<String, int>? eloDelta,
     String? eloStatus,
+    String? groupId,
     String? groupName,
     String? stageName,
     String? stageType,
     String? divisionId,
+    String? roundName,
+    int? totalRounds,
+    String? roundKind,
+    int? roundSize,
     bool? isBye,
     bool? scoreboardVisible,
     bool? h2hOverlayVisible,
@@ -1025,10 +1058,15 @@ class MatchModel {
       team2EloPoints: team2EloPoints ?? this.team2EloPoints,
       eloDelta: eloDelta ?? this.eloDelta,
       eloStatus: eloStatus ?? this.eloStatus,
+      groupId: groupId ?? this.groupId,
       groupName: groupName ?? this.groupName,
       stageName: stageName ?? this.stageName,
       stageType: stageType ?? this.stageType,
       divisionId: divisionId ?? this.divisionId,
+      roundName: roundName ?? this.roundName,
+      totalRounds: totalRounds ?? this.totalRounds,
+      roundKind: roundKind ?? this.roundKind,
+      roundSize: roundSize ?? this.roundSize,
       isBye: isBye ?? this.isBye,
       scoreboardVisible: scoreboardVisible ?? this.scoreboardVisible,
       h2hOverlayVisible: h2hOverlayVisible ?? this.h2hOverlayVisible,

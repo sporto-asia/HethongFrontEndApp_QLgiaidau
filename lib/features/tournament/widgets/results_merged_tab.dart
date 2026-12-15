@@ -4,9 +4,10 @@ import 'package:app_quanly_giaidau/providers/tournament_result_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Public "Kết quả" tab of one division, like the Web `ResultsMergedTab`: the
-/// podium once the division has official results, then the match board. A
-/// finished division lists only its final on the board.
+/// Public "Kết quả" tab of one division (Web no longer uses `ResultsMergedTab`,
+/// while App keeps this merged podium + match board tab): the podium once the
+/// division has official results, then the match board. A finished division
+/// lists only its final on the board.
 class ResultsMergedTab extends ConsumerWidget {
   const ResultsMergedTab({
     super.key,

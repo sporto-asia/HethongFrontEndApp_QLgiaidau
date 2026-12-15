@@ -16,6 +16,24 @@ void main() {
       expect(ManageRole.fromApi('VIEWER'), ManageRole.referee);
       expect(ManageRole.fromApi(42), ManageRole.referee);
     });
+
+    test('TC-REF-MODE-APP-07 unknown non-empty manageRole logs warning and falls back to referee', () {
+      final warnings = <String>[];
+      ManageRole.debugWarningHook = warnings.add;
+      addTearDown(() => ManageRole.debugWarningHook = null);
+
+      expect(ManageRole.fromApi(null), ManageRole.manager);
+      expect(ManageRole.fromApi(''), ManageRole.manager);
+      expect(ManageRole.fromApi('MANAGER'), ManageRole.manager);
+      expect(ManageRole.fromApi('REFEREE'), ManageRole.referee);
+      expect(warnings, isEmpty);
+
+      expect(ManageRole.fromApi('VIEWER'), ManageRole.referee);
+      expect(ManageRole.fromApi(42), ManageRole.referee);
+      expect(warnings, hasLength(2));
+      expect(warnings.first, contains('VIEWER'));
+      expect(warnings.last, contains('42'));
+    });
   });
 
   test('TC-REF-MODE-APP-03 referee sees the six operating tabs in order', () {

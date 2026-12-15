@@ -33,7 +33,10 @@ class MatchRoundLabel {
       return true;
     }
     if (stageType == 'SINGLE_ELIMINATION' ||
-        stageType == 'DOUBLE_ELIMINATION') {
+        stageType == 'DOUBLE_ELIMINATION' ||
+        stageType == 'KNOCKOUT' ||
+        stageType == 'PLAYOFF' ||
+        stageType == 'PLAYOFF_KNOCKOUT') {
       return false;
     }
     if (branch == 'GROUP' ||
@@ -192,9 +195,17 @@ class MatchRoundLabel {
   }) {
     final strings =
         l10n ?? lookupAppLocalizations(PlatformDispatcher.instance.locale);
+    final division = _findDivision(tournament, match.divisionId);
     final bracketType =
-        tournament?.bracketType ??
-        tournament?.format ??
+        (division?.bracketType?.trim().isNotEmpty == true
+            ? division!.bracketType
+            : null) ??
+        (tournament?.bracketType.trim().isNotEmpty == true
+            ? tournament!.bracketType
+            : null) ??
+        (tournament?.format.trim().isNotEmpty == true
+            ? tournament!.format
+            : null) ??
         match.tournamentConfig?['bracketType']?.toString() ??
         '';
 
@@ -206,35 +217,51 @@ class MatchRoundLabel {
         ? label
         : '$label - #$matchCode';
 
-    // 1. Grand Finals (Double Elimination)
-    if (branch == 'GRAND_FINALS' ||
+    final roundKind = _normalize(match.roundKind);
+    final serverRoundName = match.roundName?.trim();
+
+    // 1. Grand Finals / Third Place (Double Elimination / Playoff)
+    if (roundKind == 'GRAND_FINAL' ||
+        branch == 'GRAND_FINALS' ||
         branch == 'GRAND_FINAL' ||
         branch == 'FINAL') {
       return appendMatchCode(short ? 'CK Tổng' : strings.matchRoundGrandFinal);
     }
-    if (branch == 'GRAND_FINAL_RESET') {
+    if (roundKind == 'GRAND_FINAL_RESET' || branch == 'GRAND_FINAL_RESET') {
       return appendMatchCode(
         short ? 'CK Tổng 2' : strings.matchRoundGrandFinalReset,
       );
     }
+    if (roundKind == 'THIRD_PLACE' || branch == 'THIRD_PLACE') {
+      final label = (serverRoundName != null && serverRoundName.isNotEmpty)
+          ? serverRoundName
+          : strings.resultsTab_thirdPlace;
+      return appendMatchCode(label);
+    }
 
     // 2. Swiss: plain "Round N", never knockout names.
-    if (_normalize(match.stageType) == 'SWISS') {
+    if (roundKind == 'SWISS' || _normalize(match.stageType) == 'SWISS') {
       return appendMatchCode(strings.swissRoundLabel(match.round));
     }
 
     // 3. Group stage / Round robin
-    if (isGroupOrRoundRobin(match, bracketType)) {
+    if (roundKind == 'GROUP' || isGroupOrRoundRobin(match, bracketType)) {
+      final hasGroupName = match.groupName?.trim().isNotEmpty == true;
+      if (!hasGroupName &&
+          serverRoundName != null &&
+          serverRoundName.isNotEmpty) {
+        return appendMatchCode(serverRoundName);
+      }
       return appendMatchCode(
         groupOrRoundRobinName(match, l10n: strings, short: short),
       );
     }
 
     // 4. Knockout rounds resolution
-    String baseLabel = '';
+    String baseLabel = _labelFromServerRound(match, roundKind, strings, short);
 
     // Step A: Resolution by counting matches of the same round in allMatches list
-    if (allMatches != null && allMatches.isNotEmpty) {
+    if (baseLabel.isEmpty && allMatches != null && allMatches.isNotEmpty) {
       final sameRoundMatches = allMatches
           .where(
             (m) =>
@@ -281,29 +308,16 @@ class MatchRoundLabel {
       }
     }
 
-    // Step B: Resolution from bracketSize / maxTeams
+    // Step B: Explicit bracketSize or match-level tournamentConfig.bracketSize
     if (baseLabel.isEmpty) {
-      final size =
+      final explicitSize =
           bracketSize ??
-          tournament?.maxTeams ??
-          (match.tournamentConfig?['bracketSize'] as num?)?.toInt();
-
-      if (size != null && size >= 2) {
-        final normalizedSize = 1 << ((math.log(size) / math.log(2)).ceil());
-        final slots = normalizedSize ~/ (1 << math.max(0, match.round - 1));
-        if (slots == 2) {
-          baseLabel = strings.matchTableRoundFinal;
-        } else if (slots == 4) {
-          baseLabel = strings.matchTableRoundSemifinal;
-        } else if (slots == 8) {
-          baseLabel = strings.matchTableRoundQuarterfinal;
-        } else if (knockoutRoundSizes.contains(slots)) {
-          baseLabel = roundOfMatches(strings, slots ~/ 2);
-        }
-      }
+          (match.tournamentConfig?['bracketSize'] as num?)?.toInt() ??
+          _playoffKnockoutSize(division);
+      baseLabel = _labelFromBracketSize(explicitSize, match.round, strings);
     }
 
-    // Step C: Fallback from stageName text
+    // Step C: Fallback from stageName text (more specific than tournament cap)
     if (baseLabel.isEmpty) {
       final stageName = (match.stageName ?? '').toLowerCase();
       if (stageName.contains('chung kết') || stageName.contains('final')) {
@@ -324,6 +338,20 @@ class MatchRoundLabel {
           stageName.contains('vòng 128')) {
         baseLabel = roundOfMatches(strings, 128);
       }
+    }
+
+    // Step C2: Division / tournament participant cap (skip for hybrid
+    // group+knockout because maxTeams reflects group stage, not knockout).
+    if (baseLabel.isEmpty && !_isHybridBracket(bracketType)) {
+      final capSize = division?.maxParticipants ?? tournament?.maxTeams;
+      baseLabel = _labelFromBracketSize(capSize, match.round, strings);
+    }
+
+    // Step C3: Backend-computed roundName fallback if still unresolved
+    if (baseLabel.isEmpty &&
+        serverRoundName != null &&
+        serverRoundName.isNotEmpty) {
+      return appendMatchCode(serverRoundName);
     }
 
     // Step D: Generic fallback
@@ -362,5 +390,75 @@ class MatchRoundLabel {
       includeBranch: includeBranch,
       l10n: l10n,
     );
+  }
+
+  static String _labelFromServerRound(
+    MatchModel match,
+    String roundKind,
+    AppLocalizations strings,
+    bool short,
+  ) {
+    if (roundKind == 'FINAL') return strings.matchTableRoundFinal;
+    if (roundKind == 'SEMIFINAL') return strings.matchTableRoundSemifinal;
+    if (roundKind == 'QUARTERFINAL') return strings.matchTableRoundQuarterfinal;
+    if (roundKind == 'ROUND_OF' &&
+        match.roundSize != null &&
+        match.roundSize! >= 2) {
+      return roundOfMatches(strings, match.roundSize! ~/ 2);
+    }
+    final totalRounds = match.totalRounds;
+    if (totalRounds != null && totalRounds > 0 && match.round > 0) {
+      return knockoutRoundName(
+        match.round,
+        totalRounds,
+        l10n: strings,
+        short: short,
+      );
+    }
+    return '';
+  }
+
+  static TournamentDivision? _findDivision(
+    Tournament? tournament,
+    String? divisionId,
+  ) {
+    final id = divisionId?.trim();
+    if (tournament == null || id == null || id.isEmpty) return null;
+    for (final division in tournament.divisions) {
+      if (division.id == id) return division;
+    }
+    return null;
+  }
+
+  static int? _playoffKnockoutSize(TournamentDivision? division) {
+    final playoff = division?.roundConfig?['playoff'];
+    if (playoff is Map) {
+      return (playoff['knockoutSize'] as num?)?.toInt();
+    }
+    return null;
+  }
+
+  static bool _isHybridBracket(String bracketType) {
+    final norm = _normalize(bracketType);
+    return norm.contains('HYBRID') ||
+        norm.contains('GROUP_KNOCKOUT') ||
+        norm.contains('GROUP_STAGE_KNOCKOUT');
+  }
+
+  static String _labelFromBracketSize(
+    int? size,
+    int round,
+    AppLocalizations strings,
+  ) {
+    if (size == null || size < 2) return '';
+    final normalizedSize = 1 << ((math.log(size) / math.log(2)).ceil());
+    final slots = normalizedSize ~/ (1 << math.max(0, round - 1));
+    if (slots == 2) return strings.matchTableRoundFinal;
+    if (slots == 4) return strings.matchTableRoundSemifinal;
+    if (slots == 8) return strings.matchTableRoundQuarterfinal;
+    if (knockoutRoundSizes.contains(slots)) {
+      return roundOfMatches(strings, slots ~/ 2);
+    }
+    return '';
   }
 }

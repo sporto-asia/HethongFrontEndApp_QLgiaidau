@@ -13925,7 +13925,7 @@ abstract class AppLocalizations {
   /// No description provided for @liveOpenScoreboardShort.
   ///
   /// In vi, this message translates to:
-  /// **'MỞ BẢNG'**
+  /// **'NHẬP TỈ SỐ'**
   String get liveOpenScoreboardShort;
 
   /// No description provided for @liveRefereeNotStarted.
@@ -37567,10 +37567,16 @@ abstract class AppLocalizations {
   /// **'Đã xong'**
   String get refereeDeskFilterDone;
 
+  /// No description provided for @refereeDeskLivestreamBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang Live'**
+  String get refereeDeskLivestreamBadge;
+
   /// No description provided for @refereeDeskOpenScoreboard.
   ///
   /// In vi, this message translates to:
-  /// **'MỞ BẢNG'**
+  /// **'NHẬP TỈ SỐ'**
   String get refereeDeskOpenScoreboard;
 
   /// No description provided for @refereeDeskEmpty.
@@ -38004,6 +38010,306 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Quản lý VĐV & Ghép cặp'**
   String get checkInManageAthletesToggle;
+
+  /// No description provided for @tournamentPublicTabOverview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng quan'**
+  String get tournamentPublicTabOverview;
+
+  /// No description provided for @tournamentPublicTabBracket.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng đấu'**
+  String get tournamentPublicTabBracket;
+
+  /// No description provided for @tournamentPublicTabResults.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả'**
+  String get tournamentPublicTabResults;
+
+  /// No description provided for @tournamentClubOnlyAccessRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là giải đấu nội bộ của Câu Lạc Bộ. Bạn cần tham gia Câu Lạc Bộ hoặc nhập mã mời từ Ban tổ chức để xem chi tiết.'**
+  String get tournamentClubOnlyAccessRequired;
+
+  /// No description provided for @tournamentClubOnlyInviteRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải đấu này yêu cầu mã mời để xem thông tin chi tiết.'**
+  String get tournamentClubOnlyInviteRequired;
+
+  /// No description provided for @tournamentClubOnlyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải đấu nội bộ câu lạc bộ'**
+  String get tournamentClubOnlyTitle;
+
+  /// No description provided for @tournamentClubOnlyDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giải đấu này chỉ dành riêng cho thành viên của câu lạc bộ hoặc người có mã mời. Vui lòng tham gia câu lạc bộ hoặc nhập mã mời để xem chi tiết.'**
+  String get tournamentClubOnlyDescription;
+
+  /// No description provided for @tournamentClubOnlyViewClub.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem câu lạc bộ'**
+  String get tournamentClubOnlyViewClub;
+
+  /// No description provided for @tournamentCountdownEnded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kết thúc'**
+  String get tournamentCountdownEnded;
+
+  /// No description provided for @tournamentCountdownEndsIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc sau'**
+  String get tournamentCountdownEndsIn;
+
+  /// No description provided for @tournamentCountdownRegEndsIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn đăng ký còn'**
+  String get tournamentCountdownRegEndsIn;
+
+  /// No description provided for @tournamentCountdownStartsIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khai mạc sau'**
+  String get tournamentCountdownStartsIn;
+
+  /// No description provided for @tournamentCountdownDaysFormat.
+  ///
+  /// In vi, this message translates to:
+  /// **'{days} ngày {time}'**
+  String tournamentCountdownDaysFormat(int days, String time);
+
+  /// No description provided for @tournamentOverviewUpdating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang cập nhật'**
+  String get tournamentOverviewUpdating;
+
+  /// No description provided for @tournamentOverviewMonthYear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng {month}, {year}'**
+  String tournamentOverviewMonthYear(int month, int year);
+
+  /// No description provided for @tournamentOverviewExpected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự kiến'**
+  String get tournamentOverviewExpected;
+
+  /// No description provided for @tournamentOverviewEntryFee.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệ phí giải'**
+  String get tournamentOverviewEntryFee;
+
+  /// No description provided for @tournamentOverviewDirectQrPayment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh toán trực tiếp / QR'**
+  String get tournamentOverviewDirectQrPayment;
+
+  /// No description provided for @tournamentOverviewSeeMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm'**
+  String get tournamentOverviewSeeMore;
+
+  /// No description provided for @tournamentOverviewIntroTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'THÔNG TIN GIỚI THIỆU'**
+  String get tournamentOverviewIntroTitle;
+
+  /// No description provided for @tournamentOverviewPrizeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'CƠ CẤU GIẢI THƯỞNG'**
+  String get tournamentOverviewPrizeTitle;
+
+  /// No description provided for @tournamentOverviewIntroEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ban tổ chức chưa cập nhật thông tin giới thiệu chi tiết cho giải đấu này.'**
+  String get tournamentOverviewIntroEmpty;
+
+  /// No description provided for @tournamentTimelineTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'LỘ TRÌNH GIẢI ĐẤU'**
+  String get tournamentTimelineTitle;
+
+  /// No description provided for @tournamentTimelineOpenReg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở đăng ký'**
+  String get tournamentTimelineOpenReg;
+
+  /// No description provided for @tournamentTimelineRegDeadline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn chót đăng ký'**
+  String get tournamentTimelineRegDeadline;
+
+  /// No description provided for @tournamentTimelineOpening.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khai mạc thi đấu'**
+  String get tournamentTimelineOpening;
+
+  /// No description provided for @tournamentTimelineClosing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc giải đấu'**
+  String get tournamentTimelineClosing;
+
+  /// No description provided for @tournamentOrganizerSectionTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'BAN TỔ CHỨC GIẢI ĐẤU'**
+  String get tournamentOrganizerSectionTitle;
+
+  /// No description provided for @tournamentOrganizerRole.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ban tổ chức giải đấu'**
+  String get tournamentOrganizerRole;
+
+  /// No description provided for @tournamentOrganizerPublicTooltip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hiện công khai — bấm để ẩn'**
+  String get tournamentOrganizerPublicTooltip;
+
+  /// No description provided for @tournamentOrganizerHiddenTooltip.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang ẩn — bấm để hiện công khai'**
+  String get tournamentOrganizerHiddenTooltip;
+
+  /// No description provided for @tournamentGalleryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'ALBUM ẢNH'**
+  String get tournamentGalleryTitle;
+
+  /// No description provided for @playoffPhaseOpening.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở màn'**
+  String get playoffPhaseOpening;
+
+  /// No description provided for @playoffPhaseGroup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng phụ'**
+  String get playoffPhaseGroup;
+
+  /// No description provided for @playoffPhasePlayoff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Play-off'**
+  String get playoffPhasePlayoff;
+
+  /// No description provided for @playoffPhaseFinal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chung kết'**
+  String get playoffPhaseFinal;
+
+  /// No description provided for @playoffPhaseSemifinal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bán kết'**
+  String get playoffPhaseSemifinal;
+
+  /// No description provided for @playoffPhaseQuarterfinal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tứ kết'**
+  String get playoffPhaseQuarterfinal;
+
+  /// No description provided for @playoffPhaseRound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vòng {round}'**
+  String playoffPhaseRound(int round);
+
+  /// No description provided for @playoffGroupStatusWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ kết quả bảng phụ'**
+  String get playoffGroupStatusWaiting;
+
+  /// No description provided for @playoffGroupStatusTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoà — chờ BTC phân định'**
+  String get playoffGroupStatusTied;
+
+  /// No description provided for @playoffGroupStatusRanked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xếp hạng bảng phụ'**
+  String get playoffGroupStatusRanked;
+
+  /// No description provided for @playoffMatchCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trận {code}'**
+  String playoffMatchCode(int code);
+
+  /// No description provided for @playoffFinalGame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ván {game}'**
+  String playoffFinalGame(int game);
+
+  /// No description provided for @playoffFinalResultsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả cuối'**
+  String get playoffFinalResultsTitle;
+
+  /// No description provided for @playoffChampionLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vô địch'**
+  String get playoffChampionLabel;
+
+  /// No description provided for @playoffRunnerUpLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Á quân'**
+  String get playoffRunnerUpLabel;
+
+  /// No description provided for @playoffBronzeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng hạng 3'**
+  String get playoffBronzeLabel;
+
+  /// No description provided for @playoffOrganizerWebHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh sơ đồ Playoff trên Web'**
+  String get playoffOrganizerWebHint;
+
+  /// No description provided for @officialScoreReopenWebHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trận loại trực tiếp / Playoff chỉ sửa hoặc mở lại trên Web.'**
+  String get officialScoreReopenWebHint;
 }
 
 class _AppLocalizationsDelegate

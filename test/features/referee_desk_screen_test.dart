@@ -1,8 +1,10 @@
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/features/tournament/screens/referee_desk_screen.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
+import 'package:app_quanly_giaidau/providers/tournament_match_livestreams_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +59,10 @@ MatchModel _match({
   updatedAt: updatedAt ?? DateTime.utc(2026, 12, 1),
 );
 
-Widget _buildApp(List<MatchModel> matches) {
+Widget _buildApp(
+  List<MatchModel> matches, {
+  Map<String, MatchLivestreamSummary> livestreams = const {},
+}) {
   return ProviderScope(
     overrides: [
       tournamentProvider('t1').overrideWith((ref) => Stream.value(_tournament())),
@@ -66,6 +71,9 @@ Widget _buildApp(List<MatchModel> matches) {
         tournamentId: 't1',
         divisionId: null,
       )).overrideWith((ref) => Stream.value(matches)),
+      tournamentMatchLivestreamsProvider(
+        't1',
+      ).overrideWithBuild((ref, notifier) => livestreams),
     ],
     child: MaterialApp(
       locale: const Locale('vi'),
@@ -77,7 +85,7 @@ Widget _buildApp(List<MatchModel> matches) {
 }
 
 void main() {
-  testWidgets('shows live and upcoming matches with MỞ BẢNG button', (
+  testWidgets('shows live and upcoming matches with NHẬP TỈ SỐ button', (
     tester,
   ) async {
     final matches = [
@@ -108,7 +116,7 @@ void main() {
 
     // Defaults to live tab when at least one live match exists.
     expect(find.text('Nguyễn Văn A'), findsOneWidget);
-    expect(find.text('MỞ BẢNG'), findsOneWidget);
+    expect(find.text('NHẬP TỈ SỐ'), findsOneWidget);
     expect(find.text('Lê Văn C'), findsNothing);
 
     // Switch to upcoming tab.
@@ -116,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Lê Văn C'), findsOneWidget);
-    expect(find.text('MỞ BẢNG'), findsOneWidget);
+    expect(find.text('NHẬP TỈ SỐ'), findsOneWidget);
     expect(find.text('Nguyễn Văn A'), findsNothing);
 
     // Search filters across upcoming matches.
@@ -488,6 +496,102 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Đã xong A'), findsOneWidget);
       expect(find.text('Thông tin chi tiết'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'prioritizes ongoing matches with active livestream at the top in live and all tabs',
+    (tester) async {
+      final matches = [
+        _match(
+          id: 'm_live_no_stream',
+          status: 'ONGOING',
+          team1: 'Không Stream A',
+          team2: 'Đối Thủ A',
+          courtId: 'c1',
+          courtName: 'Sân 1',
+        ),
+        _match(
+          id: 'm_live_idle_stream',
+          status: 'ONGOING',
+          team1: 'Idle Stream B',
+          team2: 'Đối Thủ B',
+          courtId: 'c2',
+          courtName: 'Sân 2',
+        ),
+        _match(
+          id: 'm_live_active_stream',
+          status: 'ONGOING',
+          team1: 'Đang Live C',
+          team2: 'Đối Thủ C',
+          courtId: 'c5',
+          courtName: 'Sân 5',
+        ),
+        _match(
+          id: 'm_up',
+          status: 'SCHEDULED',
+          team1: 'Sắp Đấu D',
+          team2: 'Đối Thủ D',
+          courtId: 'c3',
+          courtName: 'Sân 3',
+        ),
+      ];
+
+      final livestreams = {
+        'm_live_idle_stream': const MatchLivestreamSummary(
+          matchId: 'm_live_idle_stream',
+          cameraId: 'cam-2',
+          streamStatus: MatchStreamStatus.idle,
+        ),
+        'm_live_active_stream': const MatchLivestreamSummary(
+          matchId: 'm_live_active_stream',
+          cameraId: 'cam-5',
+          streamStatus: MatchStreamStatus.live,
+        ),
+      };
+
+      await tester.pumpWidget(_buildApp(matches, livestreams: livestreams));
+      await tester.pumpAndSettle();
+
+      // Live tab defaults to active, with active-livestream match at the top.
+      final activeLiveY = tester.getTopLeft(find.text('Đang Live C')).dy;
+      final noStreamY = tester.getTopLeft(find.text('Không Stream A')).dy;
+      final idleStreamY = tester.getTopLeft(find.text('Idle Stream B')).dy;
+      expect(activeLiveY, lessThan(noStreamY));
+      expect(activeLiveY, lessThan(idleStreamY));
+
+      expect(
+        find.byKey(const ValueKey('referee-desk-livestream-m_live_active_stream')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('referee-desk-livestream-m_live_no_stream')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('referee-desk-livestream-m_live_idle_stream')),
+        findsNothing,
+      );
+
+      // Switch to Tất cả tab -> active-livestream match remains at the very top.
+      await tester.drag(find.text('Đang đấu (3)'), const Offset(-250, 0));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Tất cả (4)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tất cả (4)'));
+      await tester.pumpAndSettle();
+
+      final allActiveLiveY = tester.getTopLeft(find.text('Đang Live C')).dy;
+      final allNoStreamY = tester.getTopLeft(find.text('Không Stream A')).dy;
+      expect(allActiveLiveY, lessThan(allNoStreamY));
+
+      await tester.scrollUntilVisible(
+        find.text('Sắp Đấu D'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sắp Đấu D'), findsOneWidget);
     },
   );
 }

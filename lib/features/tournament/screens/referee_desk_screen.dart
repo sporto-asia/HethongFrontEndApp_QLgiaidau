@@ -12,8 +12,13 @@ import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/tennis_game_point_display.dart';
 import 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart';
 export 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart'
-    show compareNaturalCourtNames, compareUpcomingRefereeMatches;
+    show
+        compareAllRefereeMatches,
+        compareLiveRefereeMatches,
+        compareNaturalCourtNames,
+        compareUpcomingRefereeMatches;
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/data/models/tournament_model.dart';
 import 'package:app_quanly_giaidau/features/match/utils/tennis_near_end.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/official_score_modal.dart';
@@ -21,6 +26,7 @@ import 'package:app_quanly_giaidau/features/tournament/widgets/division_strip.da
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/app_providers.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
+import 'package:app_quanly_giaidau/providers/tournament_match_livestreams_provider.dart';
 
 enum _DeskFilter { live, upcoming, done, all }
 
@@ -195,6 +201,12 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
     final divisionsAsync = ref.watch(
       tournamentDivisionsProvider(widget.tournamentId),
     );
+    final livestreams =
+        ref
+            .watch(tournamentMatchLivestreamsProvider(widget.tournamentId))
+            .asData
+            ?.value ??
+        const <String, MatchLivestreamSummary>{};
 
     final bodyContent = matchesAsync.when(
       loading: () => widget.isEmbedded
@@ -304,7 +316,11 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
 
         final filtered = switch (activeFilter) {
           _DeskFilter.live =>
-            courtFiltered.where((m) => m.isLive && !m.isCompleted).toList(),
+            courtFiltered.where((m) => m.isLive && !m.isCompleted).toList()
+              ..sort(
+                (a, b) =>
+                    compareLiveRefereeMatches(a, b, livestreams: livestreams),
+              ),
           _DeskFilter.upcoming =>
             courtFiltered
                 .where((m) => m.isScheduled && hasAssignedCourt(m))
@@ -312,7 +328,11 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
               ..sort(compareUpcomingRefereeMatches),
           _DeskFilter.done =>
             courtFiltered.where((m) => m.isCompleted).toList(),
-          _DeskFilter.all => courtFiltered,
+          _DeskFilter.all =>
+            List<MatchModel>.of(courtFiltered)..sort(
+              (a, b) =>
+                  compareAllRefereeMatches(a, b, livestreams: livestreams),
+            ),
         };
 
         final divisions = divisionsAsync.value ?? const <Map<String, dynamic>>[];
@@ -361,10 +381,15 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
             allMatches: valid,
             l10n: l10n,
           );
+          final isLivestreaming =
+              match.isLive &&
+              !match.isCompleted &&
+              (livestreams[match.id]?.isLive == true);
           return _RefereeMatchCard(
             match: match,
             roundLabel: roundLabel,
             showStatusBadge: activeFilter == _DeskFilter.all,
+            isLivestreaming: isLivestreaming,
             isOpening: _openingMatchId == match.id,
             onOpenScoreboard: () => _openScoreboard(match),
             onOpenLive: () => context.push(
@@ -776,6 +801,7 @@ class _RefereeMatchCard extends StatelessWidget {
     required this.match,
     required this.roundLabel,
     required this.showStatusBadge,
+    this.isLivestreaming = false,
     required this.isOpening,
     required this.onOpenScoreboard,
     required this.onOpenLive,
@@ -784,6 +810,7 @@ class _RefereeMatchCard extends StatelessWidget {
   final MatchModel match;
   final String roundLabel;
   final bool showStatusBadge;
+  final bool isLivestreaming;
   final bool isOpening;
   final VoidCallback onOpenScoreboard;
   final VoidCallback onOpenLive;
@@ -902,6 +929,7 @@ class _RefereeMatchCard extends StatelessWidget {
           if (courtBadge != null ||
               showStatusBadge ||
               isNearEnd ||
+              isLivestreaming ||
               metaParts.isNotEmpty) ...[
             Wrap(
               spacing: 8,
@@ -909,6 +937,40 @@ class _RefereeMatchCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 ?courtBadge,
+                if (isLivestreaming)
+                  Container(
+                    key: ValueKey('referee-desk-livestream-${match.id}'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.error.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: colors.error.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.videocam_rounded,
+                          size: 12,
+                          color: colors.error,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          l10n.refereeDeskLivestreamBadge,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: colors.error,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (isNearEnd)
                   Container(
                     key: ValueKey('referee-desk-near-end-${match.id}'),
@@ -1028,7 +1090,7 @@ class _RefereeMatchCard extends StatelessWidget {
                   onPressed: onOpenLive,
                   icon: Icon(
                     Icons.live_tv_rounded,
-                    color: colors.textSecondary,
+                    color: isLivestreaming ? colors.error : colors.textSecondary,
                   ),
                 ),
               ],

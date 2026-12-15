@@ -34,7 +34,58 @@ class AdvanceSlot {
 int _asInt(Object? value) =>
     value is num ? value.toInt() : int.tryParse(value?.toString() ?? '') ?? 0;
 
+/// Bracket-balanced slot order for 8 groups with top 2 advancing per group:
+/// 1A, 2E, 2F, 1B, 1C, 2G, 2H, 1D, 1E, 2A, 2B, 1F, 1G, 2C, 2D, 1H.
+List<AdvanceSlot> buildEightGroupTopTwoOrder() => const [
+  AdvanceSlot.rank(0, 1),
+  AdvanceSlot.rank(4, 2),
+  AdvanceSlot.rank(5, 2),
+  AdvanceSlot.rank(1, 1),
+  AdvanceSlot.rank(2, 1),
+  AdvanceSlot.rank(6, 2),
+  AdvanceSlot.rank(7, 2),
+  AdvanceSlot.rank(3, 1),
+  AdvanceSlot.rank(4, 1),
+  AdvanceSlot.rank(0, 2),
+  AdvanceSlot.rank(1, 2),
+  AdvanceSlot.rank(5, 1),
+  AdvanceSlot.rank(6, 1),
+  AdvanceSlot.rank(2, 2),
+  AdvanceSlot.rank(3, 2),
+  AdvanceSlot.rank(7, 1),
+];
+
+const List<AdvanceSlot> _legacyEightGroupTopTwoOrder = [
+  AdvanceSlot.rank(0, 1),
+  AdvanceSlot.rank(1, 2),
+  AdvanceSlot.rank(1, 1),
+  AdvanceSlot.rank(0, 2),
+  AdvanceSlot.rank(2, 1),
+  AdvanceSlot.rank(3, 2),
+  AdvanceSlot.rank(3, 1),
+  AdvanceSlot.rank(2, 2),
+  AdvanceSlot.rank(4, 1),
+  AdvanceSlot.rank(5, 2),
+  AdvanceSlot.rank(5, 1),
+  AdvanceSlot.rank(4, 2),
+  AdvanceSlot.rank(6, 1),
+  AdvanceSlot.rank(7, 2),
+  AdvanceSlot.rank(7, 1),
+  AdvanceSlot.rank(6, 2),
+];
+
+/// Upgrades a saved 8-group × 2-advancing slot order if it matches the exact
+/// legacy adjacent-pair order (A1-B2, B1-A2, ...); otherwise returns [saved].
+List<AdvanceSlot> upgradeLegacyEightGroupOrder(List<AdvanceSlot> saved) {
+  if (saved.length != _legacyEightGroupTopTwoOrder.length) return saved;
+  for (var i = 0; i < saved.length; i++) {
+    if (saved[i] != _legacyEightGroupTopTwoOrder[i]) return saved;
+  }
+  return buildEightGroupTopTwoOrder();
+}
+
 /// Slot order of round one, mirroring the Backend `advanceStandings` seeding:
+/// with 8 groups × 2 advancing and no wildcard uses [buildEightGroupTopTwoOrder];
 /// with 1 or 2 advancing per group neighbouring groups are crossed (A1-B2,
 /// B1-A2, ...); otherwise teams go group by group; wildcards come last.
 List<AdvanceSlot> defaultSlotOrder({
@@ -46,6 +97,10 @@ List<AdvanceSlot> defaultSlotOrder({
   final groupCount = numGroups < 0 ? 0 : numGroups;
   // The Backend reads a missing or zero value as "1 advancing".
   final advancing = teamsAdvancing >= 1 ? teamsAdvancing : 1;
+  final hasWildcard = allowWildcard && wildcardTeams > 0;
+  if (groupCount == 8 && advancing == 2 && !hasWildcard) {
+    return List<AdvanceSlot>.of(buildEightGroupTopTwoOrder());
+  }
   AdvanceSlot rank(int position, int group) =>
       AdvanceSlot.rank(group, position);
   List<AdvanceSlot> allRanks(int group) => [
@@ -151,11 +206,15 @@ class KnockoutSeedPlan {
     final mapping = Map<String, dynamic>.from(
       (knockout['roundConfig'] as Map)['advanceMapping'] as Map,
     );
+    final numGroups = _asInt(mapping['numGroups']);
+    final teamsAdvancing = _asInt(mapping['teamsAdvancing']);
+    final allowWildcard = mapping['allowWildcard'] == true;
+    final wildcardTeams = _asInt(mapping['wildcardTeams']);
     final defaults = defaultSlotOrder(
-      numGroups: _asInt(mapping['numGroups']),
-      teamsAdvancing: _asInt(mapping['teamsAdvancing']),
-      allowWildcard: mapping['allowWildcard'] == true,
-      wildcardTeams: _asInt(mapping['wildcardTeams']),
+      numGroups: numGroups,
+      teamsAdvancing: teamsAdvancing,
+      allowWildcard: allowWildcard,
+      wildcardTeams: wildcardTeams,
     );
     final saved = mapping['slotOrder'] is List
         ? [
@@ -163,11 +222,16 @@ class KnockoutSeedPlan {
               ?AdvanceSlot.tryParse(raw),
           ]
         : const <AdvanceSlot>[];
+    final effectiveOrder = _isPermutationOf(saved, defaults)
+        ? (numGroups == 8 &&
+                  (teamsAdvancing >= 1 ? teamsAdvancing : 1) == 2 &&
+                  !(allowWildcard && wildcardTeams > 0)
+              ? upgradeLegacyEightGroupOrder(saved)
+              : saved)
+        : defaults;
     return KnockoutSeedPlan(
       stageId: knockout['id']?.toString() ?? '',
-      slotOrder: List.unmodifiable(
-        _isPermutationOf(saved, defaults) ? saved : defaults,
-      ),
+      slotOrder: List.unmodifiable(effectiveOrder),
       groupNames: [
         for (final group in (groupStage['groups'] as List? ?? const []))
           if (group is Map) group['name']?.toString() ?? '',
