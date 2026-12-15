@@ -61,17 +61,44 @@ void showOfficialScoreModal(
 }) {
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (context) => OfficialScorePage(
-        tournamentId: tournamentId,
-        matchId: matchId,
-        match: match,
-        onRecordPenalty: onRecordPenalty,
-        onSubmitPenalty: onSubmitPenalty,
-        onForceWin: onForceWin,
-        canScore: canScore,
+      builder: (context) => _MutedMessenger(
+        child: OfficialScorePage(
+          tournamentId: tournamentId,
+          matchId: matchId,
+          match: match,
+          onRecordPenalty: onRecordPenalty,
+          onSubmitPenalty: onSubmitPenalty,
+          onForceWin: onForceWin,
+          canScore: canScore,
+        ),
       ),
     ),
   );
+}
+
+/// The scoring page gets its own messenger, so app-wide SnackBars (socket
+/// notifications) are not drawn over the court, and any SnackBar raised on the
+/// page is dropped before it paints: nothing may cover the score buttons.
+class _MutedMessenger extends ScaffoldMessenger {
+  const _MutedMessenger({required super.child});
+
+  @override
+  ScaffoldMessengerState createState() => _MutedMessengerState();
+}
+
+class _MutedMessengerState extends ScaffoldMessengerState {
+  @override
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackBar(
+    SnackBar snackBar, {
+    AnimationStyle? snackBarAnimationStyle,
+  }) {
+    final controller = super.showSnackBar(
+      snackBar,
+      snackBarAnimationStyle: snackBarAnimationStyle,
+    );
+    removeCurrentSnackBar();
+    return controller;
+  }
 }
 
 class OfficialScorePage extends ConsumerStatefulWidget {

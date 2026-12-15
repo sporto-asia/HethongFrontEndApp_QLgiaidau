@@ -740,4 +740,35 @@ void main() {
       expect(find.text('Reopen to keep scoring'), findsNothing);
     });
   });
+
+  group('no message covers the scoring page', () {
+    testWidgets('TC-SCORE-MUTE-01 a SnackBar raised on the page never shows', (
+      tester,
+    ) async {
+      await _pump(tester, sportKey: 'PICKLEBALL');
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(PickleballCourtPanel)),
+      ).showSnackBar(const SnackBar(content: Text('page noise')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('page noise'), findsNothing);
+    });
+
+    testWidgets(
+      'TC-SCORE-MUTE-02 an app-wide SnackBar (notification) stays off the page',
+      (tester) async {
+        await _pump(tester, sportKey: 'PICKLEBALL');
+
+        ScaffoldMessenger.of(
+          tester.element(find.text('open', skipOffstage: false)),
+        ).showSnackBar(const SnackBar(content: Text('app noise')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('app noise'), findsNothing);
+      },
+    );
+  });
 }
