@@ -24,6 +24,18 @@ class PushNotificationService {
   bool _isInitialized = false;
   String? _currentToken;
 
+  /// Scoring pages now open. While one is open no foreground push banner is
+  /// drawn, so nothing covers the score buttons.
+  static int _scoringPagesOpen = 0;
+
+  static bool get foregroundMuted => _scoringPagesOpen > 0;
+
+  static void scoringPageOpened() => _scoringPagesOpen++;
+
+  static void scoringPageClosed() {
+    if (_scoringPagesOpen > 0) _scoringPagesOpen--;
+  }
+
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'sporto_high_importance_channel',
     'Thông báo Sporto',
@@ -155,6 +167,7 @@ class PushNotificationService {
 
   /// Display a local notification banner when a message is received in the foreground
   void _showForegroundNotification(RemoteMessage message) {
+    if (foregroundMuted) return;
     final notification = message.notification;
     final android = message.notification?.android;
 

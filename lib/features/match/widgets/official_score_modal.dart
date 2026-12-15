@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/config/app_constants.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
+import 'package:app_quanly_giaidau/core/services/push_notification_service.dart';
 import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/core/strategy/penalty_strategy.dart';
@@ -62,14 +63,18 @@ void showOfficialScoreModal(
 }) {
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (context) => OfficialScorePage(
-        tournamentId: tournamentId,
-        matchId: matchId,
-        match: match,
-        onRecordPenalty: onRecordPenalty,
-        onSubmitPenalty: onSubmitPenalty,
-        onForceWin: onForceWin,
-        canScore: canScore,
+      // Own messenger: app-wide notifications go to the app's root messenger
+      // and stay off the court; the page's own messages still show.
+      builder: (context) => ScaffoldMessenger(
+        child: OfficialScorePage(
+          tournamentId: tournamentId,
+          matchId: matchId,
+          match: match,
+          onRecordPenalty: onRecordPenalty,
+          onSubmitPenalty: onSubmitPenalty,
+          onForceWin: onForceWin,
+          canScore: canScore,
+        ),
       ),
     ),
   );
@@ -134,6 +139,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
   @override
   void initState() {
     super.initState();
+    PushNotificationService.scoringPageOpened();
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -144,6 +150,7 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
 
   @override
   void dispose() {
+    PushNotificationService.scoringPageClosed();
     _penaltyReasonController.dispose();
     if (_barsHidden) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
