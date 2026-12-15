@@ -20,12 +20,12 @@ void main() {
 
   test('TC-REF-MODE-APP-03 referee sees the six operating tabs in order', () {
     expect(visibleHubTabs(ManageRole.referee), const [
-      ManageHubTab.schedule,
-      ManageHubTab.referee,
+      ManageHubTab.overview,
       ManageHubTab.athletes,
       ManageHubTab.bracket,
+      ManageHubTab.schedule,
+      ManageHubTab.referee,
       ManageHubTab.results,
-      ManageHubTab.overview,
     ]);
     expect(visibleHubTabs(ManageRole.manager), ManageHubTab.values);
   });

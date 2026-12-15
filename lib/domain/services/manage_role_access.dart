@@ -17,15 +17,15 @@ enum ManageRole {
   }
 }
 
-/// Tabs of the management hub, in display order (operations first).
+/// Tabs of the management hub, in display order (tournament flow: overview → setup → ops → settings).
 enum ManageHubTab {
-  schedule,
-  athletes,
-  referee,
-  bracket,
-  results,
   overview,
   divisions,
+  athletes,
+  bracket,
+  schedule,
+  referee,
+  results,
   camera,
   settings,
 }
@@ -61,12 +61,12 @@ enum ManageAction {
 }
 
 const _refereeTabs = [
-  ManageHubTab.schedule,
-  ManageHubTab.referee,
+  ManageHubTab.overview,
   ManageHubTab.athletes,
   ManageHubTab.bracket,
+  ManageHubTab.schedule,
+  ManageHubTab.referee,
   ManageHubTab.results,
-  ManageHubTab.overview,
 ];
 
 // Allow-list: an action added later stays manager-only for referees.

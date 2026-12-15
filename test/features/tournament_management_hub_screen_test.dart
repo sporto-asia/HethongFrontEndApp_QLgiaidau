@@ -1476,7 +1476,7 @@ void main() {
     await tester.pump();
     expect(find.text(l10n.tournamentManagementSystemGroup), findsOneWidget);
     final tabs = tester.widget<TabBar>(find.byType(TabBar).first);
-    expect(tabs.controller?.index, 6, reason: 'Camera is the 7th hub tab');
+    expect(tabs.controller?.index, 7, reason: 'Camera is the 8th hub tab');
   });
 
   testWidgets('tablet navigation updates the management detail section', (
@@ -2029,9 +2029,10 @@ void main() {
     expect(tabs, [
       l10n.tournamentManagementOverview,
       l10n.tournamentManagementTabDivisions,
-      l10n.tournamentManagementTabAthletes,
+      l10n.tournamentManagementTabCheckIn,
       l10n.tournamentManagementTabBracket,
-      l10n.tournamentManagementSchedule,
+      l10n.tournamentManagementTabCourtOps,
+      l10n.tournamentManagementTabReferee,
       l10n.tournamentManagementTabResults,
       l10n.opsCamera,
       l10n.tournamentManagementTabSettings,

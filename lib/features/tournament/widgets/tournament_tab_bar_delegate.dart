@@ -40,7 +40,7 @@ class TournamentTabStrip extends StatelessWidget {
         isScrollable: true,
         tabAlignment: TabAlignment.start,
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 10),
         indicatorSize: TabBarIndicatorSize.label,
         indicator: const UnderlineTabIndicator(
           borderSide: BorderSide(color: AppTheme.primary, width: 2.5),
@@ -49,10 +49,10 @@ class TournamentTabStrip extends StatelessWidget {
         dividerColor: Colors.transparent,
         labelColor: AppTheme.primary,
         unselectedLabelColor: colors.textSecondary,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
         unselectedLabelStyle: const TextStyle(
           fontWeight: FontWeight.w600,
-          fontSize: 15,
+          fontSize: 14,
         ),
         tabs: tabHeaders,
       ),

@@ -9,7 +9,7 @@ import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 
 /// Logo diameter; its lower half hangs below the banner image.
-const double _logoSize = 58;
+const double _logoSize = 52;
 const double _logoOverlap = _logoSize / 2;
 
 /// Round action buttons over the banner (edit, eye).
@@ -215,7 +215,7 @@ class TournamentManagementSummary extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
