@@ -24,7 +24,16 @@ const _controlSize = 44.0;
 const _activeColor = Color(0xFFEA580C);
 
 /// Below this width the top and bottom rows shrink instead of overflowing.
-const _minBarWidth = 600.0;
+const _minBarWidth = 780.0;
+
+/// Sideways phone: the bar buttons are bigger, to fill the width.
+const _landscapeBarHeight = 58.0;
+const _landscapeBarRowHeight = 76.0;
+const _landscapePointWidth = 88.0;
+const _landscapeServeWidth = 150.0;
+
+/// Sideways phone: the switch-ends button is the biggest of the three.
+const _switchEndsSize = 60.0;
 
 /// Below this height the middle column shrinks instead of overflowing.
 const _minMiddleHeight = 244.0;
@@ -626,6 +635,8 @@ class _RoundControl extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.size = _controlSize,
+    this.iconSize = 26,
   });
 
   final IconData icon;
@@ -633,6 +644,8 @@ class _RoundControl extends StatelessWidget {
 
   /// Null greys the button out.
   final VoidCallback? onPressed;
+  final double size;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -647,8 +660,8 @@ class _RoundControl extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: onPressed,
             child: SizedBox.square(
-              dimension: _controlSize,
-              child: Icon(icon, color: _middleOf(context), size: 26),
+              dimension: size,
+              child: Icon(icon, color: _middleOf(context), size: iconSize),
             ),
           ),
         ),
@@ -1348,6 +1361,8 @@ class _CourtControls extends StatelessWidget {
           icon: Icons.swap_horiz_rounded,
           tooltip: l10n.pickleballCourtActionSwitchEnds,
           onPressed: switchEnds,
+          size: _switchEndsSize,
+          iconSize: 34,
         ),
       if (interactive && menu.showRedo)
         _RoundControl(
@@ -1522,6 +1537,8 @@ class _BottomBar extends StatelessWidget {
     int team, {
     required bool plusFirst,
     double buttonWidth = 56,
+    double buttonHeight = _controlSize,
+    double iconSize = 28,
   }) {
     final change = onScoreChange;
     if (change == null) return const [];
@@ -1531,17 +1548,19 @@ class _BottomBar extends StatelessWidget {
       tooltip: l10n.pickleballCourtAddPoint(team),
       color: accent,
       minWidth: buttonWidth,
+      height: buttonHeight,
       onPressed: plusEnabled ? () => change(team, true) : null,
-      child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
+      child: Icon(Icons.add_rounded, color: Colors.white, size: iconSize),
     );
     final minus = _BarButton(
       tooltip: l10n.pickleballCourtRemovePoint(team),
       color: Color.lerp(accent, Colors.white, 0.3)!,
       minWidth: buttonWidth,
+      height: buttonHeight,
       onPressed: (canRemovePoint?.call(team) ?? scoreOf(team) > 0)
           ? () => change(team, false)
           : null,
-      child: const Icon(Icons.remove_rounded, color: Colors.white, size: 28),
+      child: Icon(Icons.remove_rounded, color: Colors.white, size: iconSize),
     );
     return plusFirst ? [plus, minus] : [minus, plus];
   }
@@ -1549,7 +1568,12 @@ class _BottomBar extends StatelessWidget {
   /// One button for the serving side losing the rally. Its name is its next
   /// step: "Switch server" (serve 1 -> 2) or "Change serve" (hand it over).
   /// Hidden for a viewer, who has no score buttons either.
-  Widget? _serveButton(AppLocalizations l10n, double buttonWidth) {
+  Widget? _serveButton(
+    AppLocalizations l10n,
+    double buttonWidth, {
+    double buttonHeight = _controlSize,
+    double fontSize = 15,
+  }) {
     final lose = onLoseServe;
     if (lose == null || onScoreChange == null) return null;
     final label = loseServeChangesHand
@@ -1559,15 +1583,16 @@ class _BottomBar extends StatelessWidget {
       tooltip: label,
       color: _ink,
       minWidth: buttonWidth,
+      height: buttonHeight,
       onPressed: lose,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Text(
           label,
           maxLines: 1,
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
-            fontSize: 15,
+            fontSize: fontSize,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -1602,24 +1627,47 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Sideways phone: big buttons. The two +/- pairs are as wide as each
+    // other, so the serve button sits in the middle of the bar.
+    List<Widget> pair(int team, {required bool plusFirst}) {
+      final buttons = _teamButtons(
+        l10n,
+        team,
+        plusFirst: plusFirst,
+        buttonWidth: _landscapePointWidth,
+        buttonHeight: _landscapeBarHeight,
+        iconSize: 36,
+      );
+      if (buttons.isEmpty) return const [];
+      return [
+        Row(mainAxisSize: MainAxisSize.min, spacing: 10, children: buttons),
+      ];
+    }
+
     final controls = <Widget>[
-      ..._teamButtons(l10n, leftTeam, plusFirst: true),
+      ...pair(leftTeam, plusFirst: true),
       if (onScoreChange != null)
-        _serveButton(l10n, 56) ?? const SizedBox(width: 24),
-      ..._teamButtons(l10n, rightTeam, plusFirst: false),
+        _serveButton(
+              l10n,
+              _landscapeServeWidth,
+              buttonHeight: _landscapeBarHeight,
+              fontSize: 20,
+            ) ??
+            const SizedBox(width: 24),
+      ...pair(rightTeam, plusFirst: false),
     ];
     final start = startedAt;
     if (controls.isEmpty && start == null) return const SizedBox(height: 8);
     final row = Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 10,
+      spacing: 28,
       children: controls,
     );
     if (upright) {
       return SizedBox(height: 64, child: _uprightRow(l10n));
     }
     return SizedBox(
-      height: 64,
+      height: _landscapeBarRowHeight,
       child: LayoutBuilder(
         builder: (context, constraints) => FittedBox(
           fit: BoxFit.scaleDown,
@@ -1660,6 +1708,7 @@ class _BarButton extends StatelessWidget {
     required this.onPressed,
     required this.child,
     this.minWidth = 56,
+    this.height = _controlSize,
   });
 
   final String tooltip;
@@ -1667,6 +1716,7 @@ class _BarButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Widget child;
   final double minWidth;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -1679,10 +1729,7 @@ class _BarButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(6),
           onTap: onPressed,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minWidth: minWidth,
-              minHeight: _controlSize,
-            ),
+            constraints: BoxConstraints(minWidth: minWidth, minHeight: height),
             child: Center(child: child),
           ),
         ),

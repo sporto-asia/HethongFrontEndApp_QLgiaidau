@@ -10,7 +10,6 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.da
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_panel.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/racket_court_view.dart';
-import 'package:app_quanly_giaidau/features/tournament/widgets/lavish_kit.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
 import 'package:flutter/material.dart';
@@ -181,10 +180,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final c = await _pump(tester, _badminton(), doubles: true);
     // No hint strip over the court: the server cell says who serves.
-    expect(
-      find.text('Tap a player to choose who serves first.'),
-      findsNothing,
-    );
+    expect(find.text('Tap a player to choose who serves first.'), findsNothing);
     // Team 1 serves by default until the referee taps someone else.
     expect(_read(c).racketServerTeam, 1);
     await tester.tap(find.text('Dung'));
@@ -551,6 +547,41 @@ void main() {
     },
   );
 
+  testWidgets('TC-COURT-LAND-04 a swap shows no SnackBar, undo restores', (
+    tester,
+  ) async {
+    await _pump(tester, _tennisDoubles(), doubles: true);
+    final chi = tester.getCenter(find.text('Chi'));
+    final dung = tester.getCenter(find.text('Dung'));
+    // Team 2 does not serve: its swap is a step that Undo takes back.
+    await tester.tap(find.byTooltip('Swap left and right').last);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Chi')), dung);
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Chi')), chi);
+    await _flush(tester);
+  });
+
+  testWidgets('TC-COURT-LAND-05 the serving pair swap shows no SnackBar', (
+    tester,
+  ) async {
+    await _pump(tester, _tennisDoubles(), doubles: true);
+    await tester.tap(find.text('Binh'));
+    await tester.pump();
+    final an = tester.getCenter(find.text('An'));
+    final swap = find.byTooltip('Swap left and right').first;
+    await tester.tap(swap);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    // Pressing the swap again puts them back.
+    await tester.tap(swap);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('An')), an);
+    await _flush(tester);
+  });
+
   testWidgets('TC-RACKET-P-12 picking the server twice moves nobody', (
     tester,
   ) async {
@@ -569,6 +600,27 @@ void main() {
     expect(_read(c).racketServerPlayerIndex(doubles: true), 0);
     expect(tester.getCenter(find.text('An')), an);
     expect(tester.getCenter(find.text('Binh')), binh);
+    await _flush(tester);
+  });
+
+  testWidgets('TC-RACKET-P-14 a server picked in place still changes cell '
+      'every point', (tester) async {
+    final c = await _pump(tester, _tennisDoubles(), doubles: true);
+    final an = tester.getCenter(find.text('An'));
+    final binh = tester.getCenter(find.text('Binh'));
+    // Binh stands in the left cell; the pick keeps him there.
+    await tester.tap(find.text('Binh'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Binh')), binh);
+    final notifier = c.read(scorePanelNotifierProvider(_params).notifier);
+    notifier.tennisAwardPoint(false); // 0-15: the pair swaps cells
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Binh')), an);
+    expect(tester.getCenter(find.text('An')), binh);
+    notifier.tennisAwardPoint(true); // 15-15: back where they started
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Binh')), binh);
+    expect(tester.getCenter(find.text('An')), an);
     await _flush(tester);
   });
 
