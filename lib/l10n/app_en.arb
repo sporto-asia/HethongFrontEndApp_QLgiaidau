@@ -914,6 +914,18 @@
     }
   },
   "courtEndTapAgain": "Tap again to confirm",
+  "courtEndMatchPlayOn": "Tied {sets} ({scores}): play on to decide it",
+  "@courtEndMatchPlayOn": {
+    "placeholders": {
+      "sets": {"type": "String"},
+      "scores": {"type": "String"}
+    }
+  },
+  "courtEndUpset": "Let {team} win (exception)",
+  "@courtEndUpset": {"placeholders": {"team": {"type": "String"}}},
+  "courtEndUpsetConfirm": "Tap again: {team} wins",
+  "@courtEndUpsetConfirm": {"placeholders": {"team": {"type": "String"}}},
+  "courtEndPickReason": "Referee picked the winner as an exception, not by the score on court",
   "courtTiebreakTarget": "Tie-break to {points} points",
   "@courtTiebreakTarget": {
     "placeholders": {
@@ -926,6 +938,19 @@
       "points": {"type": "int"}
     }
   },
+  "courtSetEndNow": "To {points} points: end at once",
+  "@courtSetEndNow": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtSetWinByTwo": "To {points} points: win by 2",
+  "@courtSetWinByTwo": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtSetRuleSwitch": "Tap to switch",
   "courtEndMatchReason": "The referee ended the match at the score on court",
   "courtSwapped": "Swapped {a} ↔ {b}",
   "tennisGamePointsInfo": "Game points",

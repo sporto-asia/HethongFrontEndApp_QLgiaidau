@@ -6,12 +6,14 @@ import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/pickleball_court_notifier.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_end_now.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_undo.dart';
 import 'package:app_quanly_giaidau/features/match/utils/pickleball_court.dart';
 import 'package:app_quanly_giaidau/features/match/utils/score_undo_store.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/court_end_flow.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_controls.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_dialogs.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/pickleball_court_scoreboard.dart';
@@ -82,9 +84,9 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
   /// that moment must not start it twice.
   bool _starting = false;
 
-  /// True while the pick-winner dialog is open; a second tap must not stack
+  /// True while the KẾT THÚC dialog is open; a second tap must not stack
   /// another dialog on top.
-  bool _pickWinnerOpen = false;
+  bool _endOpen = false;
 
   @override
   void initState() {
@@ -301,6 +303,9 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     required bool isSideOut,
     required CourtContext court,
   }) {
+    final wasDue = ref
+        .read(scorePanelNotifierProvider(widget.params))
+        .pickleballSetDue;
     _runScoringStep(
       () => _applyScoreChange(
         team,
@@ -309,6 +314,7 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
         court: court,
       ),
     );
+    unawaited(_offerEndIfDue(wasDue));
   }
 
   /// A scheduled match is started by its first point, so the referee never has
@@ -422,34 +428,42 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     if (confirmed != true) notifier.setOverride(false, '');
   }
 
-  /// KẾT THÚC: one popup with an END SET and an END MATCH card. Ending the
-  /// match saves the result and closes the scoring page; on an error the page
-  /// stays so the warning shows in the tab.
+  /// KẾT THÚC: the court dialog shared with tennis and badminton (end the
+  /// set, or the match at the score shown). Ending the match saves the result
+  /// and closes the scoring page; on an error the page stays so the warning
+  /// shows in the tab.
   Future<void> _openEnd() async {
-    // A save in progress still opens the popup, with its buttons locked.
-    if (_pickWinnerOpen) return;
-    _pickWinnerOpen = true;
-    final int? picked;
+    if (_endOpen) return;
+    final match = ref.read(singleMatchProvider(widget.params)).value;
+    final l10n = AppLocalizations.of(context)!;
+    final names = match == null
+        ? [l10n.pickleballTeam1, l10n.pickleballTeam2]
+        : [matchSideLabel(match, 1), matchSideLabel(match, 2)];
+    _endOpen = true;
     try {
-      picked = await showDialog<int>(
-        context: context,
-        builder: (_) => PickleballEndDialog(params: widget.params),
-      );
+      await endMatchFromCourt(context, ref, widget.params, names);
     } finally {
-      _pickWinnerOpen = false;
+      _endOpen = false;
     }
-    if (picked == null || !mounted) return;
-    final score = ref.read(scorePanelNotifierProvider(widget.params).notifier);
-    if (picked == 0) {
-      await score.finishSet();
-      return;
-    }
-    await score.completeMatch(picked);
+  }
+
+  /// Lite closes sets by hand: the step that brings the set to its end (by
+  /// the rule picked in the ⋯ menu) opens KẾT THÚC at once; closing it plays
+  /// on.
+  Future<void> _offerEndIfDue(bool wasDue) async {
+    final score = ref.read(scorePanelNotifierProvider(widget.params));
+    if (wasDue || !score.isOpenScoring || !score.pickleballSetDue) return;
     if (!mounted) return;
-    final latest = ref.read(scorePanelNotifierProvider(widget.params));
-    if (!latest.isSubmitting && latest.errorMessage == null) {
-      Navigator.of(context).pop();
-    }
+    await _openEnd();
+  }
+
+  /// ⋯ menu: end at the target at once, or win by 2. A set already past the
+  /// new end offers KẾT THÚC at once.
+  void _setWinByTwo(bool winByTwo) {
+    final provider = scorePanelNotifierProvider(widget.params);
+    final wasDue = ref.read(provider).pickleballSetDue;
+    ref.read(provider.notifier).pickleballSetWinByTwo(winByTwo);
+    unawaited(_offerEndIfDue(wasDue));
   }
 
   /// Lite only: asks which rule the match is scored by and saves it. The
@@ -610,8 +624,8 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
           : null,
       onDrop: canEdit ? _applyDrop : null,
       onSwitchEnds: canEdit ? () => unawaited(_apply(swapEndsNow)) : null,
-      // KẾT THÚC opens the two-card popup; a save in progress is refused there.
-      onEndMatch: canChangeScore ? _openEnd : null,
+      // KẾT THÚC opens the shared court dialog; a save in progress opens none.
+      onEndMatch: canChangeScore ? () => unawaited(_openEnd()) : null,
       onToggleOverride: canEdit && !isLite ? _toggleOverride : null,
       onForceWin: canEdit ? widget.onForceWin : null,
       scoringMenu: canEdit && isLite
@@ -623,6 +637,9 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
               onTap: score.hasNoPoints ? _changeScoring : null,
             )
           : null,
+      onSetWinByTwo: canEdit && isLite ? _setWinByTwo : null,
+      winByTwo: score.pickleballWinByTwo,
+      setTarget: score.config.pointsPerSet,
       onUndo:
           canEdit &&
               resolveUndoAction(

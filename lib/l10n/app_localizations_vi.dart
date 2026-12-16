@@ -2477,6 +2477,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get courtEndTapAgain => 'Bấm lần nữa để chốt';
 
   @override
+  String courtEndMatchPlayOn(String sets, String scores) {
+    return 'Hoà $sets ($scores): đánh tiếp để phân thắng thua';
+  }
+
+  @override
+  String courtEndUpset(String team) {
+    return 'Cho $team thắng (ngoại lệ)';
+  }
+
+  @override
+  String courtEndUpsetConfirm(String team) {
+    return 'Bấm lần nữa để chốt $team thắng';
+  }
+
+  @override
+  String get courtEndPickReason =>
+      'Trọng tài chọn đội thắng ngoại lệ, không theo tỉ số trên sân';
+
+  @override
   String courtTiebreakTarget(int points) {
     return 'Tiebreak tới $points điểm';
   }
@@ -2485,6 +2504,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String courtTiebreakTargetSwitch(int points) {
     return 'Bấm để đổi sang $points điểm';
   }
+
+  @override
+  String courtSetEndNow(int points) {
+    return 'Tới $points điểm: kết thúc luôn';
+  }
+
+  @override
+  String courtSetWinByTwo(int points) {
+    return 'Tới $points điểm: phải hơn 2';
+  }
+
+  @override
+  String get courtSetRuleSwitch => 'Bấm để đổi';
 
   @override
   String get courtEndMatchReason =>

@@ -1,3 +1,4 @@
+import 'package:app_quanly_giaidau/domain/services/score_validator.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
@@ -44,6 +45,21 @@ extension ScorePanelEndNow on ScorePanelState {
     return set.score1 + set.score2 == 0 ? null : set;
   }
 
+  /// Lite pickleball: the set needs a 2 point lead (up to the points cap);
+  /// false ends it at the target with any lead.
+  bool get pickleballWinByTwo => pickleballWinByTwoPick ?? config.mustWinByTwo;
+
+  /// The rally set being played has reached its end by [pickleballWinByTwo];
+  /// Lite then offers KẾT THÚC instead of closing the set itself.
+  bool get pickleballSetDue {
+    final r = rally;
+    if (_isTennis || r == null) return false;
+    return isSetComplete(
+      SetScoreData(score1: r.currentP1, score2: r.currentP2),
+      config.copyWith(mustWinByTwo: pickleballWinByTwo),
+    );
+  }
+
   /// Sets as they would be saved, and the team with more sets (0: tied).
   ({List<SetScoreData> sets, int winner}) get endNowResult {
     final before = _tennisSetOpen
@@ -54,7 +70,9 @@ extension ScorePanelEndNow on ScorePanelState {
       for (final set in before)
         if (set.isFinished || set.score1 + set.score2 > 0)
           set.copyWith(isFinished: true),
-      if (open != null) open.copyWith(isFinished: true),
+      // A tied set has no winner: it is sent as still being played (like a
+      // retirement), the server refuses a finished one that is tied.
+      if (open != null) open.copyWith(isFinished: open.score1 != open.score2),
     ];
     var won1 = 0;
     var won2 = 0;

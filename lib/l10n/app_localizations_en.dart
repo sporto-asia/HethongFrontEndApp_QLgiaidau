@@ -2487,6 +2487,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courtEndTapAgain => 'Tap again to confirm';
 
   @override
+  String courtEndMatchPlayOn(String sets, String scores) {
+    return 'Tied $sets ($scores): play on to decide it';
+  }
+
+  @override
+  String courtEndUpset(String team) {
+    return 'Let $team win (exception)';
+  }
+
+  @override
+  String courtEndUpsetConfirm(String team) {
+    return 'Tap again: $team wins';
+  }
+
+  @override
+  String get courtEndPickReason =>
+      'Referee picked the winner as an exception, not by the score on court';
+
+  @override
   String courtTiebreakTarget(int points) {
     return 'Tie-break to $points points';
   }
@@ -2495,6 +2514,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String courtTiebreakTargetSwitch(int points) {
     return 'Tap to switch to $points points';
   }
+
+  @override
+  String courtSetEndNow(int points) {
+    return 'To $points points: end at once';
+  }
+
+  @override
+  String courtSetWinByTwo(int points) {
+    return 'To $points points: win by 2';
+  }
+
+  @override
+  String get courtSetRuleSwitch => 'Tap to switch';
 
   @override
   String get courtEndMatchReason =>

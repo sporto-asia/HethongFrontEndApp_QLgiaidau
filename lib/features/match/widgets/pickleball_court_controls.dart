@@ -36,6 +36,9 @@ class CourtMenuActions {
     this.deuceAdvantage = false,
     this.onSetTiebreakTarget,
     this.tiebreakTarget = 7,
+    this.onSetWinByTwo,
+    this.winByTwo = true,
+    this.setTarget = 11,
     this.compact = false,
   });
 
@@ -52,6 +55,12 @@ class CourtMenuActions {
   /// hides it. [tiebreakTarget] is the one in play.
   final ValueChanged<int>? onSetTiebreakTarget;
   final int tiebreakTarget;
+
+  /// Lite rally sets: switches between ending at [setTarget] with any lead
+  /// and having to win by 2; null hides it. [winByTwo] is the rule in play.
+  final ValueChanged<bool>? onSetWinByTwo;
+  final bool winByTwo;
+  final int setTarget;
 
   /// Tennis / badminton: the next tap on a player corrects who serves.
   final VoidCallback? onPickServer;
@@ -87,7 +96,8 @@ class CourtMenuActions {
       onForceWin != null ||
       onPickServer != null ||
       onSetDeuce != null ||
-      onSetTiebreakTarget != null;
+      onSetTiebreakTarget != null ||
+      onSetWinByTwo != null;
 }
 
 /// Icon controls drawn on the net: ⋯, finish set, winner cup.
@@ -133,6 +143,7 @@ enum _MenuItem {
   pickServer,
   deuce,
   tiebreakTarget,
+  winByTwo,
 }
 
 /// The ⋯ button and its popup menu.
@@ -200,6 +211,8 @@ class CourtMenuButton extends StatelessWidget {
         actions.onSetDeuce?.call(!actions.deuceAdvantage);
       case _MenuItem.tiebreakTarget:
         actions.onSetTiebreakTarget?.call(_otherTiebreakTarget);
+      case _MenuItem.winByTwo:
+        actions.onSetWinByTwo?.call(!actions.winByTwo);
     }
   }
 
@@ -284,6 +297,16 @@ class CourtMenuButton extends StatelessWidget {
         l10n.courtTiebreakTarget(actions.tiebreakTarget),
         enabled: true,
         subtitle: l10n.courtTiebreakTargetSwitch(_otherTiebreakTarget),
+      ),
+    if (actions.onSetWinByTwo != null)
+      _item(
+        _MenuItem.winByTwo,
+        actions.winByTwo ? Icons.exposure_plus_2_rounded : Icons.bolt_rounded,
+        actions.winByTwo
+            ? l10n.courtSetWinByTwo(actions.setTarget)
+            : l10n.courtSetEndNow(actions.setTarget),
+        enabled: true,
+        subtitle: l10n.courtSetRuleSwitch,
       ),
     if (actions.onForceWin != null)
       _item(

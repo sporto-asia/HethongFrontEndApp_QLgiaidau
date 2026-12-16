@@ -51,6 +51,9 @@ class PickleballCourtView extends StatelessWidget {
     this.onToggleOverride,
     this.onForceWin,
     this.scoringMenu,
+    this.onSetWinByTwo,
+    this.winByTwo = true,
+    this.setTarget = 11,
     this.avatarOf,
     this.sets = const [],
     this.topTrailing,
@@ -146,6 +149,12 @@ class PickleballCourtView extends StatelessWidget {
   /// Null outside Lite: no "Scoring rule" item in the ⋯ menu.
   final CourtScoringMenu? scoringMenu;
 
+  /// Lite: the "end at the target / win by 2" switch of the ⋯ menu; null
+  /// hides it. [winByTwo] is the rule in play, [setTarget] the set target.
+  final ValueChanged<bool>? onSetWinByTwo;
+  final bool winByTwo;
+  final int setTarget;
+
   int _scoreOf(int team) => team == 1 ? team1Score : team2Score;
 
   CourtDropAction? _resolve(CourtDragSource source, CourtDropTarget target) {
@@ -192,6 +201,9 @@ class PickleballCourtView extends StatelessWidget {
       overrideEnabled: overrideEnabled,
       onForceWin: onForceWin,
       scoring: scoringMenu,
+      onSetWinByTwo: onSetWinByTwo,
+      winByTwo: winByTwo,
+      setTarget: setTarget,
     ),
     onFinishSet: onFinishSet,
     finishSetEnabled: finishSetEnabled,
