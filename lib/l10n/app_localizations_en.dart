@@ -2434,6 +2434,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courtEndSetOnly => 'End this set only';
 
   @override
+  String get courtEndChooseTitle => 'End the set or the whole match?';
+
+  @override
+  String courtEndSetNext(int set, int next) {
+    return 'End set $set, start set $next';
+  }
+
+  @override
+  String get courtEndSetNeedsGame =>
+      'Finish the game in play before ending the set';
+
+  @override
+  String get courtEndMatchNoScore =>
+      'No game played yet: the match cannot end.';
+
+  @override
   String get courtEndMatchReason =>
       'The referee ended the match at the score on court';
 

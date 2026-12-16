@@ -6,9 +6,10 @@ import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// KẾT THÚC on the court (racket and pickleball panels): one dialog with the
-/// result at the score shown. Confirming ends the match and closes the
-/// screen; "end this set only" closes the set being played.
+/// KẾT THÚC on the court (racket and pickleball panels): one dialog to end
+/// the set being played (the next set starts) or the whole match at the score
+/// shown, which closes the screen. A tennis tie-break with points is closed
+/// first (the leader takes the game) and taken back when the dialog is closed.
 Future<void> endMatchFromCourt(
   BuildContext context,
   WidgetRef ref,
@@ -20,7 +21,10 @@ Future<void> endMatchFromCourt(
   if (state.isSubmitting) return;
   final notifier = ref.read(provider.notifier);
   final l10n = AppLocalizations.of(context)!;
-  final end = state.endNowResult;
+  final closedTiebreak = notifier.tennisCloseTiebreak();
+  // That game may have won the match by the rules: it is already saved.
+  if (ref.read(provider).isMatchComplete) return;
+  final end = ref.read(provider).endNowResult;
   final flip = end.winner == 2;
   var won1 = 0;
   var won2 = 0;
@@ -39,11 +43,15 @@ Future<void> endMatchFromCourt(
         for (final s in end.sets)
           flip ? '${s.score2}-${s.score1}' : '${s.score1}-${s.score2}',
       ].join(', '),
-      canFinishSet:
-          !state.isMatchComplete && notifier.finishSetConfirmMessage() != null,
+      canFinishSet: notifier.finishSetConfirmMessage() != null,
+      setNumber: notifier.currentSetNumber,
     ),
   );
-  if (picked == null || !context.mounted) return;
+  if (picked == null) {
+    if (closedTiebreak) notifier.racketUndoStep();
+    return;
+  }
+  if (!context.mounted) return;
   if (picked == 0) return notifier.finishSet();
   await notifier.finishMatchNow(picked, l10n.courtEndMatchReason);
   if (!context.mounted) return;

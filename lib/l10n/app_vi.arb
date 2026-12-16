@@ -874,6 +874,16 @@
   "@courtEndMatchTied": {"placeholders": {"sets": {"type": "String"}}},
   "courtEndMatchConfirm": "XÁC NHẬN",
   "courtEndSetOnly": "Chỉ kết thúc set này",
+  "courtEndChooseTitle": "Kết thúc set hay cả trận?",
+  "courtEndSetNext": "Kết thúc set {set}, sang set {next}",
+  "@courtEndSetNext": {
+    "placeholders": {
+      "set": {"type": "int"},
+      "next": {"type": "int"}
+    }
+  },
+  "courtEndSetNeedsGame": "Đánh xong game đang dở rồi mới kết thúc set được",
+  "courtEndMatchNoScore": "Chưa có game nào: chưa kết thúc trận được.",
   "courtEndMatchReason": "Trọng tài kết thúc trận theo tỉ số trên sân",
   "courtSwapped": "Đã đổi chỗ {a} ↔ {b}",
   "@courtSwapped": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},

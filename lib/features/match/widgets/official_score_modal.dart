@@ -1146,6 +1146,18 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
           if (!sideways) const SizedBox(height: 6),
           Consumer(
             builder: (context, ref, _) {
+              // The court keeps its whole height: an error shows for a few
+              // seconds over it instead of a box that stays and pushes it up.
+              if (sideways) {
+                ref.listen(
+                  scorePanelNotifierProvider(
+                    params,
+                  ).select((state) => state.errorMessage),
+                  (previous, next) =>
+                      _flashCourtError(context, previous, next),
+                );
+                return const SizedBox.shrink();
+              }
               final state = ref.watch(scorePanelNotifierProvider(params));
               if (state.errorMessage == null ||
                   state.errorMessage!.trim().isEmpty) {
@@ -1165,6 +1177,21 @@ class _OfficialScorePageState extends ConsumerState<OfficialScorePage> {
         ],
       ),
     );
+  }
+
+  void _flashCourtError(BuildContext context, String? previous, String? next) {
+    if (next == null || next.trim().isEmpty || next == previous) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            formatScoreValidationError(AppLocalizations.of(context)!, next),
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 
   Future<void> _submitPenalty(

@@ -866,6 +866,16 @@
   "courtEndMatchTied": "Tied {sets}. Choose the winner:",
   "courtEndMatchConfirm": "CONFIRM",
   "courtEndSetOnly": "End this set only",
+  "courtEndChooseTitle": "End the set or the whole match?",
+  "courtEndSetNext": "End set {set}, start set {next}",
+  "@courtEndSetNext": {
+    "placeholders": {
+      "set": {"type": "int"},
+      "next": {"type": "int"}
+    }
+  },
+  "courtEndSetNeedsGame": "Finish the game in play before ending the set",
+  "courtEndMatchNoScore": "No game played yet: the match cannot end.",
   "courtEndMatchReason": "The referee ended the match at the score on court",
   "courtSwapped": "Swapped {a} ↔ {b}",
   "tennisGamePointsInfo": "Game points",
