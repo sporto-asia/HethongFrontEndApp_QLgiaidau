@@ -58,9 +58,9 @@ class DeuceChoiceDialog extends StatelessWidget {
   }
 }
 
-/// KẾT THÚC: the result at the score shown and one confirm; when the sets
-/// are tied, a button per team. Pops the winning team, or 0 for "end this set
-/// only" when [canFinishSet].
+/// KẾT THÚC: end the set being played and go on to the next one, or end the
+/// whole match at the score shown (one confirm; tied sets: a button per team).
+/// Pops 0 for "end the set", the winning team, or null.
 class EndMatchDialog extends StatelessWidget {
   const EndMatchDialog({
     super.key,
@@ -69,6 +69,7 @@ class EndMatchDialog extends StatelessWidget {
     required this.setsWon,
     required this.setScores,
     this.canFinishSet = false,
+    this.setNumber = 1,
   });
 
   /// Team ahead in sets, 0 when tied.
@@ -81,6 +82,9 @@ class EndMatchDialog extends StatelessWidget {
   /// "6-3, 4-6, 6-4"; empty when no set has a score yet.
   final String setScores;
   final bool canFinishSet;
+
+  /// Number of the set being played.
+  final int setNumber;
 
   @override
   Widget build(BuildContext context) {
@@ -102,28 +106,55 @@ class EndMatchDialog extends StatelessWidget {
               onTap: () => Navigator.pop(context, winner),
             ),
           ];
+    // No game yet: there is no result to save, so no winner can be picked.
+    final noScore = setScores.isEmpty;
     return AlertDialog(
       scrollable: true,
-      title: Text(l10n.courtEndMatchTitle, textAlign: TextAlign.center),
+      title: Text(l10n.courtEndChooseTitle, textAlign: TextAlign.center),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          Text(
-            winner == 0
-                ? l10n.courtEndMatchTied(setsWon) + detail
-                : l10n.courtEndMatchWinner(names[winner - 1], setsWon) + detail,
-            textAlign: TextAlign.center,
+          FilledButton(
+            onPressed: canFinishSet ? () => Navigator.pop(context, 0) : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF334155),
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(_bigButtonHeight),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              l10n.courtEndSetNext(setNumber, setNumber + 1),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            ),
           ),
-          Row(spacing: 16, children: choices),
+          if (!canFinishSet && !noScore)
+            Text(l10n.courtEndSetNeedsGame, textAlign: TextAlign.center),
+          const Divider(height: 8),
+          Text(
+            l10n.courtEndMatchTitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          if (noScore)
+            Text(l10n.courtEndMatchNoScore, textAlign: TextAlign.center)
+          else ...[
+            Text(
+              winner == 0
+                  ? l10n.courtEndMatchTied(setsWon) + detail
+                  : l10n.courtEndMatchWinner(names[winner - 1], setsWon) +
+                        detail,
+              textAlign: TextAlign.center,
+            ),
+            Row(spacing: 16, children: choices),
+          ],
         ],
       ),
       actions: [
-        if (canFinishSet)
-          TextButton(
-            onPressed: () => Navigator.pop(context, 0),
-            child: Text(l10n.courtEndSetOnly),
-          ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.close),
@@ -156,7 +187,9 @@ class _BigChoice extends StatelessWidget {
           backgroundColor: color,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(_bigButtonHeight),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

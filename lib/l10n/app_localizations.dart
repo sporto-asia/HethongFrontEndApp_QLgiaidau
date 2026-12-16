@@ -4598,6 +4598,30 @@ abstract class AppLocalizations {
   /// **'Chỉ kết thúc set này'**
   String get courtEndSetOnly;
 
+  /// No description provided for @courtEndChooseTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc set hay cả trận?'**
+  String get courtEndChooseTitle;
+
+  /// No description provided for @courtEndSetNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc set {set}, sang set {next}'**
+  String courtEndSetNext(int set, int next);
+
+  /// No description provided for @courtEndSetNeedsGame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh xong game đang dở rồi mới kết thúc set được'**
+  String get courtEndSetNeedsGame;
+
+  /// No description provided for @courtEndMatchNoScore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có game nào: chưa kết thúc trận được.'**
+  String get courtEndMatchNoScore;
+
   /// No description provided for @courtEndMatchReason.
   ///
   /// In vi, this message translates to:

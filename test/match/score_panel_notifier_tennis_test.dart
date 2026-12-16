@@ -191,13 +191,14 @@ void main() {
       expect(_state(c).isMatchComplete, isTrue);
     });
 
-    test('the referee may end it early, but not while tied', () {
+    test('the referee may end it early from KẾT THÚC, but not while tied', () {
       final c = _container(_config(superTb), sets: level);
       _points(c, true, 9);
       _points(c, false, 9);
-      expect(_panel(c).tennisToggleTiebreak(), isFalse);
+      expect(_panel(c).tennisCloseTiebreak(), isFalse);
       _points(c, true, 1);
-      expect(_panel(c).tennisToggleTiebreak(), isTrue);
+      expect(_panel(c).tennisToggleTiebreak(), isFalse);
+      expect(_panel(c).tennisCloseTiebreak(), isTrue);
       expect(_state(c).isMatchComplete, isTrue);
     });
 
@@ -389,23 +390,26 @@ void main() {
       expect(_state(c).tennis!.team1GamePoints, 4, reason: 'advantage');
     });
 
-    test('the pick is kept on this device when the match is reopened', () async {
-      SharedPreferences.setMockInitialValues({});
-      final first = _container(_config());
-      _points(first, true, 3);
-      _points(first, false, 3);
-      _panel(first).tennisAwardPoint(true, advantagePlay: false);
-      await Future<void>.delayed(Duration.zero);
+    test(
+      'the pick is kept on this device when the match is reopened',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final first = _container(_config());
+        _points(first, true, 3);
+        _points(first, false, 3);
+        _panel(first).tennisAwardPoint(true, advantagePlay: false);
+        await Future<void>.delayed(Duration.zero);
 
-      final reopened = _container(_config());
-      await _panel(reopened).restoreUndoHistory();
+        final reopened = _container(_config());
+        await _panel(reopened).restoreUndoHistory();
 
-      expect(_state(reopened).tennisDeuceRule, isFalse);
-      expect(_state(reopened).tennisNoAd, isTrue);
-    });
+        expect(_state(reopened).tennisDeuceRule, isFalse);
+        expect(_state(reopened).tennisNoAd, isTrue);
+      },
+    );
   });
 
-  group('TC-TN-TBM the Tiebreak switch: +1 a point, the referee ends it', () {
+  group('TC-TN-TBM the Tiebreak switch: +1 a point, KẾT THÚC ends it', () {
     test('a tie-break never ends by itself', () {
       final c = _container(_config());
       expect(_panel(c).tennisToggleTiebreak(), isTrue);
@@ -414,13 +418,25 @@ void main() {
       expect(_state(c).tennis!.team1GamePoints, 9);
     });
 
-    test('switching it off gives the game to the leader', () {
+    test('TC-TN-TBM-02 the switch cannot end a tie-break that has points', () {
       final c = _container(_config());
       _panel(c).tennisToggleTiebreak();
       _points(c, true, 9);
       _points(c, false, 7);
 
-      expect(_panel(c).tennisToggleTiebreak(), isTrue);
+      expect(_state(c).tennisCanToggleTiebreak, isFalse);
+      expect(_panel(c).tennisToggleTiebreak(), isFalse);
+      expect(_state(c).tennis!.team1GamePoints, 9);
+      expect(_state(c).finishedSets, isEmpty);
+    });
+
+    test('TC-TN-TBM-03 closing it gives the game to the leader', () {
+      final c = _container(_config());
+      _panel(c).tennisToggleTiebreak();
+      _points(c, true, 9);
+      _points(c, false, 7);
+
+      expect(_panel(c).tennisCloseTiebreak(), isTrue);
 
       final set = _state(c).finishedSets.last;
       expect((set.score1, set.score2), (1, 0));
@@ -428,13 +444,14 @@ void main() {
       expect(_state(c).tennis!.team1GamePoints, 0);
     });
 
-    test('a tied tie-break cannot be switched off', () {
+    test('TC-TN-TBM-04 a tied tie-break cannot be closed', () {
       final c = _container(_config());
       _panel(c).tennisToggleTiebreak();
       _points(c, true, 5);
       _points(c, false, 5);
       expect(_state(c).tennisCanToggleTiebreak, isFalse);
-      expect(_panel(c).tennisToggleTiebreak(), isFalse);
+      expect(_panel(c).tennisCloseTiebreak(), isFalse);
+      expect(_state(c).tennis!.team1GamePoints, 5);
     });
   });
 
@@ -517,7 +534,10 @@ void main() {
       );
       final end = _state(c).endNowResult;
       expect(end.winner, 0);
-      expect([for (final s in end.sets) (s.score1, s.score2)], [(6, 3), (2, 4)]);
+      expect(
+        [for (final s in end.sets) (s.score1, s.score2)],
+        [(6, 3), (2, 4)],
+      );
     });
 
     test('a 0-0 live set is dropped', () {

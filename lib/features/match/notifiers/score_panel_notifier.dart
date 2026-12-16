@@ -801,10 +801,6 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
   bool tennisToggleTiebreak() {
     if (!state.tennisCanToggleTiebreak) return false;
     final t = state.tennis ?? const TennisGameState();
-    if (state.tennisInTiebreak &&
-        t.team1GamePoints + t.team2GamePoints > 0) {
-      return _endTiebreak(t.team1GamePoints > t.team2GamePoints ? 1 : 2);
-    }
     _racketRemember();
     state = state.copyWith(
       tennis: t.copyWith(isTiebreak: !t.isTiebreak),
@@ -814,7 +810,16 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     return true;
   }
 
-  /// Switching a tie-break off: the leader takes the game.
+  /// KẾT THÚC during a tie-break with points: the leader takes the game, as
+  /// one undo step. False outside a tie-break or while it is tied.
+  bool tennisCloseTiebreak() {
+    if (state.isMatchComplete || !state.tennisInTiebreak) return false;
+    final t = state.tennis ?? const TennisGameState();
+    if (t.team1GamePoints == t.team2GamePoints) return false;
+    return _endTiebreak(t.team1GamePoints > t.team2GamePoints ? 1 : 2);
+  }
+
+  /// Ending a tie-break: the leader takes the game.
   bool _endTiebreak(int winnerTeam) {
     if (_rejectIfMaxSetsReached()) return false;
     _racketRemember();

@@ -2405,6 +2405,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get courtEndSetOnly => 'Chỉ kết thúc set này';
 
   @override
+  String get courtEndChooseTitle => 'Kết thúc set hay cả trận?';
+
+  @override
+  String courtEndSetNext(int set, int next) {
+    return 'Kết thúc set $set, sang set $next';
+  }
+
+  @override
+  String get courtEndSetNeedsGame =>
+      'Đánh xong game đang dở rồi mới kết thúc set được';
+
+  @override
+  String get courtEndMatchNoScore =>
+      'Chưa có game nào: chưa kết thúc trận được.';
+
+  @override
   String get courtEndMatchReason =>
       'Trọng tài kết thúc trận theo tỉ số trên sân';
 
