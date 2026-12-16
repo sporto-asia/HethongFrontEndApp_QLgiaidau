@@ -1,5 +1,6 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
+import 'package:app_quanly_giaidau/core/services/push_notification_service.dart';
 import 'package:app_quanly_giaidau/core/widgets/sport_icon_widget.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
@@ -826,5 +827,50 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.textContaining('Bảng đã chốt thứ hạng'), findsOneWidget);
     });
+  });
+
+  group('app notifications stay off the scoring page', () {
+    testWidgets(
+      'TC-SCORE-MUTE-01 an app-wide SnackBar (notification) is not drawn on the page',
+      (tester) async {
+        await _pump(tester, sportKey: 'PICKLEBALL');
+
+        ScaffoldMessenger.of(
+          tester.element(find.text('open', skipOffstage: false)),
+        ).showSnackBar(const SnackBar(content: Text('app noise')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('app noise'), findsNothing);
+      },
+    );
+
+    testWidgets('TC-SCORE-MUTE-02 a message raised by the page still shows', (
+      tester,
+    ) async {
+      await _pump(tester, sportKey: 'PICKLEBALL');
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(PickleballCourtPanel)),
+      ).showSnackBar(const SnackBar(content: Text('save failed')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('save failed'), findsOneWidget);
+    });
+
+    testWidgets(
+      'TC-SCORE-MUTE-03 push banners are muted only while the page is open',
+      (tester) async {
+        expect(PushNotificationService.foregroundMuted, isFalse);
+        await _pump(tester, sportKey: 'PICKLEBALL');
+        expect(PushNotificationService.foregroundMuted, isTrue);
+
+        Navigator.of(tester.element(find.byType(OfficialScorePage))).pop();
+        await tester.pumpAndSettle();
+
+        expect(PushNotificationService.foregroundMuted, isFalse);
+      },
+    );
   });
 }

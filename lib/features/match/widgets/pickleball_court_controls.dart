@@ -34,6 +34,8 @@ class CourtMenuActions {
     this.onPickServer,
     this.onSetDeuce,
     this.deuceAdvantage = false,
+    this.onSetTiebreakTarget,
+    this.tiebreakTarget = 7,
     this.compact = false,
   });
 
@@ -45,6 +47,11 @@ class CourtMenuActions {
 
   /// The 40-40 rule in play is advantage (else golden point).
   final bool deuceAdvantage;
+
+  /// Tennis: switches the tie-break target between 7 and 10 points; null
+  /// hides it. [tiebreakTarget] is the one in play.
+  final ValueChanged<int>? onSetTiebreakTarget;
+  final int tiebreakTarget;
 
   /// Tennis / badminton: the next tap on a player corrects who serves.
   final VoidCallback? onPickServer;
@@ -79,7 +86,8 @@ class CourtMenuActions {
       onToggleOverride != null ||
       onForceWin != null ||
       onPickServer != null ||
-      onSetDeuce != null;
+      onSetDeuce != null ||
+      onSetTiebreakTarget != null;
 }
 
 /// Icon controls drawn on the net: ⋯, finish set, winner cup.
@@ -124,6 +132,7 @@ enum _MenuItem {
   scoring,
   pickServer,
   deuce,
+  tiebreakTarget,
 }
 
 /// The ⋯ button and its popup menu.
@@ -189,8 +198,12 @@ class CourtMenuButton extends StatelessWidget {
         actions.onPickServer?.call();
       case _MenuItem.deuce:
         actions.onSetDeuce?.call(!actions.deuceAdvantage);
+      case _MenuItem.tiebreakTarget:
+        actions.onSetTiebreakTarget?.call(_otherTiebreakTarget);
     }
   }
+
+  int get _otherTiebreakTarget => actions.tiebreakTarget == 10 ? 7 : 10;
 
   List<PopupMenuItem<_MenuItem>> _rows(
     BuildContext context,
@@ -263,6 +276,14 @@ class CourtMenuButton extends StatelessWidget {
         subtitle: actions.deuceAdvantage
             ? l10n.liveDeuceRuleAdvantage
             : l10n.liveDeuceRuleGolden,
+      ),
+    if (actions.onSetTiebreakTarget != null)
+      _item(
+        _MenuItem.tiebreakTarget,
+        Icons.flag_circle_rounded,
+        l10n.courtTiebreakTarget(actions.tiebreakTarget),
+        enabled: true,
+        subtitle: l10n.courtTiebreakTargetSwitch(_otherTiebreakTarget),
       ),
     if (actions.onForceWin != null)
       _item(

@@ -2033,10 +2033,13 @@ class _ClubActivityTabState extends ConsumerState<ClubActivityTab>
   void _openOfficialScoreboard(BuildContext context, MatchModel match) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => OfficialScorePage(
-          tournamentId: '',
-          matchId: match.id,
-          match: match,
+        // Own messenger keeps app-wide notifications off the scoring page.
+        builder: (_) => ScaffoldMessenger(
+          child: OfficialScorePage(
+            tournamentId: '',
+            matchId: match.id,
+            match: match,
+          ),
         ),
       ),
     );

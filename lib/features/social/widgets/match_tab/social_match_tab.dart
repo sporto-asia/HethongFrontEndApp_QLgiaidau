@@ -239,10 +239,13 @@ class _SocialMatchTabState extends ConsumerState<SocialMatchTab> {
     if (repository is ApiMatchRepository) repository.primeMatch(match);
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => OfficialScorePage(
-          tournamentId: '',
-          matchId: match.id,
-          match: match,
+        // Own messenger keeps app-wide notifications off the scoring page.
+        builder: (_) => ScaffoldMessenger(
+          child: OfficialScorePage(
+            tournamentId: '',
+            matchId: match.id,
+            match: match,
+          ),
         ),
       ),
     );

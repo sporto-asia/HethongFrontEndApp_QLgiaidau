@@ -823,6 +823,11 @@
   "pickleballScoringSaveError": "Could not change the scoring rule. Try again.",
   "pickleballCourtFinishSet": "Finish set",
   "pickleballCourtPickWinner": "Pick the winner",
+  "pickleballEndSetTitle": "END SET {set}",
+  "pickleballEndMatchTitle": "END MATCH",
+  "pickleballEndSetScore": "Set {set}: {score1}-{score2}",
+  "pickleballEndNoPoints": "No points yet",
+  "pickleballEndTied": "Tied, play on until one side leads",
   "pickleballCourtLoseServe": "Lose serve",
   "cbdPbNextServerTwo": "→ Serve 2",
   "cbdPbNextHandOver": "→ Hand over",
@@ -856,11 +861,71 @@
   "liveDeuceRuleGolden": "Golden point",
   "liveDeuceRuleAdvantage": "Deuce · win by 2 (AD)",
   "courtCancelNoPoint": "Cancel (no point)",
-  "courtEndMatchTitle": "End the match?",
   "courtEndMatchWinner": "{team} wins {sets}",
-  "courtEndMatchTied": "Tied {sets}. Choose the winner:",
   "courtEndMatchConfirm": "CONFIRM",
   "courtEndSetOnly": "End this set only",
+  "courtEndMatchNoScore": "No game played yet: the match cannot end.",
+  "courtEndPlayTiebreak": "Play a tie-break",
+  "courtEndNothing": "Nothing to end yet: score a point first",
+  "courtEndTitle": "End",
+  "courtEndGame": "End game",
+  "courtEndGameTakes": "{team} takes the game → {score}",
+  "@courtEndGameTakes": {
+    "placeholders": {
+      "team": {"type": "String"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndGameNoPoint": "No point in this game yet",
+  "courtEndGameTied": "The game is tied",
+  "courtEndSet": "End set {set}",
+  "@courtEndSet": {
+    "placeholders": {
+      "set": {"type": "int"}
+    }
+  },
+  "courtEndSetResult": "{score} → set {next}",
+  "@courtEndSetResult": {
+    "placeholders": {
+      "score": {"type": "String"},
+      "next": {"type": "int"}
+    }
+  },
+  "courtEndSetEmpty": "No game in this set yet",
+  "courtEndSetTied": "The set is tied {score}",
+  "@courtEndSetTied": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndMatch": "End match",
+  "courtEndMatchTied": "Tied {sets} ({scores}), pick the winner",
+  "@courtEndMatchTied": {
+    "placeholders": {
+      "sets": {"type": "String"},
+      "scores": {"type": "String"}
+    }
+  },
+  "courtEndMatchSetTied": "Set {set} is tied {score}: play on to decide it",
+  "@courtEndMatchSetTied": {
+    "placeholders": {
+      "set": {"type": "int"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndTapAgain": "Tap again to confirm",
+  "courtTiebreakTarget": "Tie-break to {points} points",
+  "@courtTiebreakTarget": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtTiebreakTargetSwitch": "Tap to switch to {points} points",
+  "@courtTiebreakTargetSwitch": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
   "courtEndMatchReason": "The referee ended the match at the score on court",
   "courtSwapped": "Swapped {a} ↔ {b}",
   "tennisGamePointsInfo": "Game points",

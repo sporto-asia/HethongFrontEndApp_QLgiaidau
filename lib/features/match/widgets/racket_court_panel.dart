@@ -64,9 +64,10 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     bool tennis,
     int team,
     bool increment,
-    String teamName,
+    List<String> names,
   ) async {
     final first = team == 1;
+    final teamName = names[team - 1];
     if (!tennis) {
       increment
           ? _notifier.rallyAddPoint(first)
@@ -85,7 +86,24 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
       );
       if (advantage == null || !mounted) return;
     }
+    final before = ref.read(scorePanelNotifierProvider(widget.params));
     _notifier.tennisAwardPoint(first, advantagePlay: advantage);
+    await _askAfterTiebreak(before, names);
+  }
+
+  /// A tie-break just won while the set is still open (Lite closes sets by
+  /// hand): the KẾT THÚC dialog opens at once; closing it plays on.
+  Future<void> _askAfterTiebreak(
+    ScorePanelState before,
+    List<String> names,
+  ) async {
+    final after = ref.read(scorePanelNotifierProvider(widget.params));
+    if (!before.tennisInTiebreak || after.tennisInTiebreak) return;
+    if (after.isMatchComplete || _notifier.finishSetConfirmMessage() == null) {
+      return;
+    }
+    if (!mounted) return;
+    await endMatchFromCourt(context, ref, widget.params, names);
   }
 
   /// "Change serve": the ball goes to the next server where they stand now.
@@ -451,8 +469,9 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         onToggleTiebreak: tennis ? _notifier.tennisToggleTiebreak : null,
         onScore: readOnly
             ? null
-            : (team, inc) =>
-                  unawaited(_score(tennis, team, inc, teamLabel(team))),
+            : (team, inc) => unawaited(
+                _score(tennis, team, inc, [teamLabel(1), teamLabel(2)]),
+              ),
         onEndMatch: canChangeScore && !finished
             ? () => unawaited(
                 endMatchFromCourt(context, ref, widget.params, [
@@ -481,6 +500,10 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
             ? (advantage) => _notifier.tennisSetDeuceRule(advantage: advantage)
             : null,
         deuceAdvantage: !state.tennisNoAd,
+        onSetTiebreakTarget: tennis && !readOnly
+            ? _notifier.tennisSetTiebreakTarget
+            : null,
+        tiebreakTarget: state.tennisPlan.tiebreakTarget,
         onPickServer: tennisDoubles
             ? (team, i) => unawaited(_tapTennis(team, i, title(team, i)))
             : picking

@@ -124,7 +124,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('TC-COURT-02 scoreboard layout (horizontal)', () {
-    testWidgets('call and both scores sit in the middle column', (
+    testWidgets('both scores sit in the middle column', (
       tester,
     ) async {
       await _pump(tester, _board(_Spy(), score1: 7, score2: 3));
@@ -139,7 +139,6 @@ void main() {
       );
       expect(middle.contains(_at(tester, '7')), isTrue);
       expect(middle.contains(_at(tester, '3')), isTrue);
-      expect(middle.contains(_at(tester, '0-0-1')), isTrue);
       // Team 1 plays on the left, so its score is the left one.
       expect(_at(tester, '7').dx, lessThan(_at(tester, '3').dx));
       // Each score is drawn once.
@@ -406,7 +405,7 @@ void main() {
   });
 
   group('TC-COURT-06 read-only', () {
-    testWidgets('no controls, the call and the scores stay', (tester) async {
+    testWidgets('no controls, the scores stay', (tester) async {
       await _pump(tester, _board(_Spy(), interactive: false, score1: 4));
 
       for (final tip in [
@@ -420,7 +419,6 @@ void main() {
       }
       expect(find.text('END'), findsNothing);
       expect(find.text('CHANGE SERVE'), findsNothing);
-      expect(find.text('0-0-1'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
     });
   });
@@ -656,7 +654,6 @@ void main() {
       expect(_at(tester, '3').dy, lessThan(_at(tester, 'Bảo').dy));
       // Team 1's score is the left one, like the left team on the sideways board.
       expect(_at(tester, '7').dx, lessThan(_at(tester, '3').dx));
-      expect(_at(tester, '0-0-1').dy, greaterThan(_at(tester, 'Minh').dy));
       expect(find.text('7'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
     });

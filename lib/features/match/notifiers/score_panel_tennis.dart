@@ -9,7 +9,7 @@ extension ScorePanelTennis on ScorePanelState {
   TennisSetPlan get tennisPlan => tennisSetPlan(
     finalSetMode: config.finalSetMode,
     tiebreakMode: config.tiebreakMode,
-    tiebreakPoints: config.tiebreakPoints ?? 7,
+    tiebreakPoints: tennisTiebreakPick ?? config.tiebreakPoints ?? 7,
     decidingSet:
         !isOpenScoring &&
         tennisIsDecidingSet(team1SetWins, team2SetWins, config.setsToWin),
@@ -29,28 +29,13 @@ extension ScorePanelTennis on ScorePanelState {
   bool get tennisInTiebreak =>
       (tennis?.isTiebreak ?? false) || tennisMatchTiebreakDue;
 
-  /// The rules call for the tie-break being played: games tied at the
-  /// tie-break mark, or the match tie-break. One the referee switched on by
-  /// hand has no such call and counts on until switched off.
-  bool get tennisTiebreakByRule {
-    if (tennisMatchTiebreakDue) return true;
-    if (!tennisPlan.tiebreakEnabled) return false;
-    final set = finishedSets.isNotEmpty && !finishedSets.last.isFinished
-        ? finishedSets.last
-        : null;
-    if (set == null) return false;
-    final at = config.tiebreakAtGames ?? config.tiebreakAt;
-    return set.score1 >= at && set.score1 == set.score2;
-  }
-
   /// The referee may switch the coming game to a tie-break, or back to a
-  /// normal game, before its first point. A tie-break with points is ended by
-  /// switching it off: the leader takes the game, so a tied one cannot be.
+  /// normal game, before its first point. A tie-break with points ends from
+  /// KẾT THÚC (the leader takes the game), never from this switch.
   bool get tennisCanToggleTiebreak {
     if (isMatchComplete) return false;
     final a = tennis?.team1GamePoints ?? 0;
     final b = tennis?.team2GamePoints ?? 0;
-    if (tennisInTiebreak && a + b > 0) return a != b;
     return !tennisMatchTiebreakDue && a == 0 && b == 0;
   }
 

@@ -1,14 +1,18 @@
+import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_end_now.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/court_end_dialogs.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// KẾT THÚC on the court (racket and pickleball panels): one dialog with the
-/// result at the score shown. Confirming ends the match and closes the
-/// screen; "end this set only" closes the set being played.
+/// KẾT THÚC on the court (and after a won tie-break): one dialog to end the
+/// game being played (its leader takes it), the set (the next one starts) or
+/// the whole match at the score shown, which closes the screen. A game in
+/// progress counts for its leader in the set and match results.
 Future<void> endMatchFromCourt(
   BuildContext context,
   WidgetRef ref,
@@ -17,38 +21,149 @@ Future<void> endMatchFromCourt(
 ) async {
   final provider = scorePanelNotifierProvider(params);
   final state = ref.read(provider);
-  if (state.isSubmitting) return;
+  if (state.isSubmitting || state.isMatchComplete) return;
   final notifier = ref.read(provider.notifier);
   final l10n = AppLocalizations.of(context)!;
-  final end = state.endNowResult;
-  final flip = end.winner == 2;
-  var won1 = 0;
-  var won2 = 0;
-  for (final set in end.sets) {
-    if (set.score1 > set.score2) won1++;
-    if (set.score2 > set.score1) won2++;
+  final game = _gameCard(state, names, l10n);
+  final set = _setCard(state, notifier.currentSetNumber, l10n);
+  final match = _matchCard(state, names, l10n);
+  final offerTiebreak = _canOfferTiebreak(state);
+  if (!(game?.enabled ?? false) &&
+      !set.enabled &&
+      !match.enabled &&
+      !offerTiebreak) {
+    // Nothing can be ended: a note instead of a dialog with no button.
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.courtEndNothing)));
+    return;
   }
   final picked = await showDialog<int>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => EndMatchDialog(
-      winner: end.winner,
+    builder: (_) => CourtEndDialog(
       names: names,
-      setsWon: flip ? '$won2-$won1' : '$won1-$won2',
-      setScores: [
-        for (final s in end.sets)
-          flip ? '${s.score2}-${s.score1}' : '${s.score1}-${s.score2}',
-      ].join(', '),
-      canFinishSet:
-          !state.isMatchComplete && notifier.finishSetConfirmMessage() != null,
+      game: game,
+      set: set,
+      match: match,
+      offerTiebreak: offerTiebreak,
     ),
   );
   if (picked == null || !context.mounted) return;
-  if (picked == 0) return notifier.finishSet();
+  if (picked == CourtEndDialog.pickTiebreak) {
+    notifier.tennisToggleTiebreak();
+    return;
+  }
+  if (picked == CourtEndDialog.pickGame) {
+    notifier.tennisCloseGame();
+    return;
+  }
+  if (picked == CourtEndDialog.pickSet) return _endSet(ref, params);
   await notifier.finishMatchNow(picked, l10n.courtEndMatchReason);
   if (!context.mounted) return;
   final latest = ref.read(provider);
   if (!latest.isSubmitting && latest.errorMessage == null) {
     Navigator.of(context).pop();
   }
+}
+
+/// The game being played goes to its leader first; the rules may close the
+/// set (or the match) with it, then there is nothing left to end.
+Future<void> _endSet(WidgetRef ref, MatchControlParams params) async {
+  final provider = scorePanelNotifierProvider(params);
+  final notifier = ref.read(provider.notifier);
+  final setBefore = notifier.currentSetNumber;
+  notifier.tennisCloseGame();
+  if (ref.read(provider).isMatchComplete) return;
+  if (notifier.currentSetNumber != setBefore) return;
+  await notifier.finishSet();
+}
+
+/// A tennis set tied in games, no point played: a tie-break decides it.
+bool _canOfferTiebreak(ScorePanelState s) {
+  final set = s.openSetNow;
+  if (set == null || set.score1 != set.score2) return false;
+  return s.tennisCanToggleTiebreak && !s.tennisInTiebreak;
+}
+
+String _score(SetScoreData set) => '${set.score1}-${set.score2}';
+
+CourtEndCard? _gameCard(
+  ScorePanelState s,
+  List<String> names,
+  AppLocalizations l10n,
+) {
+  if (s.config.scoringModel != SportScoringModel.tennisSet) return null;
+  final t = s.tennis;
+  final points = (t?.team1GamePoints ?? 0) + (t?.team2GamePoints ?? 0);
+  final leader = s.gameLeader;
+  final set = s.openSetNow;
+  if (leader == 0 || set == null) {
+    return (
+      text: points == 0 ? l10n.courtEndGameNoPoint : l10n.courtEndGameTied,
+      enabled: false,
+    );
+  }
+  return (
+    text: l10n.courtEndGameTakes(names[leader - 1], _score(set)),
+    enabled: true,
+  );
+}
+
+({int number, String text, bool enabled}) _setCard(
+  ScorePanelState s,
+  int number,
+  AppLocalizations l10n,
+) {
+  ({int number, String text, bool enabled}) blocked(String text) =>
+      (number: number, text: text, enabled: false);
+  final t = s.tennis;
+  final points = (t?.team1GamePoints ?? 0) + (t?.team2GamePoints ?? 0);
+  if (s.config.scoringModel == SportScoringModel.tennisSet &&
+      s.gameLeader == 0 &&
+      points > 0) {
+    return blocked(l10n.courtEndGameTied);
+  }
+  final set = s.openSetNow;
+  if (set == null) return blocked(l10n.courtEndSetEmpty);
+  if (set.score1 == set.score2) {
+    return blocked(l10n.courtEndSetTied(_score(set)));
+  }
+  return (
+    number: number,
+    text: l10n.courtEndSetResult(_score(set), number + 1),
+    enabled: true,
+  );
+}
+
+({String text, bool enabled, int winner}) _matchCard(
+  ScorePanelState s,
+  List<String> names,
+  AppLocalizations l10n,
+) {
+  final end = s.endNowResult;
+  if (end.sets.isEmpty) {
+    return (text: l10n.courtEndMatchNoScore, enabled: false, winner: 0);
+  }
+  for (final (i, set) in end.sets.indexed) {
+    if (set.score1 != set.score2) continue;
+    final text = l10n.courtEndMatchSetTied(i + 1, _score(set));
+    return (text: text, enabled: false, winner: 0);
+  }
+  // Read from the winner's side ("2-1", "6-3, 4-6, 6-4").
+  final flip = end.winner == 2;
+  var won1 = 0;
+  for (final set in end.sets) {
+    if (set.score1 > set.score2) won1++;
+  }
+  final won2 = end.sets.length - won1;
+  final sets = flip ? '$won2-$won1' : '$won1-$won2';
+  final scores = [
+    for (final set in end.sets)
+      flip ? '${set.score2}-${set.score1}' : _score(set),
+  ].join(', ');
+  final text = end.winner == 0
+      ? l10n.courtEndMatchTied(sets, scores)
+      : '${l10n.courtEndMatchWinner(names[end.winner - 1], sets)} ($scores)';
+  return (text: text, enabled: true, winner: end.winner);
 }

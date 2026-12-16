@@ -2221,7 +2221,14 @@ class _ClubSessionMatchScoringEntry extends ConsumerWidget {
     // continues to reconcile the match and supplies the live score state;
     // this avoids a blank tap while the dedicated social endpoint responds.
     final match = matchAsync.value ?? initialMatch;
-    return OfficialScorePage(tournamentId: '', matchId: matchId, match: match);
+    // Own messenger keeps app-wide notifications off the scoring page.
+    return ScaffoldMessenger(
+      child: OfficialScorePage(
+        tournamentId: '',
+        matchId: matchId,
+        match: match,
+      ),
+    );
   }
 }
 

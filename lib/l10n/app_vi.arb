@@ -825,6 +825,13 @@
   "pickleballScoringSaveError": "Chưa đổi được cách tính điểm. Hãy thử lại.",
   "pickleballCourtFinishSet": "Chốt set",
   "pickleballCourtPickWinner": "Chọn đội thắng",
+  "pickleballEndSetTitle": "KẾT THÚC SET {set}",
+  "@pickleballEndSetTitle": {"placeholders": {"set": {"type": "int"}}},
+  "pickleballEndMatchTitle": "KẾT THÚC TRẬN",
+  "pickleballEndSetScore": "Set {set}: {score1}-{score2}",
+  "@pickleballEndSetScore": {"placeholders": {"set": {"type": "int"}, "score1": {"type": "int"}, "score2": {"type": "int"}}},
+  "pickleballEndNoPoints": "Chưa có điểm",
+  "pickleballEndTied": "Đang hoà, đánh tiếp tới khi hơn điểm",
   "pickleballCourtLoseServe": "Mất giao",
   "cbdPbNextServerTwo": "→ Giao 2",
   "cbdPbNextHandOver": "→ đổi giao",
@@ -860,13 +867,72 @@
   "liveDeuceRuleGolden": "Điểm vàng",
   "liveDeuceRuleAdvantage": "Deuce · cách 2 điểm (AD)",
   "courtCancelNoPoint": "Huỷ (không ghi điểm)",
-  "courtEndMatchTitle": "Kết thúc trận?",
   "courtEndMatchWinner": "{team} thắng {sets}",
   "@courtEndMatchWinner": {"placeholders": {"team": {"type": "String"}, "sets": {"type": "String"}}},
-  "courtEndMatchTied": "Đang hoà {sets}. Chọn đội thắng:",
-  "@courtEndMatchTied": {"placeholders": {"sets": {"type": "String"}}},
   "courtEndMatchConfirm": "XÁC NHẬN",
   "courtEndSetOnly": "Chỉ kết thúc set này",
+  "courtEndMatchNoScore": "Chưa có game nào: chưa kết thúc trận được.",
+  "courtEndPlayTiebreak": "Đánh tiebreak",
+  "courtEndNothing": "Chưa có gì để kết thúc: bấm điểm trước",
+  "courtEndTitle": "Kết thúc",
+  "courtEndGame": "Kết thúc game",
+  "courtEndGameTakes": "{team} lấy game → {score}",
+  "@courtEndGameTakes": {
+    "placeholders": {
+      "team": {"type": "String"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndGameNoPoint": "Game chưa có điểm",
+  "courtEndGameTied": "Game đang hoà điểm",
+  "courtEndSet": "Kết thúc set {set}",
+  "@courtEndSet": {
+    "placeholders": {
+      "set": {"type": "int"}
+    }
+  },
+  "courtEndSetResult": "{score} → sang set {next}",
+  "@courtEndSetResult": {
+    "placeholders": {
+      "score": {"type": "String"},
+      "next": {"type": "int"}
+    }
+  },
+  "courtEndSetEmpty": "Set chưa có game",
+  "courtEndSetTied": "Set đang hoà {score}",
+  "@courtEndSetTied": {
+    "placeholders": {
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndMatch": "Kết thúc trận",
+  "courtEndMatchTied": "Hoà {sets} ({scores}), chọn đội thắng",
+  "@courtEndMatchTied": {
+    "placeholders": {
+      "sets": {"type": "String"},
+      "scores": {"type": "String"}
+    }
+  },
+  "courtEndMatchSetTied": "Set {set} đang hoà {score}: đánh tiếp để phân thắng thua",
+  "@courtEndMatchSetTied": {
+    "placeholders": {
+      "set": {"type": "int"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndTapAgain": "Bấm lần nữa để chốt",
+  "courtTiebreakTarget": "Tiebreak tới {points} điểm",
+  "@courtTiebreakTarget": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtTiebreakTargetSwitch": "Bấm để đổi sang {points} điểm",
+  "@courtTiebreakTargetSwitch": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
   "courtEndMatchReason": "Trọng tài kết thúc trận theo tỉ số trên sân",
   "courtSwapped": "Đã đổi chỗ {a} ↔ {b}",
   "@courtSwapped": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},

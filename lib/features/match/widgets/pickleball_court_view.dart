@@ -179,16 +179,6 @@ class PickleballCourtView extends StatelessWidget {
     return Size(constraints.maxWidth, height);
   }
 
-  String? get _callText {
-    final serving = layout.servingScore;
-    final receiving = layout.receivingScore;
-    if (serving == null || receiving == null) return null;
-    final server = layout.callServerNumber;
-    return server == null
-        ? '$serving-$receiving'
-        : '$serving-$receiving-$server';
-  }
-
   CourtNetActions get _net => CourtNetActions(
     menu: CourtMenuActions(
       onSwitchEnds: onSwitchEnds,
@@ -222,7 +212,8 @@ class PickleballCourtView extends StatelessWidget {
       onScoreChange: onScoreChange,
       onLoseServe: onLoseServe,
       loseServeChangesHand: loseServeChangesHand,
-      callText: _callText,
+      // No call line, like tennis: the GIAO 1/2 chip names the server.
+      callText: null,
       net: _net,
       onSwitchEnds: onSwitchEnds,
       overrideEnabled: overrideEnabled,

@@ -764,13 +764,62 @@ void main() {
   testWidgets('TC-RACKET-P-42 END opens one dialog with the result', (
     tester,
   ) async {
-    await _pump(tester, _tennis(), doubles: false);
+    await _pump(
+      tester,
+      ScorePanelState(
+        config: _tennis().config,
+        tennis: const TennisGameState(),
+        finishedSets: const [SetScoreData(score1: 2, score2: 1)],
+      ),
+      doubles: false,
+    );
     await tester.tap(find.text('END'));
     await tester.pumpAndSettle();
-    expect(find.text('End the match?'), findsOneWidget);
+    expect(find.text('End match'), findsOneWidget);
     expect(find.text('Finish set'), findsNothing);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     await _flush(tester);
   });
+
+  testWidgets('TC-RACKET-P-43 a tied set offers a tie-break from END', (
+    tester,
+  ) async {
+    final c = await _pump(
+      tester,
+      ScorePanelState(
+        config: _tennis().config,
+        tennis: const TennisGameState(),
+        finishedSets: const [SetScoreData(score1: 1, score2: 1)],
+      ),
+      doubles: false,
+    );
+    await tester.tap(find.text('END'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Play a tie-break'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('End match'), findsNothing);
+    expect(
+      c.read(scorePanelNotifierProvider(_params)).tennisInTiebreak,
+      isTrue,
+    );
+    await _flush(tester);
+  });
+
+  testWidgets(
+    'TC-RACKET-P-44 nothing to end: a note instead of a dead dialog',
+    (tester) async {
+      await _pump(tester, _tennis(), doubles: false);
+      await tester.tap(find.text('END'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('End match'), findsNothing);
+      expect(
+        find.text('Nothing to end yet: score a point first'),
+        findsOneWidget,
+      );
+      await _flush(tester);
+    },
+  );
 }
