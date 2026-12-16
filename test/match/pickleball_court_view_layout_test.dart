@@ -97,6 +97,26 @@ Future<void> _pump(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  group('TC-PB-LIKE-TENNIS looks like the tennis court', () {
+    testWidgets('TC-PB-LIKE-TENNIS-01 no call line on either axis', (
+      tester,
+    ) async {
+      // A short sideways phone (tab bar above the court), like the real app.
+      await _pump(
+        tester,
+        _view(_Spy(), score1: 7, score2: 3),
+        size: const Size(800, 330),
+      );
+
+      // Tennis shows no call line; the GIAO 1 chip already names the server.
+      expect(find.text('0-0-1'), findsNothing);
+      expect(find.text('7'), findsOneWidget);
+
+      await _pump(tester, _view(_Spy(), axis: Axis.vertical, score1: 7));
+      expect(find.text('0-0-1'), findsNothing);
+    });
+  });
+
   group('score sits in the kitchen strip of each half', () {
     testWidgets('no separate score bar above the court', (tester) async {
       await _pump(tester, _view(_Spy(), score1: 7, score2: 3));

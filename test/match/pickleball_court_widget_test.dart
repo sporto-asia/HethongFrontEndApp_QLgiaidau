@@ -390,7 +390,7 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('shows names, score and call but no controls when read-only', (
+    testWidgets('shows names and score but no controls when read-only', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -404,7 +404,7 @@ void main() {
       expect(find.text('L. Anh'), findsOneWidget);
       expect(find.text('Minh'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('0-0-1'), findsOneWidget);
+      expect(find.text('0-0-1'), findsNothing);
       expect(find.byTooltip('Add point for team 1'), findsNothing);
       expect(find.byTooltip('Remove point for team 1'), findsNothing);
       expect(find.byTooltip('Undo'), findsNothing);
