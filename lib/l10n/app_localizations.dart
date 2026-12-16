@@ -4598,23 +4598,11 @@ abstract class AppLocalizations {
   /// **'Huỷ (không ghi điểm)'**
   String get courtCancelNoPoint;
 
-  /// No description provided for @courtEndMatchTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Kết thúc trận?'**
-  String get courtEndMatchTitle;
-
   /// No description provided for @courtEndMatchWinner.
   ///
   /// In vi, this message translates to:
   /// **'{team} thắng {sets}'**
   String courtEndMatchWinner(String team, String sets);
-
-  /// No description provided for @courtEndMatchTied.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đang hoà {sets}. Chọn đội thắng:'**
-  String courtEndMatchTied(String sets);
 
   /// No description provided for @courtEndMatchConfirm.
   ///
@@ -4628,41 +4616,89 @@ abstract class AppLocalizations {
   /// **'Chỉ kết thúc set này'**
   String get courtEndSetOnly;
 
-  /// No description provided for @courtEndChooseTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Kết thúc set hay cả trận?'**
-  String get courtEndChooseTitle;
-
-  /// No description provided for @courtEndSetNext.
-  ///
-  /// In vi, this message translates to:
-  /// **'Kết thúc set {set}, sang set {next}'**
-  String courtEndSetNext(int set, int next);
-
-  /// No description provided for @courtEndSetNeedsGame.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đánh xong game đang dở rồi mới kết thúc set được'**
-  String get courtEndSetNeedsGame;
-
   /// No description provided for @courtEndMatchNoScore.
   ///
   /// In vi, this message translates to:
   /// **'Chưa có game nào: chưa kết thúc trận được.'**
   String get courtEndMatchNoScore;
 
-  /// No description provided for @courtTiebreakWon.
+  /// No description provided for @courtEndTitle.
   ///
   /// In vi, this message translates to:
-  /// **'{team} thắng tiebreak'**
-  String courtTiebreakWon(String team);
+  /// **'Kết thúc'**
+  String get courtEndTitle;
 
-  /// No description provided for @courtTiebreakKeepSet.
+  /// No description provided for @courtEndGame.
   ///
   /// In vi, this message translates to:
-  /// **'Chỉ kết thúc game'**
-  String get courtTiebreakKeepSet;
+  /// **'Kết thúc game'**
+  String get courtEndGame;
+
+  /// No description provided for @courtEndGameTakes.
+  ///
+  /// In vi, this message translates to:
+  /// **'{team} lấy game → {score}'**
+  String courtEndGameTakes(String team, String score);
+
+  /// No description provided for @courtEndGameNoPoint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Game chưa có điểm'**
+  String get courtEndGameNoPoint;
+
+  /// No description provided for @courtEndGameTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Game đang hoà điểm'**
+  String get courtEndGameTied;
+
+  /// No description provided for @courtEndSet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc set {set}'**
+  String courtEndSet(int set);
+
+  /// No description provided for @courtEndSetResult.
+  ///
+  /// In vi, this message translates to:
+  /// **'{score} → sang set {next}'**
+  String courtEndSetResult(String score, int next);
+
+  /// No description provided for @courtEndSetEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Set chưa có game'**
+  String get courtEndSetEmpty;
+
+  /// No description provided for @courtEndSetTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Set đang hoà {score}'**
+  String courtEndSetTied(String score);
+
+  /// No description provided for @courtEndMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc trận'**
+  String get courtEndMatch;
+
+  /// No description provided for @courtEndMatchTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoà {sets} ({scores}), chọn đội thắng'**
+  String courtEndMatchTied(String sets, String scores);
+
+  /// No description provided for @courtEndMatchSetTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Set {set} đang hoà {score}: đánh tiếp để phân thắng thua'**
+  String courtEndMatchSetTied(int set, String score);
+
+  /// No description provided for @courtEndTapAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bấm lần nữa để chốt'**
+  String get courtEndTapAgain;
 
   /// No description provided for @courtTiebreakTarget.
   ///

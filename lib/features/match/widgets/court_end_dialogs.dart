@@ -58,146 +58,254 @@ class DeuceChoiceDialog extends StatelessWidget {
   }
 }
 
-/// KẾT THÚC: end the set being played and go on to the next one, or end the
-/// whole match at the score shown (one confirm; tied sets: a button per team).
-/// Pops 0 for "end the set", the winning team, or null.
-class EndMatchDialog extends StatelessWidget {
-  const EndMatchDialog({
+/// One card of the KẾT THÚC dialog: what it does, or why it cannot.
+typedef CourtEndCard = ({String text, bool enabled});
+
+/// KẾT THÚC: three cards side by side, end the game, end the set (the next
+/// one starts) or end the match. A card that cannot act says why and has no
+/// button; ending the match takes a second tap. Pops [pickGame], [pickSet],
+/// the winning team (1 or 2) or null.
+class CourtEndDialog extends StatefulWidget {
+  const CourtEndDialog({
     super.key,
-    required this.winner,
     required this.names,
-    required this.setsWon,
-    required this.setScores,
-    this.canFinishSet = false,
-    this.setNumber = 1,
+    this.game,
+    required this.set,
+    required this.match,
   });
 
-  /// Team ahead in sets, 0 when tied.
-  final int winner;
+  static const pickGame = -1;
+  static const pickSet = 0;
+
   final List<String> names;
 
-  /// "2-1" from the winner's side (tied: either side).
-  final String setsWon;
+  /// Null hides the card (the sport has no games).
+  final CourtEndCard? game;
+  final ({int number, String text, bool enabled}) set;
 
-  /// "6-3, 4-6, 6-4"; empty when no set has a score yet.
-  final String setScores;
-  final bool canFinishSet;
+  /// [winner] 0 while enabled: one button per team.
+  final ({String text, bool enabled, int winner}) match;
 
-  /// Number of the set being played.
-  final int setNumber;
+  @override
+  State<CourtEndDialog> createState() => _CourtEndDialogState();
+}
+
+class _CourtEndDialogState extends State<CourtEndDialog> {
+  /// Team whose match button was tapped once; a second tap confirms.
+  int? _armed;
+
+  void _tapMatch(int team) {
+    if (_armed == team) return Navigator.pop(context, team);
+    setState(() => _armed = team);
+  }
+
+  List<Widget> _matchButtons(AppLocalizations l10n) {
+    final match = widget.match;
+    if (!match.enabled) return const [];
+    return [
+      for (final team in match.winner == 0 ? const [1, 2] : [match.winner])
+        _CardButton(
+          id: 'court-end-match-$team',
+          label: _armed == team
+              ? l10n.courtEndTapAgain
+              : (match.winner == 0
+                    ? widget.names[team - 1]
+                    : l10n.courtEndMatchConfirm),
+          color: _armed == team
+              ? const Color(0xFFB91C1C)
+              : (match.winner == 0
+                    ? courtPaletteOf(team).accent
+                    : const Color(0xFF16A34A)),
+          onTap: () => _tapMatch(team),
+        ),
+    ];
+  }
+
+  List<Widget> _cards(AppLocalizations l10n) {
+    final game = widget.game;
+    final set = widget.set;
+    return [
+      if (game != null)
+        _EndCard(
+          title: l10n.courtEndGame,
+          card: game,
+          button: _CardButton(
+            id: 'court-end-game',
+            label: l10n.courtEndMatchConfirm,
+            color: const Color(0xFF0F766E),
+            onTap: () => Navigator.pop(context, CourtEndDialog.pickGame),
+          ),
+        ),
+      _EndCard(
+        title: l10n.courtEndSet(set.number),
+        card: (text: set.text, enabled: set.enabled),
+        button: _CardButton(
+          id: 'court-end-set',
+          label: l10n.courtEndMatchConfirm,
+          color: const Color(0xFF334155),
+          onTap: () => Navigator.pop(context, CourtEndDialog.pickSet),
+        ),
+      ),
+      _EndCard(
+        title: l10n.courtEndMatch,
+        card: (text: widget.match.text, enabled: widget.match.enabled),
+        buttons: _matchButtons(l10n),
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final detail = setScores.isEmpty ? '' : ' ($setScores)';
-    final choices = winner == 0
-        ? [
-            for (final team in const [1, 2])
-              _BigChoice(
-                label: names[team - 1],
-                color: courtPaletteOf(team).accent,
-                onTap: () => Navigator.pop(context, team),
+    final cards = _cards(l10n);
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.courtEndTitle,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.close,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
               ),
-          ]
-        : [
-            _BigChoice(
-              label: l10n.courtEndMatchConfirm,
-              color: const Color(0xFF16A34A),
-              onTap: () => Navigator.pop(context, winner),
-            ),
-          ];
-    // No game yet: there is no result to save, so no winner can be picked.
-    final noScore = setScores.isEmpty;
-    return AlertDialog(
-      scrollable: true,
-      title: Text(l10n.courtEndChooseTitle, textAlign: TextAlign.center),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
-        children: [
-          FilledButton(
-            onPressed: canFinishSet ? () => Navigator.pop(context, 0) : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF334155),
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: LayoutBuilder(
+                  builder: (context, box) => box.maxWidth >= 520
+                      ? IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 10,
+                            children: [
+                              for (final card in cards) Expanded(child: card),
+                            ],
+                          ),
+                        )
+                      : Column(spacing: 8, children: cards),
+                ),
               ),
-            ),
-            child: Text(
-              l10n.courtEndSetNext(setNumber, setNumber + 1),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-            ),
+            ],
           ),
-          if (!canFinishSet && !noScore)
-            Text(l10n.courtEndSetNeedsGame, textAlign: TextAlign.center),
-          const Divider(height: 8),
-          Text(
-            l10n.courtEndMatchTitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-          if (noScore)
-            Text(l10n.courtEndMatchNoScore, textAlign: TextAlign.center)
-          else ...[
-            Text(
-              winner == 0
-                  ? l10n.courtEndMatchTied(setsWon) + detail
-                  : l10n.courtEndMatchWinner(names[winner - 1], setsWon) +
-                        detail,
-              textAlign: TextAlign.center,
-            ),
-            Row(spacing: 16, children: choices),
-          ],
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.close),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// A tie-break just won: end the set and start the next one, or only the
-/// game (play goes on in this set). Pops true for the next set.
-class TiebreakDoneDialog extends StatelessWidget {
-  const TiebreakDoneDialog({
-    super.key,
-    required this.teamName,
-    required this.setNumber,
+/// A card: title, what it does (or why it cannot), its buttons at the
+/// bottom. Disabled: greyed, no button.
+class _EndCard extends StatelessWidget {
+  const _EndCard({
+    required this.title,
+    required this.card,
+    this.button,
+    this.buttons = const [],
   });
 
-  final String teamName;
-
-  /// Number of the set being played.
-  final int setNumber;
+  final String title;
+  final CourtEndCard card;
+  final Widget? button;
+  final List<Widget> buttons;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return AlertDialog(
-      title: Text(
-        l10n.courtTiebreakWon(teamName),
-        textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+    final button = this.button;
+    final actions = card.enabled ? [?button, ...buttons] : const <Widget>[];
+    final grey = Theme.of(context).disabledColor;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: card.enabled ? Colors.black26 : Colors.black12,
+        ),
+        borderRadius: BorderRadius.circular(12),
       ),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l10n.courtTiebreakKeepSet),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.courtEndSetNext(setNumber, setNumber + 1)),
-        ),
-      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            spacing: 4,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: card.enabled ? null : grey,
+                ),
+              ),
+              Text(
+                card.text,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: card.enabled ? null : grey,
+                ),
+              ),
+            ],
+          ),
+          if (actions.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(spacing: 6, children: actions),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardButton extends StatelessWidget {
+  const _CardButton({
+    required this.id,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String id;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      key: ValueKey(id),
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+      ),
     );
   }
 }

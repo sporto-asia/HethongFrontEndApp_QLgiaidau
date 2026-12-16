@@ -861,28 +861,57 @@
   "liveDeuceRuleGolden": "Golden point",
   "liveDeuceRuleAdvantage": "Deuce · win by 2 (AD)",
   "courtCancelNoPoint": "Cancel (no point)",
-  "courtEndMatchTitle": "End the match?",
   "courtEndMatchWinner": "{team} wins {sets}",
-  "courtEndMatchTied": "Tied {sets}. Choose the winner:",
   "courtEndMatchConfirm": "CONFIRM",
   "courtEndSetOnly": "End this set only",
-  "courtEndChooseTitle": "End the set or the whole match?",
-  "courtEndSetNext": "End set {set}, start set {next}",
-  "@courtEndSetNext": {
+  "courtEndMatchNoScore": "No game played yet: the match cannot end.",
+  "courtEndTitle": "End",
+  "courtEndGame": "End game",
+  "courtEndGameTakes": "{team} takes the game → {score}",
+  "@courtEndGameTakes": {
     "placeholders": {
-      "set": {"type": "int"},
+      "team": {"type": "String"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndGameNoPoint": "No point in this game yet",
+  "courtEndGameTied": "The game is tied",
+  "courtEndSet": "End set {set}",
+  "@courtEndSet": {
+    "placeholders": {
+      "set": {"type": "int"}
+    }
+  },
+  "courtEndSetResult": "{score} → set {next}",
+  "@courtEndSetResult": {
+    "placeholders": {
+      "score": {"type": "String"},
       "next": {"type": "int"}
     }
   },
-  "courtEndSetNeedsGame": "Finish the game in play before ending the set",
-  "courtEndMatchNoScore": "No game played yet: the match cannot end.",
-  "courtTiebreakWon": "{team} wins the tie-break",
-  "@courtTiebreakWon": {
+  "courtEndSetEmpty": "No game in this set yet",
+  "courtEndSetTied": "The set is tied {score}",
+  "@courtEndSetTied": {
     "placeholders": {
-      "team": {"type": "String"}
+      "score": {"type": "String"}
     }
   },
-  "courtTiebreakKeepSet": "End the game only",
+  "courtEndMatch": "End match",
+  "courtEndMatchTied": "Tied {sets} ({scores}), pick the winner",
+  "@courtEndMatchTied": {
+    "placeholders": {
+      "sets": {"type": "String"},
+      "scores": {"type": "String"}
+    }
+  },
+  "courtEndMatchSetTied": "Set {set} is tied {score}: play on to decide it",
+  "@courtEndMatchSetTied": {
+    "placeholders": {
+      "set": {"type": "int"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndTapAgain": "Tap again to confirm",
   "courtTiebreakTarget": "Tie-break to {points} points",
   "@courtTiebreakTarget": {
     "placeholders": {

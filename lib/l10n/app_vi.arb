@@ -867,30 +867,58 @@
   "liveDeuceRuleGolden": "Điểm vàng",
   "liveDeuceRuleAdvantage": "Deuce · cách 2 điểm (AD)",
   "courtCancelNoPoint": "Huỷ (không ghi điểm)",
-  "courtEndMatchTitle": "Kết thúc trận?",
   "courtEndMatchWinner": "{team} thắng {sets}",
   "@courtEndMatchWinner": {"placeholders": {"team": {"type": "String"}, "sets": {"type": "String"}}},
-  "courtEndMatchTied": "Đang hoà {sets}. Chọn đội thắng:",
-  "@courtEndMatchTied": {"placeholders": {"sets": {"type": "String"}}},
   "courtEndMatchConfirm": "XÁC NHẬN",
   "courtEndSetOnly": "Chỉ kết thúc set này",
-  "courtEndChooseTitle": "Kết thúc set hay cả trận?",
-  "courtEndSetNext": "Kết thúc set {set}, sang set {next}",
-  "@courtEndSetNext": {
+  "courtEndMatchNoScore": "Chưa có game nào: chưa kết thúc trận được.",
+  "courtEndTitle": "Kết thúc",
+  "courtEndGame": "Kết thúc game",
+  "courtEndGameTakes": "{team} lấy game → {score}",
+  "@courtEndGameTakes": {
     "placeholders": {
-      "set": {"type": "int"},
+      "team": {"type": "String"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndGameNoPoint": "Game chưa có điểm",
+  "courtEndGameTied": "Game đang hoà điểm",
+  "courtEndSet": "Kết thúc set {set}",
+  "@courtEndSet": {
+    "placeholders": {
+      "set": {"type": "int"}
+    }
+  },
+  "courtEndSetResult": "{score} → sang set {next}",
+  "@courtEndSetResult": {
+    "placeholders": {
+      "score": {"type": "String"},
       "next": {"type": "int"}
     }
   },
-  "courtEndSetNeedsGame": "Đánh xong game đang dở rồi mới kết thúc set được",
-  "courtEndMatchNoScore": "Chưa có game nào: chưa kết thúc trận được.",
-  "courtTiebreakWon": "{team} thắng tiebreak",
-  "@courtTiebreakWon": {
+  "courtEndSetEmpty": "Set chưa có game",
+  "courtEndSetTied": "Set đang hoà {score}",
+  "@courtEndSetTied": {
     "placeholders": {
-      "team": {"type": "String"}
+      "score": {"type": "String"}
     }
   },
-  "courtTiebreakKeepSet": "Chỉ kết thúc game",
+  "courtEndMatch": "Kết thúc trận",
+  "courtEndMatchTied": "Hoà {sets} ({scores}), chọn đội thắng",
+  "@courtEndMatchTied": {
+    "placeholders": {
+      "sets": {"type": "String"},
+      "scores": {"type": "String"}
+    }
+  },
+  "courtEndMatchSetTied": "Set {set} đang hoà {score}: đánh tiếp để phân thắng thua",
+  "@courtEndMatchSetTied": {
+    "placeholders": {
+      "set": {"type": "int"},
+      "score": {"type": "String"}
+    }
+  },
+  "courtEndTapAgain": "Bấm lần nữa để chốt",
   "courtTiebreakTarget": "Tiebreak tới {points} điểm",
   "@courtTiebreakTarget": {
     "placeholders": {

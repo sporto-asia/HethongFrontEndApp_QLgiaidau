@@ -1,28 +1,61 @@
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 
-/// KẾT THÚC on the court: the result of stopping the match at the score
-/// shown, the set being played closed as it stands.
+/// KẾT THÚC on the court: the result of stopping at the score shown. A tennis
+/// game being played counts for the team ahead in it (tie-break included).
 extension ScorePanelEndNow on ScorePanelState {
+  bool get _isTennis => config.scoringModel == SportScoringModel.tennisSet;
+
+  /// Team ahead in the tennis game being played; 0 when none or tied.
+  int get gameLeader {
+    final t = tennis;
+    if (!_isTennis || t == null) return 0;
+    if (t.team1GamePoints == t.team2GamePoints) return 0;
+    return t.team1GamePoints > t.team2GamePoints ? 1 : 2;
+  }
+
+  bool get _tennisSetOpen =>
+      _isTennis && finishedSets.isNotEmpty && !finishedSets.last.isFinished;
+
+  /// The set being played as KẾT THÚC would close it; null when it has no
+  /// score.
+  SetScoreData? get openSetNow {
+    if (!_isTennis) {
+      final r = rally;
+      if (r == null || r.currentP1 + r.currentP2 == 0) return null;
+      return SetScoreData(score1: r.currentP1, score2: r.currentP2);
+    }
+    final leader = gameLeader;
+    if (leader != 0 && tennisMatchTiebreakDue) {
+      // Stored as 7-6 / 6-7, like a match tie-break won on points.
+      return leader == 1
+          ? const SetScoreData(score1: 7, score2: 6)
+          : const SetScoreData(score1: 6, score2: 7);
+    }
+    final base = _tennisSetOpen
+        ? finishedSets.last
+        : const SetScoreData(score1: 0, score2: 0);
+    final set = switch (leader) {
+      1 => base.copyWith(score1: base.score1 + 1),
+      2 => base.copyWith(score2: base.score2 + 1),
+      _ => base,
+    };
+    return set.score1 + set.score2 == 0 ? null : set;
+  }
+
   /// Sets as they would be saved, and the team with more sets (0: tied).
   ({List<SetScoreData> sets, int winner}) get endNowResult {
+    final before = _tennisSetOpen
+        ? finishedSets.sublist(0, finishedSets.length - 1)
+        : finishedSets;
+    final open = openSetNow;
     final sets = [
-      for (final set in finishedSets)
+      for (final set in before)
         if (set.isFinished || set.score1 + set.score2 > 0)
           set.copyWith(isFinished: true),
+      if (open != null) open.copyWith(isFinished: true),
     ];
-    final rally = this.rally;
-    if (config.scoringModel != SportScoringModel.tennisSet &&
-        rally != null &&
-        rally.currentP1 + rally.currentP2 > 0) {
-      sets.add(
-        SetScoreData(
-          score1: rally.currentP1,
-          score2: rally.currentP2,
-          isFinished: true,
-        ),
-      );
-    }
     var won1 = 0;
     var won2 = 0;
     for (final set in sets) {

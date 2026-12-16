@@ -3,8 +3,10 @@ import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Opens [dialog] from a button and returns what it popped (via [result]).
-Future<List<int?>> _open(WidgetTester tester, EndMatchDialog dialog) async {
+const _names = ['A', 'B'];
+
+/// Opens [dialog] from a button; what it pops lands in the returned list.
+Future<List<int?>> _open(WidgetTester tester, CourtEndDialog dialog) async {
   final result = <int?>[];
   await tester.pumpWidget(
     MaterialApp(
@@ -26,115 +28,96 @@ Future<List<int?>> _open(WidgetTester tester, EndMatchDialog dialog) async {
   return result;
 }
 
+const _ready = CourtEndDialog(
+  names: _names,
+  game: (text: 'B lấy game → 4-5', enabled: true),
+  set: (number: 1, text: '4-5 → sang set 2', enabled: true),
+  match: (text: 'B thắng 1-0 (5-4)', enabled: true, winner: 2),
+);
+
 void main() {
-  group('TC-COURT-END KẾT THÚC: end the set or the whole match', () {
-    testWidgets(
-      'TC-COURT-END-01 ending the set is a big choice naming the next set',
-      (tester) async {
-        final result = await _open(
-          tester,
-          const EndMatchDialog(
-            winner: 1,
-            names: ['A', 'B'],
-            setsWon: '1-0',
-            setScores: '1-0',
-            canFinishSet: true,
-            setNumber: 1,
-          ),
-        );
-        final endSet = find.widgetWithText(
-          FilledButton,
-          'Kết thúc set 1, sang set 2',
-        );
-        expect(endSet, findsOneWidget);
+  group('TC-COURT-END KẾT THÚC: game, set, match side by side', () {
+    testWidgets('TC-COURT-END-01 the three cards; a game tap closes the game', (
+      tester,
+    ) async {
+      final result = await _open(tester, _ready);
+      expect(find.text('Kết thúc game'), findsOneWidget);
+      expect(find.text('Kết thúc set 1'), findsOneWidget);
+      expect(find.text('Kết thúc trận'), findsOneWidget);
 
-        await tester.tap(endSet);
-        await tester.pumpAndSettle();
-        expect(result, [0]);
-      },
-    );
+      await tester.tap(find.byKey(const ValueKey('court-end-game')));
+      await tester.pumpAndSettle();
+      expect(result, [CourtEndDialog.pickGame]);
+    });
 
-    testWidgets('TC-COURT-END-02 mid-game the set cannot end and says why', (
+    testWidgets('TC-COURT-END-02 a blocked card shows why and has no button', (
       tester,
     ) async {
       await _open(
         tester,
-        const EndMatchDialog(
-          winner: 0,
-          names: ['A', 'B'],
-          setsWon: '0-0',
-          setScores: '1-1',
-          setNumber: 1,
+        const CourtEndDialog(
+          names: _names,
+          game: (text: 'Game đang hoà điểm', enabled: false),
+          set: (number: 1, text: 'Set đang hoà 4-4', enabled: false),
+          match: (text: 'Chưa có game nào', enabled: false, winner: 0),
         ),
       );
-      final endSet = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Kết thúc set 1, sang set 2'),
-      );
-      expect(endSet.onPressed, isNull);
-      expect(
-        find.text('Đánh xong game đang dở rồi mới kết thúc set được'),
-        findsOneWidget,
-      );
+      expect(find.text('Game đang hoà điểm'), findsOneWidget);
+      expect(find.text('Set đang hoà 4-4'), findsOneWidget);
+      expect(find.byKey(const ValueKey('court-end-game')), findsNothing);
+      expect(find.byKey(const ValueKey('court-end-set')), findsNothing);
+      expect(find.byKey(const ValueKey('court-end-match-0')), findsNothing);
     });
 
-    testWidgets(
-      'TC-COURT-END-03 no game yet: no winner to pick, nothing is sent',
-      (tester) async {
-        await _open(
-          tester,
-          const EndMatchDialog(
-            winner: 0,
-            names: ['A', 'B'],
-            setsWon: '0-0',
-            setScores: '',
-            setNumber: 1,
-          ),
-        );
-        expect(find.widgetWithText(FilledButton, 'A'), findsNothing);
-        expect(find.widgetWithText(FilledButton, 'B'), findsNothing);
-        expect(
-          find.text('Chưa có game nào: chưa kết thúc trận được.'),
-          findsOneWidget,
-        );
-      },
-    );
-
-    testWidgets('TC-COURT-TBD-01 a won tie-break asks: next set or go on', (
+    testWidgets('TC-COURT-END-03 ending the match takes a second tap', (
       tester,
     ) async {
-      final result = <bool?>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('vi'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => result.add(
-                await showDialog<bool>(
-                  context: context,
-                  builder: (_) =>
-                      const TiebreakDoneDialog(teamName: 'A', setNumber: 1),
-                ),
-              ),
-              child: const Text('open'),
-            ),
-          ),
+      final result = await _open(tester, _ready);
+      await tester.tap(find.byKey(const ValueKey('court-end-match-2')));
+      await tester.pumpAndSettle();
+      expect(result, isEmpty);
+      expect(find.text('Bấm lần nữa để chốt'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('court-end-match-2')));
+      await tester.pumpAndSettle();
+      expect(result, [2]);
+    });
+
+    testWidgets('TC-COURT-END-04 tied in sets: pick the winner, then confirm', (
+      tester,
+    ) async {
+      final result = await _open(
+        tester,
+        const CourtEndDialog(
+          names: _names,
+          set: (number: 3, text: 'Set chưa có game', enabled: false),
+          match: (text: 'Đang hoà 1-1', enabled: true, winner: 0),
         ),
       );
-      await tester.tap(find.text('open'));
+      expect(find.text('Kết thúc game'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('court-end-match-1')));
       await tester.pumpAndSettle();
-
-      expect(find.text('A thắng tiebreak'), findsOneWidget);
-      await tester.tap(find.text('Kết thúc set 1, sang set 2'));
+      await tester.tap(find.byKey(const ValueKey('court-end-match-1')));
       await tester.pumpAndSettle();
-      expect(result, [true]);
-
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Chỉ kết thúc game'));
-      await tester.pumpAndSettle();
-      expect(result, [true, false]);
+      expect(result, [1]);
     });
+
+    for (final size in const [
+      Size(740, 360),
+      Size(360, 740),
+      Size(1024, 600),
+    ]) {
+      testWidgets(
+        'TC-COURT-END-05 no overflow at ${size.width}x${size.height}',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await _open(tester, _ready);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Kết thúc trận'), findsOneWidget);
+        },
+      );
+    }
   });
 }

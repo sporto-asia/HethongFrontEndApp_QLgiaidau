@@ -2415,16 +2415,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courtCancelNoPoint => 'Cancel (no point)';
 
   @override
-  String get courtEndMatchTitle => 'End the match?';
-
-  @override
   String courtEndMatchWinner(String team, String sets) {
     return '$team wins $sets';
-  }
-
-  @override
-  String courtEndMatchTied(String sets) {
-    return 'Tied $sets. Choose the winner:';
   }
 
   @override
@@ -2434,28 +2426,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courtEndSetOnly => 'End this set only';
 
   @override
-  String get courtEndChooseTitle => 'End the set or the whole match?';
-
-  @override
-  String courtEndSetNext(int set, int next) {
-    return 'End set $set, start set $next';
-  }
-
-  @override
-  String get courtEndSetNeedsGame =>
-      'Finish the game in play before ending the set';
-
-  @override
   String get courtEndMatchNoScore =>
       'No game played yet: the match cannot end.';
 
   @override
-  String courtTiebreakWon(String team) {
-    return '$team wins the tie-break';
+  String get courtEndTitle => 'End';
+
+  @override
+  String get courtEndGame => 'End game';
+
+  @override
+  String courtEndGameTakes(String team, String score) {
+    return '$team takes the game → $score';
   }
 
   @override
-  String get courtTiebreakKeepSet => 'End the game only';
+  String get courtEndGameNoPoint => 'No point in this game yet';
+
+  @override
+  String get courtEndGameTied => 'The game is tied';
+
+  @override
+  String courtEndSet(int set) {
+    return 'End set $set';
+  }
+
+  @override
+  String courtEndSetResult(String score, int next) {
+    return '$score → set $next';
+  }
+
+  @override
+  String get courtEndSetEmpty => 'No game in this set yet';
+
+  @override
+  String courtEndSetTied(String score) {
+    return 'The set is tied $score';
+  }
+
+  @override
+  String get courtEndMatch => 'End match';
+
+  @override
+  String courtEndMatchTied(String sets, String scores) {
+    return 'Tied $sets ($scores), pick the winner';
+  }
+
+  @override
+  String courtEndMatchSetTied(int set, String score) {
+    return 'Set $set is tied $score: play on to decide it';
+  }
+
+  @override
+  String get courtEndTapAgain => 'Tap again to confirm';
 
   @override
   String courtTiebreakTarget(int points) {

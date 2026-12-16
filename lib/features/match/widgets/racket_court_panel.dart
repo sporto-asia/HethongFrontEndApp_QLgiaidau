@@ -64,9 +64,10 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     bool tennis,
     int team,
     bool increment,
-    String teamName,
+    List<String> names,
   ) async {
     final first = team == 1;
+    final teamName = names[team - 1];
     if (!tennis) {
       increment
           ? _notifier.rallyAddPoint(first)
@@ -87,25 +88,22 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
     }
     final before = ref.read(scorePanelNotifierProvider(widget.params));
     _notifier.tennisAwardPoint(first, advantagePlay: advantage);
-    await _askAfterTiebreak(before, teamName);
+    await _askAfterTiebreak(before, names);
   }
 
-  /// A tie-break just won (Lite closes sets by hand): ask at once whether the
-  /// set ends and the next one starts, or play goes on in this set.
-  Future<void> _askAfterTiebreak(ScorePanelState before, String team) async {
+  /// A tie-break just won while the set is still open (Lite closes sets by
+  /// hand): the KẾT THÚC dialog opens at once; closing it plays on.
+  Future<void> _askAfterTiebreak(
+    ScorePanelState before,
+    List<String> names,
+  ) async {
     final after = ref.read(scorePanelNotifierProvider(widget.params));
     if (!before.tennisInTiebreak || after.tennisInTiebreak) return;
     if (after.isMatchComplete || _notifier.finishSetConfirmMessage() == null) {
       return;
     }
-    final nextSet = await showDialog<bool>(
-      context: context,
-      builder: (_) => TiebreakDoneDialog(
-        teamName: team,
-        setNumber: _notifier.currentSetNumber,
-      ),
-    );
-    if (nextSet == true && mounted) await _notifier.finishSet();
+    if (!mounted) return;
+    await endMatchFromCourt(context, ref, widget.params, names);
   }
 
   /// "Change serve": the ball goes to the next server where they stand now.
@@ -471,8 +469,9 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
         onToggleTiebreak: tennis ? _notifier.tennisToggleTiebreak : null,
         onScore: readOnly
             ? null
-            : (team, inc) =>
-                  unawaited(_score(tennis, team, inc, teamLabel(team))),
+            : (team, inc) => unawaited(
+                _score(tennis, team, inc, [teamLabel(1), teamLabel(2)]),
+              ),
         onEndMatch: canChangeScore && !finished
             ? () => unawaited(
                 endMatchFromCourt(context, ref, widget.params, [

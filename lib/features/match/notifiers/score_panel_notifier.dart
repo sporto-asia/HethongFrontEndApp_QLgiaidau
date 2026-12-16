@@ -828,17 +828,16 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     return true;
   }
 
-  /// KẾT THÚC during a tie-break with points: the leader takes the game, as
-  /// one undo step. False outside a tie-break or while it is tied.
-  bool tennisCloseTiebreak() {
-    if (state.isMatchComplete || !state.tennisInTiebreak) return false;
-    final t = state.tennis ?? const TennisGameState();
-    if (t.team1GamePoints == t.team2GamePoints) return false;
-    return _endTiebreak(t.team1GamePoints > t.team2GamePoints ? 1 : 2);
+  /// KẾT THÚC → end the game: the team ahead in the game being played
+  /// (tie-break included) takes it, as one undo step. False when no team is
+  /// ahead.
+  bool tennisCloseGame() {
+    final leader = state.gameLeader;
+    if (state.isMatchComplete || leader == 0) return false;
+    return _closeGame(leader);
   }
 
-  /// Ending a tie-break: the leader takes the game.
-  bool _endTiebreak(int winnerTeam) {
+  bool _closeGame(int winnerTeam) {
     if (_rejectIfMaxSetsReached()) return false;
     _racketRemember();
     final gamesBefore = _tennisGames();

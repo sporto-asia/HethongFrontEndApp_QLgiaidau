@@ -195,10 +195,10 @@ void main() {
       final c = _container(_config(superTb), sets: level);
       _points(c, true, 9);
       _points(c, false, 9);
-      expect(_panel(c).tennisCloseTiebreak(), isFalse);
+      expect(_panel(c).tennisCloseGame(), isFalse);
       _points(c, true, 1);
       expect(_panel(c).tennisToggleTiebreak(), isFalse);
-      expect(_panel(c).tennisCloseTiebreak(), isTrue);
+      expect(_panel(c).tennisCloseGame(), isTrue);
       expect(_state(c).isMatchComplete, isTrue);
     });
 
@@ -451,7 +451,7 @@ void main() {
         _points(c, true, 5);
         _points(c, false, 3);
 
-        expect(_panel(c).tennisCloseTiebreak(), isTrue);
+        expect(_panel(c).tennisCloseGame(), isTrue);
 
         final set = _state(c).finishedSets.last;
         expect((set.score1, set.score2), (1, 0));
@@ -465,7 +465,7 @@ void main() {
         _points(c, true, 5);
         _points(c, false, 5);
         expect(_state(c).tennisCanToggleTiebreak, isFalse);
-        expect(_panel(c).tennisCloseTiebreak(), isFalse);
+        expect(_panel(c).tennisCloseGame(), isFalse);
         expect(_state(c).tennis!.team1GamePoints, 5);
       });
 
@@ -499,6 +499,51 @@ void main() {
       );
     },
   );
+
+  group('TC-END-NOW the game being played counts for its leader', () {
+    test(
+      'TC-END-NOW-01 a tie-break ahead 3-0 at 4-4 ends the match 4-5, not tied',
+      () {
+        final c = _container(
+          _config(),
+          sets: const [SetScoreData(score1: 4, score2: 4)],
+        );
+        _panel(c).tennisToggleTiebreak();
+        _points(c, false, 3);
+
+        final end = _state(c).endNowResult;
+        expect([for (final s in end.sets) (s.score1, s.score2)], [(4, 5)]);
+        expect(end.winner, 2);
+      },
+    );
+
+    test(
+      'TC-END-NOW-02 a normal game ahead counts too; a tied one does not',
+      () {
+        final c = _container(
+          _config(),
+          sets: const [SetScoreData(score1: 3, score2: 3)],
+        );
+        _points(c, true, 2);
+        expect(_state(c).openSetNow?.score1, 4);
+        _points(c, false, 2);
+        expect(_state(c).gameLeader, 0);
+        expect(_state(c).openSetNow?.score1, 3);
+      },
+    );
+
+    test('TC-END-NOW-03 closing a normal game gives it to the leader', () {
+      final c = _container(_config());
+      _points(c, true, 2);
+      _points(c, false, 1);
+
+      expect(_panel(c).tennisCloseGame(), isTrue);
+
+      final set = _state(c).finishedSets.last;
+      expect((set.score1, set.score2), (1, 0));
+      expect(_state(c).tennis!.team1GamePoints, 0);
+    });
+  });
 
   group('TC-TN-ROT Change serve hands the serve to the next server', () {
     test('singles: the other player serves, undo takes it back', () {

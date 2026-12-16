@@ -2405,16 +2405,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get courtCancelNoPoint => 'Huỷ (không ghi điểm)';
 
   @override
-  String get courtEndMatchTitle => 'Kết thúc trận?';
-
-  @override
   String courtEndMatchWinner(String team, String sets) {
     return '$team thắng $sets';
-  }
-
-  @override
-  String courtEndMatchTied(String sets) {
-    return 'Đang hoà $sets. Chọn đội thắng:';
   }
 
   @override
@@ -2424,28 +2416,59 @@ class AppLocalizationsVi extends AppLocalizations {
   String get courtEndSetOnly => 'Chỉ kết thúc set này';
 
   @override
-  String get courtEndChooseTitle => 'Kết thúc set hay cả trận?';
-
-  @override
-  String courtEndSetNext(int set, int next) {
-    return 'Kết thúc set $set, sang set $next';
-  }
-
-  @override
-  String get courtEndSetNeedsGame =>
-      'Đánh xong game đang dở rồi mới kết thúc set được';
-
-  @override
   String get courtEndMatchNoScore =>
       'Chưa có game nào: chưa kết thúc trận được.';
 
   @override
-  String courtTiebreakWon(String team) {
-    return '$team thắng tiebreak';
+  String get courtEndTitle => 'Kết thúc';
+
+  @override
+  String get courtEndGame => 'Kết thúc game';
+
+  @override
+  String courtEndGameTakes(String team, String score) {
+    return '$team lấy game → $score';
   }
 
   @override
-  String get courtTiebreakKeepSet => 'Chỉ kết thúc game';
+  String get courtEndGameNoPoint => 'Game chưa có điểm';
+
+  @override
+  String get courtEndGameTied => 'Game đang hoà điểm';
+
+  @override
+  String courtEndSet(int set) {
+    return 'Kết thúc set $set';
+  }
+
+  @override
+  String courtEndSetResult(String score, int next) {
+    return '$score → sang set $next';
+  }
+
+  @override
+  String get courtEndSetEmpty => 'Set chưa có game';
+
+  @override
+  String courtEndSetTied(String score) {
+    return 'Set đang hoà $score';
+  }
+
+  @override
+  String get courtEndMatch => 'Kết thúc trận';
+
+  @override
+  String courtEndMatchTied(String sets, String scores) {
+    return 'Hoà $sets ($scores), chọn đội thắng';
+  }
+
+  @override
+  String courtEndMatchSetTied(int set, String score) {
+    return 'Set $set đang hoà $score: đánh tiếp để phân thắng thua';
+  }
+
+  @override
+  String get courtEndTapAgain => 'Bấm lần nữa để chốt';
 
   @override
   String courtTiebreakTarget(int points) {

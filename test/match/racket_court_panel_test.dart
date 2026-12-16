@@ -767,9 +767,9 @@ void main() {
     await _pump(tester, _tennis(), doubles: false);
     await tester.tap(find.text('END'));
     await tester.pumpAndSettle();
-    expect(find.text('End the match?'), findsOneWidget);
+    expect(find.text('End match'), findsOneWidget);
     expect(find.text('Finish set'), findsNothing);
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     await _flush(tester);
   });
