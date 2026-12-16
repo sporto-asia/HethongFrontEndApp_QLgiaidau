@@ -2312,6 +2312,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickleballCourtPickWinner => 'Pick the winner';
 
   @override
+  String pickleballEndSetTitle(int set) {
+    return 'END SET $set';
+  }
+
+  @override
+  String get pickleballEndMatchTitle => 'END MATCH';
+
+  @override
+  String pickleballEndSetScore(int set, int score1, int score2) {
+    return 'Set $set: $score1-$score2';
+  }
+
+  @override
+  String get pickleballEndNoPoints => 'No points yet';
+
+  @override
+  String get pickleballEndTied => 'Tied, play on until one side leads';
+
+  @override
   String get pickleballCourtLoseServe => 'Lose serve';
 
   @override

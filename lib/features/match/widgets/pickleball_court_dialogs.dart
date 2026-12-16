@@ -199,6 +199,209 @@ class PickWinnerDialog extends ConsumerWidget {
   }
 }
 
+/// KẾT THÚC for pickleball: an END SET card and an END MATCH card side by
+/// side (stacked on a narrow screen). A card that cannot be used yet is greyed
+/// with a short reason. Pops 0 to end the set, or the winning team (1 or 2).
+class PickleballEndDialog extends ConsumerWidget {
+  const PickleballEndDialog({super.key, required this.params});
+
+  final MatchControlParams params;
+
+  /// Below this screen width the two cards stack.
+  static const _sideBySideWidth = 560.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final state = ref.watch(scorePanelNotifierProvider(params));
+    final notifier = ref.read(scorePanelNotifierProvider(params).notifier);
+    final match = ref.watch(singleMatchProvider(params)).value;
+    final locked = state.isSubmitting || _reasonMissing(state);
+    final rally = state.rally ?? const RallySetState();
+    final setNumber = state.finishedSets.length + 1;
+    final setBlocked = rally.currentP1 == 0 && rally.currentP2 == 0
+        ? l10n.pickleballEndNoPoints
+        : rally.currentP1 == rally.currentP2
+        ? l10n.pickleballEndTied
+        : notifier.finishSetConfirmMessage() == null
+        ? l10n.scorePanel_matchNotReady
+        : null;
+    final winners = [
+      for (final team in const [1, 2])
+        if (notifier.canCompleteAs(team)) team,
+    ];
+
+    final setCard = _EndCard(
+      title: l10n.pickleballEndSetTitle(setNumber),
+      line: l10n.pickleballEndSetScore(
+        setNumber,
+        rally.currentP1,
+        rally.currentP2,
+      ),
+      blockedBy: setBlocked,
+      buttons: [
+        _EndButton(
+          label: l10n.courtEndMatchConfirm,
+          color: const Color(0xFF16A34A),
+          onPressed: locked ? null : () => Navigator.pop(context, 0),
+        ),
+      ],
+    );
+    final matchCard = _EndCard(
+      title: l10n.pickleballEndMatchTitle,
+      line: [
+        for (final set in state.finishedSets)
+          if (set.isFinished) '${set.score1}-${set.score2}',
+      ].join(', '),
+      blockedBy: winners.isEmpty ? l10n.scorePanel_matchNotReady : null,
+      buttons: [
+        for (final team in winners)
+          _EndButton(
+            label: match == null ? '$team' : matchSideLabel(match, team),
+            color: courtPaletteOf(team).accent,
+            onPressed: locked ? null : () => Navigator.pop(context, team),
+          ),
+      ],
+    );
+
+    return AlertDialog(
+      scrollable: true,
+      titlePadding: const EdgeInsets.fromLTRB(24, 12, 8, 0),
+      title: Row(
+        children: [
+          const SizedBox(width: 40),
+          Expanded(
+            child: Text(
+              l10n.pickleballCourtEnd.toUpperCase(),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.close,
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+      // AlertDialog sizes its content by intrinsic width, so the screen width
+      // (not a LayoutBuilder) decides side by side or stacked.
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (_needsReason(state)) _OverrideReasonField(params: params),
+          if (MediaQuery.sizeOf(context).width >= _sideBySideWidth)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Expanded(child: setCard),
+                  Expanded(child: matchCard),
+                ],
+              ),
+            )
+          else ...[
+            setCard,
+            matchCard,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One card of the END popup: what the action does, then its buttons, or a
+/// greyed card with the reason it cannot be used yet.
+class _EndCard extends StatelessWidget {
+  const _EndCard({
+    required this.title,
+    required this.line,
+    required this.blockedBy,
+    required this.buttons,
+  });
+
+  final String title;
+  final String line;
+
+  /// Why the card is greyed; null when it can be used.
+  final String? blockedBy;
+  final List<Widget> buttons;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final blockedBy = this.blockedBy;
+    return Opacity(
+      opacity: blockedBy == null ? 1 : 0.5,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border.all(color: theme.dividerColor),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w900),
+              ),
+              if (line.isNotEmpty) Text(line, textAlign: TextAlign.center),
+              if (blockedBy != null)
+                Text(
+                  blockedBy,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                )
+              else
+                Row(
+                  spacing: 8,
+                  children: [for (final b in buttons) Expanded(child: b)],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EndButton extends StatelessWidget {
+  const _EndButton({
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(52),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
 /// Asks for the reason right when the exception switch is turned on, so the
 /// referee is never left with a switch on and nowhere to type. Pops `true` on
 /// confirm; the caller switches override back off otherwise.

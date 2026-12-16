@@ -422,42 +422,29 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
     if (confirmed != true) notifier.setOverride(false, '');
   }
 
-  Future<void> _confirmFinishSet() async {
-    if (ref.read(scorePanelNotifierProvider(widget.params)).isSubmitting) {
-      return;
-    }
-    final score = ref.read(scorePanelNotifierProvider(widget.params).notifier);
-    if (score.rejectTiedRallySet()) return;
-    final message = score.finishSetConfirmMessage();
-    if (message == null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => FinishSetDialog(params: widget.params, message: message),
-    );
-    if (confirmed != true || !mounted) return;
-    await score.finishSet();
-  }
-
-  /// Chọn đội thắng rồi lưu kết quả; lưu xong thì đóng màn chấm điểm, lỗi thì
-  /// giữ màn để cảnh báo hiện ở tab.
-  Future<void> _pickWinner() async {
-    if (ref.read(scorePanelNotifierProvider(widget.params)).isSubmitting ||
-        _pickWinnerOpen) {
-      return;
-    }
+  /// KẾT THÚC: one popup with an END SET and an END MATCH card. Ending the
+  /// match saves the result and closes the scoring page; on an error the page
+  /// stays so the warning shows in the tab.
+  Future<void> _openEnd() async {
+    // A save in progress still opens the popup, with its buttons locked.
+    if (_pickWinnerOpen) return;
     _pickWinnerOpen = true;
-    final int? winner;
+    final int? picked;
     try {
-      winner = await showDialog<int>(
+      picked = await showDialog<int>(
         context: context,
-        builder: (_) => PickWinnerDialog(params: widget.params),
+        builder: (_) => PickleballEndDialog(params: widget.params),
       );
     } finally {
       _pickWinnerOpen = false;
     }
-    if (winner == null || !mounted) return;
+    if (picked == null || !mounted) return;
     final score = ref.read(scorePanelNotifierProvider(widget.params).notifier);
-    await score.completeMatch(winner);
+    if (picked == 0) {
+      await score.finishSet();
+      return;
+    }
+    await score.completeMatch(picked);
     if (!mounted) return;
     final latest = ref.read(scorePanelNotifierProvider(widget.params));
     if (!latest.isSubmitting && latest.errorMessage == null) {
@@ -582,9 +569,6 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
         (MediaQuery.orientationOf(context) == Orientation.landscape
             ? Axis.horizontal
             : Axis.vertical);
-    final scoreNotifier = ref.read(
-      scorePanelNotifierProvider(widget.params).notifier,
-    );
 
     // A cancelled match is over: the repository maps it to 'cancelled', which
     // is neither isCompleted nor isScheduled.
@@ -611,10 +595,6 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
           if (set.isFinished) CourtSetScore(set.score1, set.score2),
       ],
       topTrailing: widget.topTrailing,
-      finishSetEnabled:
-          !score.isSubmitting &&
-          scoreNotifier.finishSetConfirmMessage() != null,
-      pickWinnerEnabled: !score.isSubmitting,
       onScoreChange: canEdit
           ? (team, increment) => unawaited(
               _scoreOrStart(
@@ -630,10 +610,8 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
           : null,
       onDrop: canEdit ? _applyDrop : null,
       onSwitchEnds: canEdit ? () => unawaited(_apply(swapEndsNow)) : null,
-      // A save in progress locks both icons (and the handlers refuse): a
-      // second tap would save twice.
-      onFinishSet: canChangeScore ? _confirmFinishSet : null,
-      onPickWinner: canChangeScore ? _pickWinner : null,
+      // KẾT THÚC opens the two-card popup; a save in progress is refused there.
+      onEndMatch: canChangeScore ? _openEnd : null,
       onToggleOverride: canEdit && !isLite ? _toggleOverride : null,
       onForceWin: canEdit ? widget.onForceWin : null,
       scoringMenu: canEdit && isLite

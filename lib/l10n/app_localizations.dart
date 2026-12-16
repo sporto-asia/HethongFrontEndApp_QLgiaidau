@@ -4424,6 +4424,36 @@ abstract class AppLocalizations {
   /// **'Chọn đội thắng'**
   String get pickleballCourtPickWinner;
 
+  /// No description provided for @pickleballEndSetTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'KẾT THÚC SET {set}'**
+  String pickleballEndSetTitle(int set);
+
+  /// No description provided for @pickleballEndMatchTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'KẾT THÚC TRẬN'**
+  String get pickleballEndMatchTitle;
+
+  /// No description provided for @pickleballEndSetScore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Set {set}: {score1}-{score2}'**
+  String pickleballEndSetScore(int set, int score1, int score2);
+
+  /// No description provided for @pickleballEndNoPoints.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có điểm'**
+  String get pickleballEndNoPoints;
+
+  /// No description provided for @pickleballEndTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hoà, đánh tiếp tới khi hơn điểm'**
+  String get pickleballEndTied;
+
   /// No description provided for @pickleballCourtLoseServe.
   ///
   /// In vi, this message translates to:

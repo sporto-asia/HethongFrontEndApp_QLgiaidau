@@ -2302,6 +2302,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pickleballCourtPickWinner => 'Chọn đội thắng';
 
   @override
+  String pickleballEndSetTitle(int set) {
+    return 'KẾT THÚC SET $set';
+  }
+
+  @override
+  String get pickleballEndMatchTitle => 'KẾT THÚC TRẬN';
+
+  @override
+  String pickleballEndSetScore(int set, int score1, int score2) {
+    return 'Set $set: $score1-$score2';
+  }
+
+  @override
+  String get pickleballEndNoPoints => 'Chưa có điểm';
+
+  @override
+  String get pickleballEndTied => 'Đang hoà, đánh tiếp tới khi hơn điểm';
+
+  @override
   String get pickleballCourtLoseServe => 'Mất giao';
 
   @override
