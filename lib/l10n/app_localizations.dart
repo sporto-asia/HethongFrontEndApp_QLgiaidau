@@ -37669,6 +37669,12 @@ abstract class AppLocalizations {
   /// **'Tìm VĐV, mã trận, sân...'**
   String get refereeDeskSearchHint;
 
+  /// No description provided for @refereeDeskFilterOperating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang vận hành'**
+  String get refereeDeskFilterOperating;
+
   /// No description provided for @refereeDeskFilterUpcoming.
   ///
   /// In vi, this message translates to:
@@ -37680,6 +37686,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang đấu'**
   String get refereeDeskFilterLive;
+
+  /// No description provided for @refereeDeskStatusUpcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp đấu'**
+  String get refereeDeskStatusUpcoming;
 
   /// No description provided for @refereeDeskFilterAll.
   ///

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
@@ -8,7 +7,6 @@ import 'package:app_quanly_giaidau/core/utils/date_formatter_utils.dart';
 import 'package:app_quanly_giaidau/core/utils/error_parser.dart';
 import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
 import 'package:app_quanly_giaidau/core/utils/match_visibility.dart';
-import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/core/utils/tennis_game_point_display.dart';
 import 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart';
 export 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart'
@@ -16,6 +14,7 @@ export 'package:app_quanly_giaidau/core/utils/upcoming_match_sort.dart'
         compareAllRefereeMatches,
         compareLiveRefereeMatches,
         compareNaturalCourtNames,
+        compareOperatingRefereeMatches,
         compareUpcomingRefereeMatches;
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
@@ -28,7 +27,10 @@ import 'package:app_quanly_giaidau/providers/app_providers.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/tournament_match_livestreams_provider.dart';
 
-enum _DeskFilter { live, upcoming, done, all }
+enum _DeskFilter { operating, done, all }
+
+bool _isOperatingMatch(MatchModel match) =>
+    !match.isCompleted && (hasAssignedCourt(match) || match.isLive);
 
 const String _allCourtsMenuValue = '__all__';
 const String _unassignedCourtKey = '__unassigned__';
@@ -81,7 +83,7 @@ class RefereeDeskScreen extends ConsumerStatefulWidget {
 }
 
 class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
-  _DeskFilter? _filter;
+  _DeskFilter _filter = _DeskFilter.operating;
   String? _selectedDivisionId;
   String? _selectedCourtKey;
   String _searchQuery = '';
@@ -107,17 +109,6 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  _DeskFilter _effectiveFilter(List<MatchModel> matches) {
-    if (_filter != null) return _filter!;
-    final hasLive = matches.any((m) => m.isLive && !m.isCompleted);
-    if (hasLive) return _DeskFilter.live;
-    final hasUpcoming = matches.any(
-      (m) => m.isScheduled && hasAssignedCourt(m),
-    );
-    if (hasUpcoming) return _DeskFilter.upcoming;
-    return _DeskFilter.all;
   }
 
   List<MatchModel> _applySearch(List<MatchModel> matches) {
@@ -298,34 +289,26 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
                 return key == effectiveCourtKey;
               }).toList();
 
-        final liveCount = courtFiltered
-            .where((m) => m.isLive && !m.isCompleted)
-            .length;
-        final upcomingCount = courtFiltered
-            .where((m) => m.isScheduled && hasAssignedCourt(m))
-            .length;
+        final operatingCount = courtFiltered.where(_isOperatingMatch).length;
         final doneCount = courtFiltered.where((m) => m.isCompleted).length;
-        final activeFilter = _effectiveFilter(searched);
+        final activeFilter = _filter;
         final showUnassignedOption =
-            hasUnassigned && activeFilter != _DeskFilter.upcoming;
+            hasUnassigned && activeFilter != _DeskFilter.operating;
         final resolvedCourtKey =
-            activeFilter == _DeskFilter.upcoming &&
+            activeFilter == _DeskFilter.operating &&
                 effectiveCourtKey == _unassignedCourtKey
             ? null
             : effectiveCourtKey;
 
         final filtered = switch (activeFilter) {
-          _DeskFilter.live =>
-            courtFiltered.where((m) => m.isLive && !m.isCompleted).toList()
-              ..sort(
-                (a, b) =>
-                    compareLiveRefereeMatches(a, b, livestreams: livestreams),
+          _DeskFilter.operating =>
+            courtFiltered.where(_isOperatingMatch).toList()..sort(
+              (a, b) => compareOperatingRefereeMatches(
+                a,
+                b,
+                livestreams: livestreams,
               ),
-          _DeskFilter.upcoming =>
-            courtFiltered
-                .where((m) => m.isScheduled && hasAssignedCourt(m))
-                .toList()
-              ..sort(compareUpcomingRefereeMatches),
+            ),
           _DeskFilter.done =>
             courtFiltered.where((m) => m.isCompleted).toList(),
           _DeskFilter.all =>
@@ -342,8 +325,7 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
           tournament: tournament,
           divisions: divisions,
           activeFilter: activeFilter,
-          liveCount: liveCount,
-          upcomingCount: upcomingCount,
+          operatingCount: operatingCount,
           doneCount: doneCount,
           allCount: courtFiltered.length,
           courtOptions: courtOptions,
@@ -388,16 +370,12 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
           return _RefereeMatchCard(
             match: match,
             roundLabel: roundLabel,
-            showStatusBadge: activeFilter == _DeskFilter.all,
+            showStatusBadge:
+                activeFilter == _DeskFilter.operating ||
+                activeFilter == _DeskFilter.all,
             isLivestreaming: isLivestreaming,
             isOpening: _openingMatchId == match.id,
             onOpenScoreboard: () => _openScoreboard(match),
-            onOpenLive: () => context.push(
-              NavigationHelper.getLiveMatchRoute(
-                widget.tournamentId,
-                match.id,
-              ),
-            ),
           );
         }
 
@@ -480,8 +458,7 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
     required Tournament? tournament,
     required List<Map<String, dynamic>> divisions,
     required _DeskFilter activeFilter,
-    required int liveCount,
-    required int upcomingCount,
+    required int operatingCount,
     required int doneCount,
     required int allCount,
     required List<MapEntry<String, String>> courtOptions,
@@ -535,18 +512,15 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
                   ),
                 ),
               ),
-              if (courtOptions.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                _CourtDropdownButton(
-                  courtOptions: courtOptions,
-                  hasUnassigned: hasUnassigned,
-                  selectedCourtKey: effectiveCourtKey,
-                  onSelected: (key) => setState(() {
-                    _filter ??= activeFilter;
-                    _selectedCourtKey = key;
-                  }),
-                ),
-              ],
+              const SizedBox(width: 8),
+              _CourtDropdownButton(
+                courtOptions: courtOptions,
+                hasUnassigned: hasUnassigned,
+                selectedCourtKey: effectiveCourtKey,
+                onSelected: (key) => setState(() {
+                  _selectedCourtKey = key;
+                }),
+              ),
             ],
           ),
           if (divisions.length > 1) ...[
@@ -575,18 +549,11 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
               scrollDirection: Axis.horizontal,
               children: [
                 _FilterChip(
-                  label: '${l10n.refereeDeskFilterLive} ($liveCount)',
-                  selected: activeFilter == _DeskFilter.live,
-                  accent: colors.error,
-                  onTap: () => setState(() => _filter = _DeskFilter.live),
-                ),
-                const SizedBox(width: 8),
-                _FilterChip(
-                  label: '${l10n.refereeDeskFilterUpcoming} ($upcomingCount)',
-                  selected: activeFilter == _DeskFilter.upcoming,
+                  label: '${l10n.refereeDeskFilterOperating} ($operatingCount)',
+                  selected: activeFilter == _DeskFilter.operating,
                   accent: AppTheme.primary,
                   onTap: () => setState(() {
-                    _filter = _DeskFilter.upcoming;
+                    _filter = _DeskFilter.operating;
                     if (_selectedCourtKey == _unassignedCourtKey) {
                       _selectedCourtKey = null;
                     }
@@ -804,7 +771,6 @@ class _RefereeMatchCard extends StatelessWidget {
     this.isLivestreaming = false,
     required this.isOpening,
     required this.onOpenScoreboard,
-    required this.onOpenLive,
   });
 
   final MatchModel match;
@@ -813,7 +779,6 @@ class _RefereeMatchCard extends StatelessWidget {
   final bool isLivestreaming;
   final bool isOpening;
   final VoidCallback onOpenScoreboard;
-  final VoidCallback onOpenLive;
 
   Widget? _buildCourtBadge(AppColorsExtension colors, AppLocalizations l10n) {
     final hasCourt = hasAssignedCourt(match);
@@ -825,13 +790,6 @@ class _RefereeMatchCard extends StatelessWidget {
       match.isCompleted,
       slot,
     )) {
-      (true, false, 'PRIMARY') when !match.isLive => (
-        label: courtLabel.isNotEmpty
-            ? l10n.refereeDeskCourtReady(courtLabel)
-            : l10n.refereeDeskCourtReadyNoName,
-        color: colors.success,
-        icon: Icons.play_circle_filled_rounded,
-      ),
       (true, false, 'PREPARED') => (
         label: courtLabel.isNotEmpty
             ? l10n.refereeDeskCourtNext(courtLabel)
@@ -856,24 +814,24 @@ class _RefereeMatchCard extends StatelessWidget {
 
     return Container(
       key: ValueKey('referee-desk-court-badge-${match.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: badge.color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: badge.color.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(badge.icon, size: 14, color: badge.color),
-          const SizedBox(width: 4),
+          Icon(badge.icon, size: 17, color: badge.color),
+          const SizedBox(width: 5),
           Flexible(
             child: Text(
               badge.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: badge.color,
               ),
@@ -895,17 +853,16 @@ class _RefereeMatchCard extends StatelessWidget {
         : null;
 
     final (statusLabel, statusColor) = match.isCompleted
-        ? (l10n.refereeDeskFilterDone, colors.success)
+        ? (l10n.refereeDeskFilterDone, colors.textSecondary)
         : match.isLive
-        ? (l10n.refereeDeskFilterLive, colors.error)
-        : (l10n.refereeDeskFilterUpcoming, AppTheme.primary);
+        ? (l10n.refereeDeskFilterLive, colors.success)
+        : (l10n.refereeDeskStatusUpcoming, AppTheme.primary);
 
     final courtBadge = _buildCourtBadge(colors, l10n);
     final isNearEnd = isTennisMatchNearEnd(match);
 
     final metaParts = <String>[
       if ((match.matchCode ?? '').trim().isNotEmpty) match.matchCode!.trim(),
-      if (roundLabel.isNotEmpty) roundLabel,
       if (courtBadge == null && (match.courtName ?? '').trim().isNotEmpty)
         match.courtName!.trim(),
       if (match.scheduledTime != null)
@@ -927,85 +884,127 @@ class _RefereeMatchCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (courtBadge != null ||
+              roundLabel.isNotEmpty ||
               showStatusBadge ||
               isNearEnd ||
               isLivestreaming ||
               metaParts.isNotEmpty) ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ?courtBadge,
-                if (isLivestreaming)
-                  Container(
-                    key: ValueKey('referee-desk-livestream-${match.id}'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.error.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: colors.error.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.videocam_rounded,
-                          size: 12,
-                          color: colors.error,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          l10n.refereeDeskLivestreamBadge,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: colors.error,
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ?courtBadge,
+                      if (roundLabel.isNotEmpty)
+                        Container(
+                          key: ValueKey('referee-desk-round-badge-${match.id}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.bgDark,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: Text(
+                            roundLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textPrimary,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                if (isNearEnd)
-                  Container(
-                    key: ValueKey('referee-desk-near-end-${match.id}'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.warning.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: colors.warning.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.timer_outlined,
-                          size: 12,
-                          color: colors.warning,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          l10n.tennisNearEndBadge,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: colors.warning,
+                      if (isLivestreaming)
+                        Container(
+                          key: ValueKey('referee-desk-livestream-${match.id}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.error.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: colors.error.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.videocam_rounded,
+                                size: 12,
+                                color: colors.error,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                l10n.refereeDeskLivestreamBadge,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.error,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                      if (isNearEnd)
+                        Container(
+                          key: ValueKey('referee-desk-near-end-${match.id}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.warning.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: colors.warning.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.timer_outlined,
+                                size: 12,
+                                color: colors.warning,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                l10n.tennisNearEndBadge,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.warning,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (metaParts.isNotEmpty)
+                        Text(
+                          metaParts.join(' • '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.textMuted,
+                          ),
+                        ),
+                    ],
                   ),
-                if (showStatusBadge)
+                ),
+                if (showStatusBadge) ...[
+                  const SizedBox(width: 8),
                   Container(
                     key: ValueKey('referee-desk-status-badge-${match.id}'),
                     padding: const EdgeInsets.symmetric(
@@ -1025,13 +1024,7 @@ class _RefereeMatchCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (metaParts.isNotEmpty)
-                  Text(
-                    metaParts.join(' • '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: colors.textMuted),
-                  ),
+                ],
               ],
             ),
           ],
@@ -1078,22 +1071,12 @@ class _RefereeMatchCard extends StatelessWidget {
               else
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: onOpenLive,
+                    key: ValueKey('referee-desk-details-${match.id}'),
+                    onPressed: isOpening ? null : onOpenScoreboard,
                     icon: const Icon(Icons.visibility_outlined, size: 18),
                     label: Text(l10n.liveMatchDetails),
                   ),
                 ),
-              if (!match.isCompleted) ...[
-                const SizedBox(width: 8),
-                IconButton(
-                  tooltip: l10n.resultsScore_openLive,
-                  onPressed: onOpenLive,
-                  icon: Icon(
-                    Icons.live_tv_rounded,
-                    color: isLivestreaming ? colors.error : colors.textSecondary,
-                  ),
-                ),
-              ],
             ],
           ),
         ],

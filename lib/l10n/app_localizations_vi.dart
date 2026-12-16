@@ -20997,10 +20997,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get refereeDeskSearchHint => 'Tìm VĐV, mã trận, sân...';
 
   @override
+  String get refereeDeskFilterOperating => 'Đang vận hành';
+
+  @override
   String get refereeDeskFilterUpcoming => 'Sắp diễn ra';
 
   @override
   String get refereeDeskFilterLive => 'Đang đấu';
+
+  @override
+  String get refereeDeskStatusUpcoming => 'Sắp đấu';
 
   @override
   String get refereeDeskFilterAll => 'Tất cả';

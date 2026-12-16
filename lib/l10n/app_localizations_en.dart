@@ -21086,10 +21086,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refereeDeskSearchHint => 'Search player, match code, court...';
 
   @override
+  String get refereeDeskFilterOperating => 'In Operation';
+
+  @override
   String get refereeDeskFilterUpcoming => 'Upcoming';
 
   @override
   String get refereeDeskFilterLive => 'Live';
+
+  @override
+  String get refereeDeskStatusUpcoming => 'Upcoming';
 
   @override
   String get refereeDeskFilterAll => 'All';

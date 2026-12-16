@@ -170,3 +170,52 @@ int compareAllRefereeMatches(
   if (tierA == 2) return compareUpcomingRefereeMatches(a, b);
   return _compareCourtAndScheduleTieBreaker(a, b);
 }
+
+int _operatingWithinCourtTier(MatchModel match) {
+  if (match.isLive && !match.isCompleted) return 0;
+  final slot = match.operationsSlot?.trim().toUpperCase();
+  return switch (slot) {
+    'PRIMARY' => 1,
+    'PREPARED' => 3,
+    _ => 2,
+  };
+}
+
+/// Sorts the "Operating" (Đang vận hành) tab on the referee desk:
+/// 1) Live + actively streaming at the very top,
+/// 2) Natural court order ("Sân 1", "Sân 2", "Sân 10"...; unassigned last),
+/// 3) Within the same court: ongoing / PRIMARY first, then others, then PREPARED,
+/// 4) Scheduled time, round, match order, id.
+int compareOperatingRefereeMatches(
+  MatchModel a,
+  MatchModel b, {
+  Map<String, MatchLivestreamSummary>? livestreams,
+}) {
+  final streamA = _isLiveWithStream(a, livestreams);
+  final streamB = _isLiveWithStream(b, livestreams);
+  if (streamA != streamB) return streamA ? -1 : 1;
+
+  final courtA = normalizedCourtName(a) ?? a.courtId?.trim() ?? '';
+  final courtB = normalizedCourtName(b) ?? b.courtId?.trim() ?? '';
+  if (courtA.isEmpty != courtB.isEmpty) {
+    return courtA.isEmpty ? 1 : -1;
+  }
+  if (courtA.isNotEmpty) {
+    final courtCmp = compareNaturalCourtNames(courtA, courtB);
+    if (courtCmp != 0) return courtCmp;
+  }
+
+  final withinA = _operatingWithinCourtTier(a);
+  final withinB = _operatingWithinCourtTier(b);
+  if (withinA != withinB) return withinA.compareTo(withinB);
+
+  final timeCmp = _compareNullableDateAsc(a.scheduledTime, b.scheduledTime);
+  if (timeCmp != 0) return timeCmp;
+
+  final roundCmp = _effectiveRoundNumber(a).compareTo(_effectiveRoundNumber(b));
+  if (roundCmp != 0) return roundCmp;
+
+  final orderCmp = _effectiveMatchOrder(a).compareTo(_effectiveMatchOrder(b));
+  if (orderCmp != 0) return orderCmp;
+  return a.id.compareTo(b.id);
+}

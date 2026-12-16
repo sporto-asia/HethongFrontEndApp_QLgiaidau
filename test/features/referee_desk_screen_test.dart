@@ -1,6 +1,8 @@
+import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/official_score_modal.dart';
 import 'package:app_quanly_giaidau/features/tournament/screens/referee_desk_screen.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -76,6 +78,7 @@ Widget _buildApp(
       ).overrideWithBuild((ref, notifier) => livestreams),
     ],
     child: MaterialApp(
+      theme: AppTheme.lightTheme,
       locale: const Locale('vi'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -114,23 +117,46 @@ void main() {
     await tester.pumpWidget(_buildApp(matches));
     await tester.pumpAndSettle();
 
-    // Defaults to live tab when at least one live match exists.
+    // Defaults to Đang vận hành tab with both live and upcoming (court-assigned) matches.
     expect(find.text('Nguyễn Văn A'), findsOneWidget);
-    expect(find.text('NHẬP TỈ SỐ'), findsOneWidget);
-    expect(find.text('Lê Văn C'), findsNothing);
-
-    // Switch to upcoming tab.
-    await tester.tap(find.text('Sắp diễn ra (1)'));
-    await tester.pumpAndSettle();
-
     expect(find.text('Lê Văn C'), findsOneWidget);
-    expect(find.text('NHẬP TỈ SỐ'), findsOneWidget);
-    expect(find.text('Nguyễn Văn A'), findsNothing);
+    expect(find.text('Hoàng Văn E'), findsNothing);
+    expect(find.text('NHẬP TỈ SỐ'), findsNWidgets(2));
+    expect(find.byIcon(Icons.live_tv_rounded), findsNothing);
 
-    // Search filters across upcoming matches.
+    // Status badges: "Đang đấu" (green) and "Sắp đấu" (primary) in Đang vận hành.
+    expect(find.text('Đang đấu'), findsOneWidget);
+    expect(find.text('Sắp đấu'), findsOneWidget);
+    final liveBadgeText = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('referee-desk-status-badge-m_live')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(
+      liveBadgeText.style?.color,
+      AppTheme.lightTheme.extension<AppColorsExtension>()!.success,
+    );
+    final upBadgeText = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('referee-desk-status-badge-m_up')),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(upBadgeText.style?.color, AppTheme.primary);
+
+    // Tab order (3 tabs): Đang vận hành -> Đã xong -> Tất cả.
+    final operatingX = tester.getTopLeft(find.text('Đang vận hành (2)')).dx;
+    final doneX = tester.getTopLeft(find.text('Đã xong (1)')).dx;
+    final allX = tester.getTopLeft(find.text('Tất cả (3)')).dx;
+    expect(operatingX, lessThan(doneX));
+    expect(doneX, lessThan(allX));
+
+    // Search filters across operating matches.
     await tester.enterText(find.byType(TextField), 'Sân 2');
     await tester.pumpAndSettle();
     expect(find.text('Lê Văn C'), findsOneWidget);
+    expect(find.text('Nguyễn Văn A'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'Sân 99');
     await tester.pumpAndSettle();
@@ -397,34 +423,38 @@ void main() {
     final dropdown = find.byKey(const ValueKey('referee-desk-court-dropdown'));
     expect(dropdown, findsOneWidget);
 
-    // Open dropdown -> select Sân 1 -> stays on Đang đấu tab & filters to Sân 1.
+    // Open dropdown -> select Sân 1 -> stays on Đang vận hành & shows Sân 1's live + prepared matches.
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
-    expect(find.text('Sân 10'), findsOneWidget);
+    expect(find.text('Sân 10'), findsWidgets);
     await tester.tap(find.text('Sân 1').last);
     await tester.pumpAndSettle();
 
     expect(find.text('Live Sân 1'), findsOneWidget);
-    expect(find.text('Sắp diễn ra (1)'), findsOneWidget);
-
-    // Switch to Sắp diễn ra -> shows only Sân 1's upcoming match.
-    await tester.tap(find.text('Sắp diễn ra (1)'));
-    await tester.pumpAndSettle();
     expect(find.text('Trận kế Sân 1'), findsOneWidget);
     expect(find.text('Sân 1 · Trận kế'), findsOneWidget);
+    expect(find.text('Sẵn sàng Sân 10'), findsNothing);
 
-    // While on Sắp diễn ra, select Sân 10 -> stays on Sắp diễn ra (no tab jump).
+    // Select Sân 10 -> stays on Đang vận hành (no tab jump).
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
     expect(find.text('Chưa xếp sân'), findsNothing);
     await tester.tap(find.text('Sân 10').last);
     await tester.pumpAndSettle();
     expect(find.text('Sẵn sàng Sân 10'), findsOneWidget);
-    expect(find.text('Sân 10 · Sẵn sàng'), findsOneWidget);
+    expect(find.text('Sân 10 · Sẵn sàng'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('referee-desk-court-badge-m_up_prim')),
+        matching: find.text('Sân 10'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Trận kế Sân 1'), findsNothing);
 
-    // Select All courts -> shows assigned upcoming matches in priority order,
-    // hides unassigned matches and hides redundant status badge inside cards.
+    // Select All courts -> shows operating matches in natural court order
+    // (Sân 1 live -> Sân 1 prepared -> Sân 10 primary), hides unassigned matches,
+    // and shows status badges inside cards.
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tất cả').last);
@@ -435,18 +465,21 @@ void main() {
     expect(find.text('Chưa xếp sân'), findsNothing);
     expect(
       find.byKey(const ValueKey('referee-desk-status-badge-m_up_prim')),
-      findsNothing,
+      findsOneWidget,
     );
 
-    final primaryPos = tester.getTopLeft(find.text('Sẵn sàng Sân 10')).dy;
-    final preparedPos = tester.getTopLeft(find.text('Trận kế Sân 1')).dy;
-    expect(primaryPos, lessThan(preparedPos));
+    final liveS1Pos = tester.getTopLeft(find.text('Live Sân 1')).dy;
+    final prepS1Pos = tester.getTopLeft(find.text('Trận kế Sân 1')).dy;
+    final primS10Pos = tester.getTopLeft(find.text('Sẵn sàng Sân 10')).dy;
+    expect(liveS1Pos, lessThan(prepS1Pos));
+    expect(prepS1Pos, lessThan(primS10Pos));
 
-    expect(find.text('Sân 10 · Sẵn sàng'), findsOneWidget);
+    expect(find.text('Sân 10 · Sẵn sàng'), findsNothing);
+    expect(find.text('Sân 10'), findsOneWidget);
     expect(find.text('Sân 1 · Trận kế'), findsOneWidget);
 
     // Switch to All tab -> unassigned match & status badge are visible.
-    await tester.drag(find.text('Sắp diễn ra (2)'), const Offset(-250, 0));
+    await tester.drag(find.text('Đang vận hành (3)'), const Offset(-250, 0));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Tất cả (4)'));
     await tester.pumpAndSettle();
@@ -486,16 +519,51 @@ void main() {
       await tester.pumpWidget(_buildApp(matches));
       await tester.pumpAndSettle();
 
-      // Ongoing match should show court name without "· Sẵn sàng".
+      // Ongoing match should show court name without "· Sẵn sàng" and enlarged labels.
       expect(find.text('Đang đấu A'), findsOneWidget);
       expect(find.text('Sân 1'), findsOneWidget);
       expect(find.text('Sân 1 · Sẵn sàng'), findsNothing);
 
-      // Switch to Đã xong tab -> completed match shows "Thông tin chi tiết".
+      final courtBadgeText = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('referee-desk-court-badge-m_live_prim')),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(courtBadgeText.style?.fontSize, greaterThanOrEqualTo(14));
+
+      final roundBadgeText = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('referee-desk-round-badge-m_live_prim')),
+          matching: find.byType(Text),
+        ),
+      );
+      expect(roundBadgeText.style?.fontSize, lessThan(14));
+
+      // Status badge ("Đang đấu") is pinned at the top-right corner.
+      final courtBadgeTopRight = tester.getTopRight(
+        find.byKey(const ValueKey('referee-desk-court-badge-m_live_prim')),
+      );
+      final statusBadgeTopLeft = tester.getTopLeft(
+        find.byKey(const ValueKey('referee-desk-status-badge-m_live_prim')),
+      );
+      expect(statusBadgeTopLeft.dx, greaterThan(courtBadgeTopRight.dx));
+      expect(
+        (statusBadgeTopLeft.dy - courtBadgeTopRight.dy).abs(),
+        lessThanOrEqualTo(4),
+      );
+
+      // Switch to Đã xong tab -> completed match shows "Thông tin chi tiết"
+      // and tapping it opens the referee scoreboard modal instead of live stream.
       await tester.tap(find.text('Đã xong (1)'));
       await tester.pumpAndSettle();
       expect(find.text('Đã xong A'), findsOneWidget);
       expect(find.text('Thông tin chi tiết'), findsOneWidget);
+      expect(find.byIcon(Icons.live_tv_rounded), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('referee-desk-details-m_done_1')));
+      await tester.pumpAndSettle();
+      expect(find.byType(OfficialScorePage), findsOneWidget);
     },
   );
 
@@ -553,12 +621,28 @@ void main() {
       await tester.pumpWidget(_buildApp(matches, livestreams: livestreams));
       await tester.pumpAndSettle();
 
-      // Live tab defaults to active, with active-livestream match at the top.
+      // Đang vận hành tab defaults to active, with active-livestream match at the top,
+      // followed by remaining matches in natural court order (Sân 1, Sân 2, Sân 3).
       final activeLiveY = tester.getTopLeft(find.text('Đang Live C')).dy;
-      final noStreamY = tester.getTopLeft(find.text('Không Stream A')).dy;
-      final idleStreamY = tester.getTopLeft(find.text('Idle Stream B')).dy;
-      expect(activeLiveY, lessThan(noStreamY));
-      expect(activeLiveY, lessThan(idleStreamY));
+      final s1Y = tester.getTopLeft(find.text('Không Stream A')).dy;
+      final s2Y = tester.getTopLeft(find.text('Idle Stream B')).dy;
+      expect(activeLiveY, lessThan(s1Y));
+      expect(s1Y, lessThan(s2Y));
+
+      await tester.scrollUntilVisible(
+        find.text('Sắp Đấu D'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sắp Đấu D'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Đang Live C'),
+        -200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
 
       expect(
         find.byKey(const ValueKey('referee-desk-livestream-m_live_active_stream')),
@@ -574,10 +658,6 @@ void main() {
       );
 
       // Switch to Tất cả tab -> active-livestream match remains at the very top.
-      await tester.drag(find.text('Đang đấu (3)'), const Offset(-250, 0));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Tất cả (4)'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Tất cả (4)'));
       await tester.pumpAndSettle();
 
@@ -592,6 +672,21 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Sắp Đấu D'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'defaults to Đang vận hành and shows court dropdown even when tournament has no court-assigned matches',
+    (tester) async {
+      await tester.pumpWidget(_buildApp(const []));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('referee-desk-court-dropdown')),
+        findsOneWidget,
+      );
+      expect(find.text('Đang vận hành (0)'), findsOneWidget);
+      expect(find.text('Không có trận phù hợp'), findsOneWidget);
     },
   );
 }
