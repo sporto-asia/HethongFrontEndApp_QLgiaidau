@@ -876,6 +876,13 @@
   },
   "courtEndSetNeedsGame": "Finish the game in play before ending the set",
   "courtEndMatchNoScore": "No game played yet: the match cannot end.",
+  "courtTiebreakWon": "{team} wins the tie-break",
+  "@courtTiebreakWon": {
+    "placeholders": {
+      "team": {"type": "String"}
+    }
+  },
+  "courtTiebreakKeepSet": "End the game only",
   "courtTiebreakTarget": "Tie-break to {points} points",
   "@courtTiebreakTarget": {
     "placeholders": {

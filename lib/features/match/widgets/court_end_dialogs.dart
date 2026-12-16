@@ -114,14 +114,14 @@ class EndMatchDialog extends StatelessWidget {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
+        spacing: 8,
         children: [
           FilledButton(
             onPressed: canFinishSet ? () => Navigator.pop(context, 0) : null,
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF334155),
               foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(_bigButtonHeight),
+              minimumSize: const Size.fromHeight(48),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -158,6 +158,44 @@ class EndMatchDialog extends StatelessWidget {
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.close),
+        ),
+      ],
+    );
+  }
+}
+
+/// A tie-break just won: end the set and start the next one, or only the
+/// game (play goes on in this set). Pops true for the next set.
+class TiebreakDoneDialog extends StatelessWidget {
+  const TiebreakDoneDialog({
+    super.key,
+    required this.teamName,
+    required this.setNumber,
+  });
+
+  final String teamName;
+
+  /// Number of the set being played.
+  final int setNumber;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(
+        l10n.courtTiebreakWon(teamName),
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.courtTiebreakKeepSet),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.courtEndSetNext(setNumber, setNumber + 1)),
         ),
       ],
     );

@@ -85,7 +85,27 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
       );
       if (advantage == null || !mounted) return;
     }
+    final before = ref.read(scorePanelNotifierProvider(widget.params));
     _notifier.tennisAwardPoint(first, advantagePlay: advantage);
+    await _askAfterTiebreak(before, teamName);
+  }
+
+  /// A tie-break just won (Lite closes sets by hand): ask at once whether the
+  /// set ends and the next one starts, or play goes on in this set.
+  Future<void> _askAfterTiebreak(ScorePanelState before, String team) async {
+    final after = ref.read(scorePanelNotifierProvider(widget.params));
+    if (!before.tennisInTiebreak || after.tennisInTiebreak) return;
+    if (after.isMatchComplete || _notifier.finishSetConfirmMessage() == null) {
+      return;
+    }
+    final nextSet = await showDialog<bool>(
+      context: context,
+      builder: (_) => TiebreakDoneDialog(
+        teamName: team,
+        setNumber: _notifier.currentSetNumber,
+      ),
+    );
+    if (nextSet == true && mounted) await _notifier.finishSet();
   }
 
   /// "Change serve": the ball goes to the next server where they stand now.

@@ -2450,6 +2450,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'No game played yet: the match cannot end.';
 
   @override
+  String courtTiebreakWon(String team) {
+    return '$team wins the tie-break';
+  }
+
+  @override
+  String get courtTiebreakKeepSet => 'End the game only';
+
+  @override
   String courtTiebreakTarget(int points) {
     return 'Tie-break to $points points';
   }

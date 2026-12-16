@@ -884,6 +884,13 @@
   },
   "courtEndSetNeedsGame": "Đánh xong game đang dở rồi mới kết thúc set được",
   "courtEndMatchNoScore": "Chưa có game nào: chưa kết thúc trận được.",
+  "courtTiebreakWon": "{team} thắng tiebreak",
+  "@courtTiebreakWon": {
+    "placeholders": {
+      "team": {"type": "String"}
+    }
+  },
+  "courtTiebreakKeepSet": "Chỉ kết thúc game",
   "courtTiebreakTarget": "Tiebreak tới {points} điểm",
   "@courtTiebreakTarget": {
     "placeholders": {

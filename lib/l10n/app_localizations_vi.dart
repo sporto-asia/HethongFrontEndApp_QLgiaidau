@@ -2440,6 +2440,14 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa có game nào: chưa kết thúc trận được.';
 
   @override
+  String courtTiebreakWon(String team) {
+    return '$team thắng tiebreak';
+  }
+
+  @override
+  String get courtTiebreakKeepSet => 'Chỉ kết thúc game';
+
+  @override
   String courtTiebreakTarget(int points) {
     return 'Tiebreak tới $points điểm';
   }

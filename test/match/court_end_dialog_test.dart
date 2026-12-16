@@ -98,5 +98,43 @@ void main() {
         );
       },
     );
+
+    testWidgets('TC-COURT-TBD-01 a won tie-break asks: next set or go on', (
+      tester,
+    ) async {
+      final result = <bool?>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result.add(
+                await showDialog<bool>(
+                  context: context,
+                  builder: (_) =>
+                      const TiebreakDoneDialog(teamName: 'A', setNumber: 1),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('A thắng tiebreak'), findsOneWidget);
+      await tester.tap(find.text('Kết thúc set 1, sang set 2'));
+      await tester.pumpAndSettle();
+      expect(result, [true]);
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chỉ kết thúc game'));
+      await tester.pumpAndSettle();
+      expect(result, [true, false]);
+    });
   });
 }
