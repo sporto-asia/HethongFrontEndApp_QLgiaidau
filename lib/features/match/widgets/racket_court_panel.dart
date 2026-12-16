@@ -481,6 +481,10 @@ class _RacketCourtPanelState extends ConsumerState<RacketCourtPanel> {
             ? (advantage) => _notifier.tennisSetDeuceRule(advantage: advantage)
             : null,
         deuceAdvantage: !state.tennisNoAd,
+        onSetTiebreakTarget: tennis && !readOnly
+            ? _notifier.tennisSetTiebreakTarget
+            : null,
+        tiebreakTarget: state.tennisPlan.tiebreakTarget,
         onPickServer: tennisDoubles
             ? (team, i) => unawaited(_tapTennis(team, i, title(team, i)))
             : picking

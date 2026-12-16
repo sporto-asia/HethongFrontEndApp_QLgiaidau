@@ -743,11 +743,7 @@ void main() {
       );
       _panel(c).tennisToggleTiebreak();
       _tennisPoints(c, true, 7);
-      // Switched on by hand: it counts on until the referee ends it (KẾT THÚC).
-      expect(_state(c).tennisInTiebreak, isTrue);
-      expect(_state(c).tennis!.team1GamePoints, 7);
-      expect(_panel(c).tennisToggleTiebreak(), isFalse);
-      expect(_panel(c).tennisCloseTiebreak(), isTrue);
+      // Seven points with a 2 point lead end it, switched on by hand or not.
 
       expect(_state(c).finishedSets.last.score1, 4);
       expect(_state(c).finishedSets.last.score2, 3);

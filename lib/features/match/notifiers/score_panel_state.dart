@@ -328,6 +328,10 @@ class ScorePanelState {
   /// false: golden point); null until picked, then the configuration rules.
   final bool? tennisDeuceRule;
 
+  /// Tie-break target (7 or 10 points) the referee picked from the ⋯ menu;
+  /// null keeps the configuration.
+  final int? tennisTiebreakPick;
+
   const ScorePanelState({
     required this.config,
     this.finishedSets = const [],
@@ -348,6 +352,7 @@ class ScorePanelState {
     this.tennisCourt = const TennisCourtState(),
     this.refereeTier = RefereeScoringTier.professional,
     this.tennisDeuceRule,
+    this.tennisTiebreakPick,
   });
 
   /// Số set thắng.
@@ -437,6 +442,7 @@ class ScorePanelState {
     TennisCourtState? tennisCourt,
     RefereeScoringTier? refereeTier,
     bool? tennisDeuceRule,
+    int? tennisTiebreakPick,
   }) => ScorePanelState(
     config: config ?? this.config,
     finishedSets: finishedSets ?? this.finishedSets,
@@ -457,5 +463,6 @@ class ScorePanelState {
     tennisCourt: tennisCourt ?? this.tennisCourt,
     refereeTier: refereeTier ?? this.refereeTier,
     tennisDeuceRule: tennisDeuceRule ?? this.tennisDeuceRule,
+    tennisTiebreakPick: tennisTiebreakPick ?? this.tennisTiebreakPick,
   );
 }

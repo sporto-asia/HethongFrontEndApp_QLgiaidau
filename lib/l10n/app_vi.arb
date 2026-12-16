@@ -884,6 +884,18 @@
   },
   "courtEndSetNeedsGame": "Đánh xong game đang dở rồi mới kết thúc set được",
   "courtEndMatchNoScore": "Chưa có game nào: chưa kết thúc trận được.",
+  "courtTiebreakTarget": "Tiebreak tới {points} điểm",
+  "@courtTiebreakTarget": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtTiebreakTargetSwitch": "Bấm để đổi sang {points} điểm",
+  "@courtTiebreakTargetSwitch": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
   "courtEndMatchReason": "Trọng tài kết thúc trận theo tỉ số trên sân",
   "courtSwapped": "Đã đổi chỗ {a} ↔ {b}",
   "@courtSwapped": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},

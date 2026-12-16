@@ -757,6 +757,24 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     _rememberDeuceRule(advantage);
   }
 
+  /// Tie-break target from the ⋯ menu. A tie-break already past the new
+  /// target with a 2 point lead ends at once.
+  void tennisSetTiebreakTarget(int points) {
+    if (state.isMatchComplete || state.tennisTiebreakPick == points) return;
+    state = state.copyWith(tennisTiebreakPick: points);
+    if (!state.tennisInTiebreak) return;
+    final gamesBefore = _tennisGames();
+    _checkTennisGameEnd();
+    if (_tennisGames() == gamesBefore) return;
+    _racketEndsAfterTennisPoint(gamesBefore);
+    _persistTennisCourt();
+    if (state.isMatchComplete) {
+      unawaited(_syncSetsToBackend());
+    } else {
+      _scheduleLiveSync();
+    }
+  }
+
   void _rememberDeuceRule(bool advantage) {
     if (state.tennisDeuceRule == advantage) return;
     state = state.copyWith(tennisDeuceRule: advantage);
@@ -839,9 +857,8 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     if (state.isMatchComplete) return;
     final t = state.tennis;
     if (t == null) return;
-    // A tie-break switched on by hand counts on until the referee switches it
-    // off; one the rules call for ends at its target with a 2 point lead.
-    if (state.tennisInTiebreak && !state.tennisTiebreakByRule) return;
+    // Any tie-break, switched on by hand or by the rules, ends at its target
+    // with a 2 point lead; KẾT THÚC can close it before that.
     bool won(int a, int b) => tennisGameWon(
       a: a,
       b: b,

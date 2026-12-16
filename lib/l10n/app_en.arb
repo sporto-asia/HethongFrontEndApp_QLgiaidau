@@ -876,6 +876,18 @@
   },
   "courtEndSetNeedsGame": "Finish the game in play before ending the set",
   "courtEndMatchNoScore": "No game played yet: the match cannot end.",
+  "courtTiebreakTarget": "Tie-break to {points} points",
+  "@courtTiebreakTarget": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtTiebreakTargetSwitch": "Tap to switch to {points} points",
+  "@courtTiebreakTargetSwitch": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
   "courtEndMatchReason": "The referee ended the match at the score on court",
   "courtSwapped": "Swapped {a} ↔ {b}",
   "tennisGamePointsInfo": "Game points",

@@ -409,51 +409,96 @@ void main() {
     );
   });
 
-  group('TC-TN-TBM the Tiebreak switch: +1 a point, KẾT THÚC ends it', () {
-    test('a tie-break never ends by itself', () {
-      final c = _container(_config());
-      expect(_panel(c).tennisToggleTiebreak(), isTrue);
-      _points(c, true, 9);
-      expect(_state(c).finishedSets, isEmpty);
-      expect(_state(c).tennis!.team1GamePoints, 9);
-    });
+  group(
+    'TC-TN-TBM the Tiebreak switch: ends at its target, or from KẾT THÚC',
+    () {
+      test(
+        'TC-TN-TBM-01 a tie-break switched on by hand ends at 7 with a 2 point lead',
+        () {
+          final c = _container(_config());
+          expect(_panel(c).tennisToggleTiebreak(), isTrue);
+          _points(c, true, 6);
+          _points(c, false, 6);
+          _points(c, true, 1);
+          // 7-6: one point ahead is not enough.
+          expect(_state(c).finishedSets, isEmpty);
+          _points(c, true, 1);
 
-    test('TC-TN-TBM-02 the switch cannot end a tie-break that has points', () {
-      final c = _container(_config());
-      _panel(c).tennisToggleTiebreak();
-      _points(c, true, 9);
-      _points(c, false, 7);
+          final set = _state(c).finishedSets.last;
+          expect((set.score1, set.score2), (1, 0));
+          expect(_state(c).tennis!.isTiebreak, isFalse);
+        },
+      );
 
-      expect(_state(c).tennisCanToggleTiebreak, isFalse);
-      expect(_panel(c).tennisToggleTiebreak(), isFalse);
-      expect(_state(c).tennis!.team1GamePoints, 9);
-      expect(_state(c).finishedSets, isEmpty);
-    });
+      test(
+        'TC-TN-TBM-02 the switch cannot end a tie-break that has points',
+        () {
+          final c = _container(_config());
+          _panel(c).tennisToggleTiebreak();
+          _points(c, true, 5);
+          _points(c, false, 3);
 
-    test('TC-TN-TBM-03 closing it gives the game to the leader', () {
-      final c = _container(_config());
-      _panel(c).tennisToggleTiebreak();
-      _points(c, true, 9);
-      _points(c, false, 7);
+          expect(_state(c).tennisCanToggleTiebreak, isFalse);
+          expect(_panel(c).tennisToggleTiebreak(), isFalse);
+          expect(_state(c).tennis!.team1GamePoints, 5);
+          expect(_state(c).finishedSets, isEmpty);
+        },
+      );
 
-      expect(_panel(c).tennisCloseTiebreak(), isTrue);
+      test('TC-TN-TBM-03 closing it gives the game to the leader', () {
+        final c = _container(_config());
+        _panel(c).tennisToggleTiebreak();
+        _points(c, true, 5);
+        _points(c, false, 3);
 
-      final set = _state(c).finishedSets.last;
-      expect((set.score1, set.score2), (1, 0));
-      expect(_state(c).tennis!.isTiebreak, isFalse);
-      expect(_state(c).tennis!.team1GamePoints, 0);
-    });
+        expect(_panel(c).tennisCloseTiebreak(), isTrue);
 
-    test('TC-TN-TBM-04 a tied tie-break cannot be closed', () {
-      final c = _container(_config());
-      _panel(c).tennisToggleTiebreak();
-      _points(c, true, 5);
-      _points(c, false, 5);
-      expect(_state(c).tennisCanToggleTiebreak, isFalse);
-      expect(_panel(c).tennisCloseTiebreak(), isFalse);
-      expect(_state(c).tennis!.team1GamePoints, 5);
-    });
-  });
+        final set = _state(c).finishedSets.last;
+        expect((set.score1, set.score2), (1, 0));
+        expect(_state(c).tennis!.isTiebreak, isFalse);
+        expect(_state(c).tennis!.team1GamePoints, 0);
+      });
+
+      test('TC-TN-TBM-04 a tied tie-break cannot be closed', () {
+        final c = _container(_config());
+        _panel(c).tennisToggleTiebreak();
+        _points(c, true, 5);
+        _points(c, false, 5);
+        expect(_state(c).tennisCanToggleTiebreak, isFalse);
+        expect(_panel(c).tennisCloseTiebreak(), isFalse);
+        expect(_state(c).tennis!.team1GamePoints, 5);
+      });
+
+      test('TC-TN-TBM-05 the ⋯ menu moves the target to 10 points', () {
+        final c = _container(_config());
+        _panel(c).tennisSetTiebreakTarget(10);
+        expect(_state(c).tennisPlan.tiebreakTarget, 10);
+        _panel(c).tennisToggleTiebreak();
+        _points(c, true, 7);
+        expect(_state(c).finishedSets, isEmpty);
+        _points(c, true, 3);
+
+        final set = _state(c).finishedSets.last;
+        expect((set.score1, set.score2), (1, 0));
+      });
+
+      test(
+        'TC-TN-TBM-06 lowering the target ends a tie-break already past it',
+        () {
+          final c = _container(_config());
+          _panel(c).tennisSetTiebreakTarget(10);
+          _panel(c).tennisToggleTiebreak();
+          _points(c, false, 8);
+          _points(c, true, 5);
+
+          _panel(c).tennisSetTiebreakTarget(7);
+
+          final set = _state(c).finishedSets.last;
+          expect((set.score1, set.score2), (0, 1));
+        },
+      );
+    },
+  );
 
   group('TC-TN-ROT Change serve hands the serve to the next server', () {
     test('singles: the other player serves, undo takes it back', () {
