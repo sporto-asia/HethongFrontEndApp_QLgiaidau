@@ -990,6 +990,13 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
     return true;
   }
 
+  /// Lite, from the ⋯ menu: the set ends at the target with any lead (false)
+  /// or needs a 2 point lead (true). This match only, on this device.
+  void pickleballSetWinByTwo(bool winByTwo) {
+    if (state.isMatchComplete) return;
+    state = state.copyWith(pickleballWinByTwoPick: winByTwo);
+  }
+
   /// The serving team loses a rally. Doubles: server 1 -> server 2 -> other
   /// team. The opening serve of a game has a single fault, so it passes
   /// straight to the other team (server 1).
@@ -1951,11 +1958,13 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         state.rally != null) {
       final rally = state.rally!;
       if (rally.currentP1 > 0 || rally.currentP2 > 0) {
+        // A tied set has no winner: it is sent as still being played, the
+        // server refuses a finished one that is tied.
         finalSets.add(
           SetScoreData(
             score1: rally.currentP1,
             score2: rally.currentP2,
-            isFinished: true,
+            isFinished: rally.currentP1 != rally.currentP2,
           ),
         );
       } else if (state.isOpenScoring &&

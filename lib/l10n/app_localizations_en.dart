@@ -2516,6 +2516,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String courtSetEndNow(int points) {
+    return 'To $points points: end at once';
+  }
+
+  @override
+  String courtSetWinByTwo(int points) {
+    return 'To $points points: win by 2';
+  }
+
+  @override
+  String get courtSetRuleSwitch => 'Tap to switch';
+
+  @override
   String get courtEndMatchReason =>
       'The referee ended the match at the score on court';
 

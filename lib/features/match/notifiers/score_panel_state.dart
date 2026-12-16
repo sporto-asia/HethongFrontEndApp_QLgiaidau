@@ -332,6 +332,11 @@ class ScorePanelState {
   /// null keeps the configuration.
   final int? tennisTiebreakPick;
 
+  /// Lite pickleball rule the referee picked from the ⋯ menu: the set ends at
+  /// the target with any lead (false) or needs a 2 point lead (true); null
+  /// keeps the configuration.
+  final bool? pickleballWinByTwoPick;
+
   const ScorePanelState({
     required this.config,
     this.finishedSets = const [],
@@ -353,6 +358,7 @@ class ScorePanelState {
     this.refereeTier = RefereeScoringTier.professional,
     this.tennisDeuceRule,
     this.tennisTiebreakPick,
+    this.pickleballWinByTwoPick,
   });
 
   /// Số set thắng.
@@ -443,6 +449,7 @@ class ScorePanelState {
     RefereeScoringTier? refereeTier,
     bool? tennisDeuceRule,
     int? tennisTiebreakPick,
+    bool? pickleballWinByTwoPick,
   }) => ScorePanelState(
     config: config ?? this.config,
     finishedSets: finishedSets ?? this.finishedSets,
@@ -464,5 +471,7 @@ class ScorePanelState {
     refereeTier: refereeTier ?? this.refereeTier,
     tennisDeuceRule: tennisDeuceRule ?? this.tennisDeuceRule,
     tennisTiebreakPick: tennisTiebreakPick ?? this.tennisTiebreakPick,
+    pickleballWinByTwoPick:
+        pickleballWinByTwoPick ?? this.pickleballWinByTwoPick,
   );
 }

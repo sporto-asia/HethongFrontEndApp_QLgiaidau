@@ -124,13 +124,15 @@ CourtEndCard? _gameCard(
       (number: number, text: text, enabled: false);
   final t = s.tennis;
   final points = (t?.team1GamePoints ?? 0) + (t?.team2GamePoints ?? 0);
-  if (s.config.scoringModel == SportScoringModel.tennisSet &&
-      s.gameLeader == 0 &&
-      points > 0) {
+  final tennis = s.config.scoringModel == SportScoringModel.tennisSet;
+  if (tennis && s.gameLeader == 0 && points > 0) {
     return blocked(l10n.courtEndGameTied);
   }
   final set = s.openSetNow;
-  if (set == null) return blocked(l10n.courtEndSetEmpty);
+  if (set == null) {
+    // Rally sports have no games: the set has no point yet.
+    return blocked(tennis ? l10n.courtEndSetEmpty : l10n.pickleballEndNoPoints);
+  }
   if (set.score1 == set.score2) {
     return blocked(l10n.courtEndSetTied(_score(set)));
   }

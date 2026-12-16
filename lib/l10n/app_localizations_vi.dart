@@ -2506,6 +2506,19 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String courtSetEndNow(int points) {
+    return 'Tới $points điểm: kết thúc luôn';
+  }
+
+  @override
+  String courtSetWinByTwo(int points) {
+    return 'Tới $points điểm: phải hơn 2';
+  }
+
+  @override
+  String get courtSetRuleSwitch => 'Bấm để đổi';
+
+  @override
   String get courtEndMatchReason =>
       'Trọng tài kết thúc trận theo tỉ số trên sân';
 

@@ -938,6 +938,19 @@
       "points": {"type": "int"}
     }
   },
+  "courtSetEndNow": "To {points} points: end at once",
+  "@courtSetEndNow": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtSetWinByTwo": "To {points} points: win by 2",
+  "@courtSetWinByTwo": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtSetRuleSwitch": "Tap to switch",
   "courtEndMatchReason": "The referee ended the match at the score on court",
   "courtSwapped": "Swapped {a} ↔ {b}",
   "tennisGamePointsInfo": "Game points",

@@ -945,6 +945,19 @@
       "points": {"type": "int"}
     }
   },
+  "courtSetEndNow": "Tới {points} điểm: kết thúc luôn",
+  "@courtSetEndNow": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtSetWinByTwo": "Tới {points} điểm: phải hơn 2",
+  "@courtSetWinByTwo": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "courtSetRuleSwitch": "Bấm để đổi",
   "courtEndMatchReason": "Trọng tài kết thúc trận theo tỉ số trên sân",
   "courtSwapped": "Đã đổi chỗ {a} ↔ {b}",
   "@courtSwapped": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},

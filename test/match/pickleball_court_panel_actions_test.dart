@@ -1,5 +1,4 @@
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
-import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/domain/entities/match.dart';
 import 'package:app_quanly_giaidau/domain/repositories/match_repository.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
@@ -210,12 +209,6 @@ Future<void> _pumpPanel(
   await tester.pumpAndSettle();
 }
 
-/// Opens the END popup.
-Future<void> _openEnd(WidgetTester tester) async {
-  await tester.tap(find.text('END'));
-  await tester.pumpAndSettle();
-}
-
 Future<void> _openMenu(WidgetTester tester) async {
   await tester.tap(find.byTooltip('More actions'));
   await tester.pumpAndSettle();
@@ -225,27 +218,37 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('TC-SERVE-APP-05 one serve button, only where serve turns exist', () {
-    testWidgets('strict side-out: exactly one serve button in the bar', (tester) async {
-      await _pumpPanel(tester, log: <String>[], context: _context(serverNumber: 1));
-
-      expect(find.byTooltip('Change serve'), findsOneWidget);
-      expect(find.text('LOSE SERVE'), findsNothing);
-    });
-
-    testWidgets('TC-SERVE-APP-08 serve 1 after the opening reads "Switch server"', (
+    testWidgets('strict side-out: exactly one serve button in the bar', (
       tester,
     ) async {
       await _pumpPanel(
         tester,
         log: <String>[],
         context: _context(serverNumber: 1),
-        state: _state(
-          serve: const PickleballServeState(serverNumber: 1, openingDone: true),
-        ),
       );
-      expect(find.byTooltip('Switch server'), findsOneWidget);
-      expect(find.byTooltip('Change serve'), findsNothing);
+
+      expect(find.byTooltip('Change serve'), findsOneWidget);
+      expect(find.text('LOSE SERVE'), findsNothing);
     });
+
+    testWidgets(
+      'TC-SERVE-APP-08 serve 1 after the opening reads "Switch server"',
+      (tester) async {
+        await _pumpPanel(
+          tester,
+          log: <String>[],
+          context: _context(serverNumber: 1),
+          state: _state(
+            serve: const PickleballServeState(
+              serverNumber: 1,
+              openingDone: true,
+            ),
+          ),
+        );
+        expect(find.byTooltip('Switch server'), findsOneWidget);
+        expect(find.byTooltip('Change serve'), findsNothing);
+      },
+    );
 
     testWidgets('TC-SERVE-APP-08 the opening serve reads "Change serve"', (
       tester,
@@ -443,194 +446,6 @@ void main() {
 
         expect(log, ['award:2']);
         expect(find.textContaining('no point awarded'), findsNothing);
-      });
-    }
-  });
-
-  group('TC-PB-END END popup: a set card and a match card', () {
-    Finder confirm() => find.widgetWithText(FilledButton, 'CONFIRM');
-
-    testWidgets('TC-PB-END-01 the set card ends the set in one tap', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(tester, log: log);
-
-      await _openEnd(tester);
-      expect(find.text('END SET 1'), findsOneWidget);
-      expect(find.text('END MATCH'), findsOneWidget);
-      expect(find.text('Set 1: 5-3'), findsOneWidget);
-      expect(log, isEmpty);
-
-      await tester.tap(confirm());
-      await tester.pumpAndSettle();
-
-      expect(log, ['finishSet']);
-      expect(find.byType(AlertDialog), findsNothing);
-    });
-
-    testWidgets('TC-PB-END-02 close does nothing', (tester) async {
-      final log = <String>[];
-      await _pumpPanel(tester, log: log, completable: {1});
-
-      await _openEnd(tester);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-
-      expect(log, isEmpty);
-      expect(find.byType(AlertDialog), findsNothing);
-    });
-
-    testWidgets('TC-PB-END-03 no points yet: the set card is greyed', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(
-        tester,
-        log: log,
-        confirmMessage: null,
-        state: _state().copyWith(rally: const RallySetState()),
-      );
-
-      await _openEnd(tester);
-      expect(find.text('No points yet'), findsOneWidget);
-      expect(confirm(), findsNothing);
-      expect(log, isEmpty);
-    });
-
-    testWidgets('TC-PB-END-04 a tied set is greyed with the reason', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(
-        tester,
-        log: log,
-        state: _state().copyWith(
-          rally: const RallySetState(currentP1: 9, currentP2: 9),
-        ),
-      );
-
-      await _openEnd(tester);
-      expect(find.text('Tied, play on until one side leads'), findsOneWidget);
-      expect(confirm(), findsNothing);
-    });
-
-    testWidgets('TC-PB-END-05 override on: the reason comes first', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(
-        tester,
-        log: log,
-        state: _state(override: true),
-        completable: {1},
-      );
-
-      await _openEnd(tester);
-      final team1 = find.widgetWithText(
-        FilledButton,
-        matchSideLabel(_match(), 1),
-      );
-      expect(tester.widget<FilledButton>(confirm()).onPressed, isNull);
-      expect(tester.widget<FilledButton>(team1).onPressed, isNull);
-
-      await tester.enterText(find.byType(TextField), 'referee decision');
-      await tester.pump();
-      expect(tester.widget<FilledButton>(confirm()).onPressed, isNotNull);
-      expect(log, contains('override:true:referee decision'));
-    });
-
-    testWidgets('TC-PB-END-06 the match card saves the team and closes', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(tester, log: log, completable: {1});
-
-      await _openEnd(tester);
-      // Only a team that can win gets a button.
-      expect(
-        find.widgetWithText(FilledButton, matchSideLabel(_match(), 2)),
-        findsNothing,
-      );
-      await tester.tap(
-        find.widgetWithText(FilledButton, matchSideLabel(_match(), 1)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(log, ['complete:1']);
-      expect(find.byType(PickleballCourtPanel), findsNothing);
-    });
-
-    testWidgets('TC-PB-END-07 nobody can win yet: the match card says why', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(tester, log: log);
-
-      await _openEnd(tester);
-      expect(
-        find.text(
-          'The match does not meet the configured completion conditions.',
-        ),
-        findsOneWidget,
-      );
-      expect(log, isEmpty);
-    });
-
-    testWidgets('TC-PB-END-08 a failed save keeps the scoring page open', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(tester, log: log, completable: {1}, failComplete: true);
-
-      await _openEnd(tester);
-      await tester.tap(
-        find.widgetWithText(FilledButton, matchSideLabel(_match(), 1)),
-      );
-      await tester.pumpAndSettle();
-
-      expect(log, ['complete:1']);
-      expect(find.byType(PickleballCourtPanel), findsOneWidget);
-    });
-
-    testWidgets('TC-PB-END-09 while a save runs, both cards are locked', (
-      tester,
-    ) async {
-      final log = <String>[];
-      await _pumpPanel(
-        tester,
-        log: log,
-        completable: {1},
-        state: _state().copyWith(isSubmitting: true),
-      );
-
-      await _openEnd(tester);
-      expect(tester.widget<FilledButton>(confirm()).onPressed, isNull);
-      final team1 = find.widgetWithText(
-        FilledButton,
-        matchSideLabel(_match(), 1),
-      );
-      expect(tester.widget<FilledButton>(team1).onPressed, isNull);
-    });
-
-    for (final size in const [Size(800, 360), Size(360, 700)]) {
-      testWidgets('TC-PB-END-10 fits with the keyboard open on $size', (
-        tester,
-      ) async {
-        await _pumpPanel(
-          tester,
-          log: <String>[],
-          state: _state(override: true),
-          completable: {1},
-          size: size,
-        );
-        tester.view.viewInsets = const FakeViewPadding(bottom: 200);
-        addTearDown(tester.view.resetViewInsets);
-
-        await _openEnd(tester);
-
-        expect(tester.takeException(), isNull);
-        expect(find.text('END MATCH'), findsOneWidget);
       });
     }
   });

@@ -4748,6 +4748,24 @@ abstract class AppLocalizations {
   /// **'Bấm để đổi sang {points} điểm'**
   String courtTiebreakTargetSwitch(int points);
 
+  /// No description provided for @courtSetEndNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới {points} điểm: kết thúc luôn'**
+  String courtSetEndNow(int points);
+
+  /// No description provided for @courtSetWinByTwo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới {points} điểm: phải hơn 2'**
+  String courtSetWinByTwo(int points);
+
+  /// No description provided for @courtSetRuleSwitch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bấm để đổi'**
+  String get courtSetRuleSwitch;
+
   /// No description provided for @courtEndMatchReason.
   ///
   /// In vi, this message translates to:

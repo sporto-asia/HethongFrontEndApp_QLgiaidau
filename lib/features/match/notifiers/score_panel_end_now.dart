@@ -1,3 +1,4 @@
+import 'package:app_quanly_giaidau/domain/services/score_validator.dart';
 import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
@@ -42,6 +43,21 @@ extension ScorePanelEndNow on ScorePanelState {
       _ => base,
     };
     return set.score1 + set.score2 == 0 ? null : set;
+  }
+
+  /// Lite pickleball: the set needs a 2 point lead (up to the points cap);
+  /// false ends it at the target with any lead.
+  bool get pickleballWinByTwo => pickleballWinByTwoPick ?? config.mustWinByTwo;
+
+  /// The rally set being played has reached its end by [pickleballWinByTwo];
+  /// Lite then offers KẾT THÚC instead of closing the set itself.
+  bool get pickleballSetDue {
+    final r = rally;
+    if (_isTennis || r == null) return false;
+    return isSetComplete(
+      SetScoreData(score1: r.currentP1, score2: r.currentP2),
+      config.copyWith(mustWinByTwo: pickleballWinByTwo),
+    );
   }
 
   /// Sets as they would be saved, and the team with more sets (0: tied).
