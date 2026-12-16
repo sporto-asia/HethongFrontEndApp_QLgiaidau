@@ -604,7 +604,7 @@ class _PickleballCourtPanelState extends ConsumerState<PickleballCourtPanel> {
       receiverCanScore: receiverCanScore,
       autoSwitchEnds: court.autoSwitchEnds,
       overrideEnabled: score.overrideEnabled,
-      startedAt: _isOver(match) ? null : match?.startedAt,
+      // No match clock, like tennis: on an upright phone it sat on the ⋯ button.
       setNumber: courtContext.setIndex + 1,
       sets: [
         for (final set in score.finishedSets)

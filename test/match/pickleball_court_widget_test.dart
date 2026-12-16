@@ -227,10 +227,12 @@ MatchModel _match({
   String status = 'LIVE',
   List<String>? team1,
   List<String>? team2,
+  DateTime? startedAt,
 }) => MatchModel.fromJson({
   'id': 'match-1',
   'tournamentId': 'tournament-1',
   'status': status,
+  'startedAt': ?startedAt?.toIso8601String(),
   'team1Members': team1 ?? _team1,
   'team2Members': team2 ?? _team2,
 }, 'match-1');
@@ -246,6 +248,8 @@ Future<void> _pumpPanel(
   List<String>? team1Members,
   List<String>? team2Members,
   bool liveContext = false,
+  DateTime? startedAt,
+  bool settle = true,
 }) async {
   final state =
       scoreState ??
@@ -258,7 +262,12 @@ Future<void> _pumpPanel(
       overrides: [
         singleMatchProvider.overrideWith(
           (ref, params) => Stream.value(
-            _match(status: status, team1: team1Members, team2: team2Members),
+            _match(
+              status: status,
+              team1: team1Members,
+              team2: team2Members,
+              startedAt: startedAt,
+            ),
           ),
         ),
         pickleballCourtContextProvider.overrideWith((ref, params) {
@@ -286,7 +295,11 @@ Future<void> _pumpPanel(
       child: _app(PickleballCourtPanel(params: _params, canScore: canScore)),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
 
 /// Press, wait for the long-press, drag over [to] and release.
@@ -740,6 +753,30 @@ void main() {
   });
 
   group('panel', () {
+    testWidgets(
+      'TC-PB-LIKE-TENNIS-02 no match clock, the ⋯ button stands alone',
+      (tester) async {
+        // Upright phone: a clock in the corner sat on top of the ⋯ button.
+        tester.view.physicalSize = const Size(412, 860);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await _pumpPanel(
+          tester,
+          canScore: true,
+          repository: _EchoCourtRepository(),
+          startedAt: DateTime.now().subtract(const Duration(minutes: 70)),
+          settle: false,
+        );
+
+        // Like tennis: no elapsed time in the top row.
+        expect(
+          find.textContaining(RegExp(r'^\d+:\d\d(:\d\d)?$')),
+          findsNothing,
+        );
+        expect(find.byTooltip('More actions'), findsOneWidget);
+      },
+    );
+
     testWidgets('shows controls only to users who can score', (tester) async {
       await _pumpPanel(
         tester,
