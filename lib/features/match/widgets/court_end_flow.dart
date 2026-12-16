@@ -2,6 +2,7 @@ import 'package:app_quanly_giaidau/domain/services/sport_rule_service.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_end_now.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_notifier.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
+import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/court_end_dialogs.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
@@ -23,17 +24,36 @@ Future<void> endMatchFromCourt(
   if (state.isSubmitting || state.isMatchComplete) return;
   final notifier = ref.read(provider.notifier);
   final l10n = AppLocalizations.of(context)!;
+  final game = _gameCard(state, names, l10n);
+  final set = _setCard(state, notifier.currentSetNumber, l10n);
+  final match = _matchCard(state, names, l10n);
+  final offerTiebreak = _canOfferTiebreak(state);
+  if (!(game?.enabled ?? false) &&
+      !set.enabled &&
+      !match.enabled &&
+      !offerTiebreak) {
+    // Nothing can be ended: a note instead of a dialog with no button.
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.courtEndNothing)));
+    return;
+  }
   final picked = await showDialog<int>(
     context: context,
     barrierDismissible: false,
     builder: (_) => CourtEndDialog(
       names: names,
-      game: _gameCard(state, names, l10n),
-      set: _setCard(state, notifier.currentSetNumber, l10n),
-      match: _matchCard(state, names, l10n),
+      game: game,
+      set: set,
+      match: match,
+      offerTiebreak: offerTiebreak,
     ),
   );
   if (picked == null || !context.mounted) return;
+  if (picked == CourtEndDialog.pickTiebreak) {
+    notifier.tennisToggleTiebreak();
+    return;
+  }
   if (picked == CourtEndDialog.pickGame) {
     notifier.tennisCloseGame();
     return;
@@ -57,6 +77,13 @@ Future<void> _endSet(WidgetRef ref, MatchControlParams params) async {
   if (ref.read(provider).isMatchComplete) return;
   if (notifier.currentSetNumber != setBefore) return;
   await notifier.finishSet();
+}
+
+/// A tennis set tied in games, no point played: a tie-break decides it.
+bool _canOfferTiebreak(ScorePanelState s) {
+  final set = s.openSetNow;
+  if (set == null || set.score1 != set.score2) return false;
+  return s.tennisCanToggleTiebreak && !s.tennisInTiebreak;
 }
 
 String _score(SetScoreData set) => '${set.score1}-${set.score2}';

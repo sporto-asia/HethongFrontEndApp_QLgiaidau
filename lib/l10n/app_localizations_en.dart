@@ -2430,6 +2430,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'No game played yet: the match cannot end.';
 
   @override
+  String get courtEndPlayTiebreak => 'Play a tie-break';
+
+  @override
+  String get courtEndNothing => 'Nothing to end yet: score a point first';
+
+  @override
   String get courtEndTitle => 'End';
 
   @override

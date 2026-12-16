@@ -2420,6 +2420,12 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa có game nào: chưa kết thúc trận được.';
 
   @override
+  String get courtEndPlayTiebreak => 'Đánh tiebreak';
+
+  @override
+  String get courtEndNothing => 'Chưa có gì để kết thúc: bấm điểm trước';
+
+  @override
   String get courtEndTitle => 'Kết thúc';
 
   @override

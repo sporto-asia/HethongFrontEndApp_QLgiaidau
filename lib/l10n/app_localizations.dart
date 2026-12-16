@@ -4622,6 +4622,18 @@ abstract class AppLocalizations {
   /// **'Chưa có game nào: chưa kết thúc trận được.'**
   String get courtEndMatchNoScore;
 
+  /// No description provided for @courtEndPlayTiebreak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh tiebreak'**
+  String get courtEndPlayTiebreak;
+
+  /// No description provided for @courtEndNothing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có gì để kết thúc: bấm điểm trước'**
+  String get courtEndNothing;
+
   /// No description provided for @courtEndTitle.
   ///
   /// In vi, this message translates to:

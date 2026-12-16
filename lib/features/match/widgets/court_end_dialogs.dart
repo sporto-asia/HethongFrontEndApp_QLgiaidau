@@ -72,10 +72,15 @@ class CourtEndDialog extends StatefulWidget {
     this.game,
     required this.set,
     required this.match,
+    this.offerTiebreak = false,
   });
 
   static const pickGame = -1;
   static const pickSet = 0;
+  static const pickTiebreak = -2;
+
+  /// The set is tied: its card offers a tie-break to decide it.
+  final bool offerTiebreak;
 
   final List<String> names;
 
@@ -145,6 +150,15 @@ class _CourtEndDialogState extends State<CourtEndDialog> {
           color: const Color(0xFF334155),
           onTap: () => Navigator.pop(context, CourtEndDialog.pickSet),
         ),
+        fallback: widget.offerTiebreak
+            ? _CardButton(
+                id: 'court-end-tiebreak',
+                label: l10n.courtEndPlayTiebreak,
+                color: const Color(0xFFB45309),
+                onTap: () =>
+                    Navigator.pop(context, CourtEndDialog.pickTiebreak),
+              )
+            : null,
       ),
       _EndCard(
         title: l10n.courtEndMatch,
@@ -218,6 +232,7 @@ class _EndCard extends StatelessWidget {
     required this.card,
     this.button,
     this.buttons = const [],
+    this.fallback,
   });
 
   final String title;
@@ -225,10 +240,13 @@ class _EndCard extends StatelessWidget {
   final Widget? button;
   final List<Widget> buttons;
 
+  /// Shown instead when the card cannot act (a way to unblock it).
+  final Widget? fallback;
+
   @override
   Widget build(BuildContext context) {
     final button = this.button;
-    final actions = card.enabled ? [?button, ...buttons] : const <Widget>[];
+    final actions = card.enabled ? [?button, ...buttons] : [?fallback];
     final grey = Theme.of(context).disabledColor;
     return Container(
       padding: const EdgeInsets.all(10),

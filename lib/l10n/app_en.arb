@@ -865,6 +865,8 @@
   "courtEndMatchConfirm": "CONFIRM",
   "courtEndSetOnly": "End this set only",
   "courtEndMatchNoScore": "No game played yet: the match cannot end.",
+  "courtEndPlayTiebreak": "Play a tie-break",
+  "courtEndNothing": "Nothing to end yet: score a point first",
   "courtEndTitle": "End",
   "courtEndGame": "End game",
   "courtEndGameTakes": "{team} takes the game → {score}",

@@ -119,5 +119,22 @@ void main() {
         },
       );
     }
+
+    testWidgets('TC-COURT-END-06 a tied set offers a tie-break', (
+      tester,
+    ) async {
+      final result = await _open(
+        tester,
+        const CourtEndDialog(
+          names: _names,
+          set: (number: 1, text: 'Set đang hoà 1-1', enabled: false),
+          match: (text: 'Set 1 đang hoà 1-1', enabled: false, winner: 0),
+          offerTiebreak: true,
+        ),
+      );
+      await tester.tap(find.text('Đánh tiebreak'));
+      await tester.pumpAndSettle();
+      expect(result, [CourtEndDialog.pickTiebreak]);
+    });
   });
 }

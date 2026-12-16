@@ -872,6 +872,8 @@
   "courtEndMatchConfirm": "XÁC NHẬN",
   "courtEndSetOnly": "Chỉ kết thúc set này",
   "courtEndMatchNoScore": "Chưa có game nào: chưa kết thúc trận được.",
+  "courtEndPlayTiebreak": "Đánh tiebreak",
+  "courtEndNothing": "Chưa có gì để kết thúc: bấm điểm trước",
   "courtEndTitle": "Kết thúc",
   "courtEndGame": "Kết thúc game",
   "courtEndGameTakes": "{team} lấy game → {score}",
