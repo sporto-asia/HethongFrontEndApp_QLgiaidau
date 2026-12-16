@@ -38310,6 +38310,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Trận loại trực tiếp / Playoff chỉ sửa hoặc mở lại trên Web.'**
   String get officialScoreReopenWebHint;
+
+  /// No description provided for @homeRefereePopupBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang làm trọng tài'**
+  String get homeRefereePopupBadge;
+
+  /// No description provided for @homeRefereePopupDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang được phân quyền trọng tài cho giải đấu này.'**
+  String get homeRefereePopupDesc;
+
+  /// No description provided for @homeRefereePopupGoDesk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng điều khiển trọng tài'**
+  String get homeRefereePopupGoDesk;
+
+  /// No description provided for @homeRefereePopupLater.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get homeRefereePopupLater;
 }
 
 class _AppLocalizationsDelegate

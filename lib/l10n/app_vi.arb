@@ -8456,5 +8456,9 @@
   "playoffRunnerUpLabel": "Á quân",
   "playoffBronzeLabel": "Đồng hạng 3",
   "playoffOrganizerWebHint": "Chỉnh sơ đồ Playoff trên Web",
-  "officialScoreReopenWebHint": "Trận loại trực tiếp / Playoff chỉ sửa hoặc mở lại trên Web."
+  "officialScoreReopenWebHint": "Trận loại trực tiếp / Playoff chỉ sửa hoặc mở lại trên Web.",
+  "homeRefereePopupBadge": "Bạn đang làm trọng tài",
+  "homeRefereePopupDesc": "Bạn đang được phân quyền trọng tài cho giải đấu này.",
+  "homeRefereePopupGoDesk": "Bảng điều khiển trọng tài",
+  "homeRefereePopupLater": "Để sau"
 }

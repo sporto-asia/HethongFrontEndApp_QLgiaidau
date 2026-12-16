@@ -43,6 +43,60 @@ class TournamentRefereeInvite {
   bool get isPending => status.toUpperCase() == 'INVITED';
 }
 
+/// Giải đấu mới nhất mà người dùng đang làm trọng tài (`GET /tournaments/workspace/me/latest-referee`).
+class LatestRefereeTournament {
+  final String refereeId;
+  final String tournamentId;
+  final String tournamentName;
+  final String tournamentStatus;
+  final String? bannerUrl;
+  final String? sport;
+  final DateTime? assignedAt;
+  final DateTime? acceptedAt;
+
+  const LatestRefereeTournament({
+    required this.refereeId,
+    required this.tournamentId,
+    required this.tournamentName,
+    required this.tournamentStatus,
+    this.bannerUrl,
+    this.sport,
+    this.assignedAt,
+    this.acceptedAt,
+  });
+
+  factory LatestRefereeTournament.fromJson(Map<String, dynamic> json) {
+    final rawBanner = json['bannerUrl']?.toString().trim();
+    final rawSport = json['sport']?.toString().trim();
+    return LatestRefereeTournament(
+      refereeId: json['refereeId']?.toString() ?? '',
+      tournamentId: json['tournamentId']?.toString() ?? '',
+      tournamentName:
+          json['tournamentName']?.toString() ??
+          lookupAppLocalizations(
+            PlatformDispatcher.instance.locale,
+          ).workspaceDefaultTournament,
+      tournamentStatus: json['tournamentStatus']?.toString() ?? '',
+      bannerUrl: (rawBanner != null && rawBanner.isNotEmpty) ? rawBanner : null,
+      sport: (rawSport != null && rawSport.isNotEmpty) ? rawSport : null,
+      assignedAt: DateParser.parseDateOptional(json['assignedAt']),
+      acceptedAt: DateParser.parseDateOptional(json['acceptedAt']),
+    );
+  }
+
+  static const _inactiveStatuses = {
+    'DRAFT',
+    'PENDING',
+    'COMPLETED',
+    'CANCELLED',
+  };
+
+  /// Chỉ hiển thị cho các giải đang hoạt động (chưa kết thúc/huỷ/nháp).
+  bool get isActive =>
+      tournamentId.isNotEmpty &&
+      !_inactiveStatuses.contains(tournamentStatus.toUpperCase());
+}
+
 class TournamentAssignedMatch {
   final String id;
   final String tournamentId;

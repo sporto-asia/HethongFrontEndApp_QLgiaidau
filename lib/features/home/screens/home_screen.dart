@@ -15,6 +15,7 @@ import 'package:app_quanly_giaidau/providers/notification_provider.dart';
 import 'package:app_quanly_giaidau/providers/category_provider.dart';
 import 'package:app_quanly_giaidau/core/widgets/sporto_header.dart';
 import 'package:app_quanly_giaidau/features/home/widgets/featured_tournament_banner_card.dart';
+import 'package:app_quanly_giaidau/features/home/widgets/home_referee_assignment_dialog.dart';
 import 'package:app_quanly_giaidau/features/home/widgets/tournament_card_with_banner.dart';
 import 'package:app_quanly_giaidau/core/widgets/status_segment.dart';
 import 'package:app_quanly_giaidau/core/widgets/floating_bottom_nav.dart';
@@ -24,6 +25,7 @@ import 'package:app_quanly_giaidau/features/social/screens/social_list_view.dart
 
 import 'package:app_quanly_giaidau/data/models/home_projection.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
+import 'package:app_quanly_giaidau/domain/entities/tournament_workspace.dart';
 
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/features/home/widgets/global_search_screen.dart';
@@ -242,6 +244,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (ref.read(authProvider).status == AuthStatus.unauthenticated) {
         ref.read(authProvider.notifier).init();
       }
+      final latestReferee = ref
+          .read(latestRefereeTournamentProvider)
+          .asData
+          ?.value;
+      if (latestReferee != null) {
+        _maybeShowLatestRefereePopup(latestReferee);
+      }
     });
 
     // Home supports landscape/tablet layouts; do not force portrait here.
@@ -335,11 +344,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
+  void _maybeShowLatestRefereePopup(LatestRefereeTournament item) {
+    if (!item.isActive || ref.read(homeRefereePopupShownProvider)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(homeRefereePopupShownProvider)) return;
+      if (ModalRoute.of(context)?.isCurrent != true) return;
+      ref.read(homeRefereePopupShownProvider.notifier).markShown();
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => HomeRefereeAssignmentDialog(
+          tournament: item,
+          onDismiss: () => Navigator.of(dialogContext).pop(),
+          onOpenRefereeDesk: () {
+            Navigator.of(dialogContext).pop();
+            if (!mounted) return;
+            context.push('/tournaments/${item.tournamentId}/referee-desk');
+          },
+        ),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     // Warm the sport list so the header filter menu is filled on first open.
     ref.watch(categoriesProvider);
+    ref.listen<AsyncValue<LatestRefereeTournament?>>(
+      latestRefereeTournamentProvider,
+      (_, next) {
+        final item = next.asData?.value;
+        if (item != null) {
+          _maybeShowLatestRefereePopup(item);
+        }
+      },
+    );
     final tournamentsAsync = _currentIndex == 0
         ? ref.watch(tournamentsProvider)
         : null;

@@ -21420,4 +21420,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get officialScoreReopenWebHint =>
       'Knockout / Playoff matches can only be edited or reopened on Web.';
+
+  @override
+  String get homeRefereePopupBadge => 'You are a referee';
+
+  @override
+  String get homeRefereePopupDesc =>
+      'You are currently assigned as a referee for this tournament.';
+
+  @override
+  String get homeRefereePopupGoDesk => 'Referee Desk';
+
+  @override
+  String get homeRefereePopupLater => 'Later';
 }

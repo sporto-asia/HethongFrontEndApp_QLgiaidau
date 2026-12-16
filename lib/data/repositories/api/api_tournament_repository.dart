@@ -1,6 +1,6 @@
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'dart:async';
-
+import 'dart:convert';
 import 'dart:ui';
 
 import 'package:app_quanly_giaidau/core/services/app_logger.dart';
@@ -19,6 +19,7 @@ import 'package:app_quanly_giaidau/domain/entities/tournament_registration.dart'
 import 'package:app_quanly_giaidau/domain/entities/tournament_sponsor.dart';
 import 'package:app_quanly_giaidau/domain/services/manage_role_access.dart';
 import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiTournamentRepository implements ITournamentRepository {
   static const _log = AppLogger('ApiTournamentRepo');
@@ -231,6 +232,36 @@ class ApiTournamentRepository implements ITournamentRepository {
     } catch (e, stack) {
       _log.error('Error fetching tournament workspace', e, stack);
       rethrow;
+    }
+  }
+
+  @override
+  Future<LatestRefereeTournament?> getLatestRefereeTournament() async {
+    _log.debug('Fetching latest referee tournament for current user');
+    try {
+      final response = await _dioClient.dio.get(
+        '/tournaments/workspace/me/latest-referee',
+      );
+      final raw = response.data;
+      if (raw is! Map<String, dynamic>) return null;
+      final hasDataKey = raw.containsKey('data');
+      final payload = hasDataKey ? raw['data'] : raw;
+      if (payload is! Map<String, dynamic>) return null;
+      final item = LatestRefereeTournament.fromJson(payload);
+      return item.isActive ? item : null;
+    } on DioException catch (e, stack) {
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 404 || statusCode == 401 || statusCode == 403) {
+        _log.debug(
+          'Latest referee tournament unavailable ($statusCode), returning null',
+        );
+        return null;
+      }
+      _log.error('Error fetching latest referee tournament', e, stack);
+      return null;
+    } catch (e, stack) {
+      _log.error('Error fetching latest referee tournament', e, stack);
+      return null;
     }
   }
 
@@ -673,46 +704,82 @@ class ApiTournamentRepository implements ITournamentRepository {
   /// Tối đa số trang sẽ tải — giới hạn an toàn cho feed (tối đa 500 giải).
   static const int _publicMaxPages = 10;
 
-  /// Tải toàn bộ giải đấu công khai theo trang (giống web), để app hiện
-  /// đầy đủ giải đấu thay vì chỉ 1 trang 20 giải như trước.
-  ///
-  /// LƯU Ý: KHÔNG gửi `publicOnly` tới /tournaments/public — QueryTournamentDto
-  /// không khai báo param này, ValidationPipe toàn cục (forbidNonWhitelisted)
-  /// sẽ trả 400 làm feed trống (web cũng không gửi).
-  Future<List<Tournament>> _fetchAllPublicTournaments() async {
-    final List<Tournament> all = [];
-    String? cursor;
-    for (var page = 1; page <= _publicMaxPages; page++) {
-      dynamic response;
-      try {
-        response = await _dioClient.dio.get(
-          '/tournaments/public',
-          queryParameters: {
-            'limit': _publicPageSize,
-            ...?(cursor == null ? null : {'cursor': cursor}),
-          },
-        );
-      } catch (_) {
-        response = await _dioClient.dio.get(
-          '/tournaments',
-          queryParameters: {
-            'limit': _publicPageSize,
-            ...?(cursor == null ? null : {'cursor': cursor}),
-          },
-        );
-      }
-      if (response.statusCode != 200) break;
-      final parsed = _parseTournamentList(response.data);
-      all.addAll(parsed);
-      if (parsed.length < _publicPageSize) break; // đã hết dữ liệu
-      final raw = response.data;
-      final meta = raw is Map && raw['meta'] is Map
-          ? Map<String, dynamic>.from(raw['meta'] as Map)
-          : const <String, dynamic>{};
-      cursor = meta['nextCursor']?.toString();
-      if (cursor == null || cursor.isEmpty || meta['hasMore'] != true) break;
+  static const String _publicTournamentsCacheKey =
+      'cached_public_tournaments_v1';
+  static const int _publicTournamentsCacheLimit = 100;
+
+  Future<({List<Tournament> items, String? nextCursor})>
+  _fetchPublicTournamentsPage({String? cursor}) async {
+    dynamic response;
+    try {
+      response = await _dioClient.dio.get(
+        '/tournaments/public',
+        queryParameters: {
+          'limit': _publicPageSize,
+          ...?(cursor == null ? null : {'cursor': cursor}),
+        },
+      );
+    } catch (_) {
+      response = await _dioClient.dio.get(
+        '/tournaments',
+        queryParameters: {
+          'limit': _publicPageSize,
+          ...?(cursor == null ? null : {'cursor': cursor}),
+        },
+      );
     }
-    return all;
+    if (response.statusCode != 200) {
+      return (items: const <Tournament>[], nextCursor: null);
+    }
+    final parsed = _parseTournamentList(response.data);
+    if (parsed.length < _publicPageSize) {
+      return (items: parsed, nextCursor: null);
+    }
+    final raw = response.data;
+    final meta = raw is Map && raw['meta'] is Map
+        ? Map<String, dynamic>.from(raw['meta'] as Map)
+        : const <String, dynamic>{};
+    final nextCursor = meta['nextCursor']?.toString();
+    final hasMore =
+        nextCursor != null && nextCursor.isNotEmpty && meta['hasMore'] == true;
+    return (items: parsed, nextCursor: hasMore ? nextCursor : null);
+  }
+
+  Future<List<Tournament>?> _readCachedPublicTournaments() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_publicTournamentsCacheKey);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return null;
+      final cached = <Tournament>[];
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final id = map['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        cached.add(Tournament.fromJson(map, id));
+      }
+      return cached.isEmpty ? null : cached;
+    } catch (e) {
+      _log.debug('Skipping public tournaments disk cache read: $e');
+      return null;
+    }
+  }
+
+  Future<void> _writeCachedPublicTournaments(
+    List<Tournament> tournaments,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final payload = tournaments
+          .take(_publicTournamentsCacheLimit)
+          .map((t) => t.toJson())
+          .toList(growable: false);
+      await prefs.setString(_publicTournamentsCacheKey, jsonEncode(payload));
+    } catch (e) {
+      _log.debug('Skipping public tournaments disk cache write: $e');
+    }
   }
 
   @override
@@ -720,12 +787,42 @@ class ApiTournamentRepository implements ITournamentRepository {
     List<Tournament>? lastGoodValue;
     var retryDelay = const Duration(seconds: 5);
 
+    final cached = await _readCachedPublicTournaments();
+    if (cached != null && cached.isNotEmpty) {
+      lastGoodValue = cached;
+      yield cached;
+    }
+
     while (true) {
       try {
-        final value = await _fetchAllPublicTournaments();
-        lastGoodValue = value;
+        final firstPage = await _fetchPublicTournamentsPage();
+        final all = <Tournament>[...firstPage.items];
+        var nextCursor = firstPage.nextCursor;
+
+        // Phát ngay trang đầu tiên để Trang chủ render carousel & feed lập tức,
+        // thay vì đợi tải tuần tự toàn bộ các trang sau.
+        if (nextCursor != null && all.isNotEmpty) {
+          lastGoodValue = List<Tournament>.unmodifiable(all);
+          yield lastGoodValue;
+        }
+
+        for (
+          var page = 2;
+          page <= _publicMaxPages && nextCursor != null;
+          page++
+        ) {
+          final nextPage = await _fetchPublicTournamentsPage(
+            cursor: nextCursor,
+          );
+          all.addAll(nextPage.items);
+          nextCursor = nextPage.nextCursor;
+        }
+
+        final fullList = List<Tournament>.unmodifiable(all);
+        lastGoodValue = fullList;
         retryDelay = const Duration(seconds: 5);
-        yield value;
+        unawaited(_writeCachedPublicTournaments(fullList));
+        yield fullList;
         await Future<void>.delayed(const Duration(seconds: 45));
       } catch (e, stack) {
         _log.error('Error fetching tournaments in watchAll', e, stack);

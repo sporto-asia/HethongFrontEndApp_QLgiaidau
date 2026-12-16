@@ -32,6 +32,9 @@ abstract class ITournamentRepository {
     int limit = 20,
     String? role,
   });
+
+  /// Giải đấu mới nhất mà người dùng đang làm trọng tài (null nếu không có).
+  Future<LatestRefereeTournament?> getLatestRefereeTournament();
   Future<void> respondToRefereeInvite({
     required String tournamentId,
     required String refereeId,

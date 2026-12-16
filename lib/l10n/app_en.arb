@@ -8421,5 +8421,9 @@
   "playoffRunnerUpLabel": "Runner-up",
   "playoffBronzeLabel": "3rd place",
   "playoffOrganizerWebHint": "Edit Playoff bracket on Web",
-  "officialScoreReopenWebHint": "Knockout / Playoff matches can only be edited or reopened on Web."
+  "officialScoreReopenWebHint": "Knockout / Playoff matches can only be edited or reopened on Web.",
+  "homeRefereePopupBadge": "You are a referee",
+  "homeRefereePopupDesc": "You are currently assigned as a referee for this tournament.",
+  "homeRefereePopupGoDesk": "Referee Desk",
+  "homeRefereePopupLater": "Later"
 }

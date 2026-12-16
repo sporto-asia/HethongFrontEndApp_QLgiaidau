@@ -21333,4 +21333,17 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get officialScoreReopenWebHint =>
       'Trận loại trực tiếp / Playoff chỉ sửa hoặc mở lại trên Web.';
+
+  @override
+  String get homeRefereePopupBadge => 'Bạn đang làm trọng tài';
+
+  @override
+  String get homeRefereePopupDesc =>
+      'Bạn đang được phân quyền trọng tài cho giải đấu này.';
+
+  @override
+  String get homeRefereePopupGoDesk => 'Bảng điều khiển trọng tài';
+
+  @override
+  String get homeRefereePopupLater => 'Để sau';
 }

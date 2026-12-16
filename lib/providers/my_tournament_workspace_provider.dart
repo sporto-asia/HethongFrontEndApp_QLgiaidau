@@ -140,6 +140,36 @@ final myRefereeInvitesProvider = Provider<AsyncValue<List<TournamentRefereeInvit
   return workspaceAsync.whenData((workspace) => workspace.refereeInvites);
 });
 
+/// Giải đấu mới nhất mà người dùng đang làm trọng tài (`GET /tournaments/workspace/me/latest-referee`).
+final latestRefereeTournamentProvider =
+    FutureProvider<LatestRefereeTournament?>((ref) async {
+      final authState = ref.watch(authProvider);
+      if (!authState.isAuthenticated) {
+        return null;
+      }
+      final repository = ref.read(tournamentRepositoryProvider);
+      return repository.getLatestRefereeTournament();
+    });
+
+/// Cờ theo phiên mở app để pop-up trọng tài tại Trang chủ chỉ bật 1 lần mỗi lần mở app
+/// (tự đặt lại khi đăng xuất / đăng nhập lại).
+class HomeRefereePopupSessionNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.watch(authProvider.select((s) => s.isAuthenticated));
+    return false;
+  }
+
+  void markShown() {
+    state = true;
+  }
+}
+
+final homeRefereePopupShownProvider =
+    NotifierProvider<HomeRefereePopupSessionNotifier, bool>(
+      HomeRefereePopupSessionNotifier.new,
+    );
+
 class ManagedTournamentEntry {
   const ManagedTournamentEntry({
     required this.id,

@@ -119,8 +119,8 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
   static const _maxConcurrent = 3;
   static const _firstPageSize = 4;
 
-  /// Chờ một nhịp trước khi quét để đổi bộ lọc liên tục chỉ quét bộ lọc cuối.
-  static const _startDelay = Duration(milliseconds: 120);
+  /// Chờ một nhịp ngắn trước khi quét để đổi bộ lọc liên tục chỉ quét bộ lọc cuối.
+  static const _startDelay = Duration(milliseconds: 50);
   static const _tick = Duration(seconds: 30);
   static const _idleTicksBeforeRefresh = 4;
   static const _refreshGate = Duration(milliseconds: 1500);
@@ -356,7 +356,10 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
   Future<FeedPage> _fetchFirstPage(String id) async {
     final repo = ref.read(matchRepositoryProvider);
     final filter = query.status;
-    final livestreams = await _tryLoadLivestreams(id);
+    // Chạy song song livestream summary và trang trận đầu tiên để giảm một nửa độ trễ.
+    final livestreamsFuture = _tryLoadLivestreams(id);
+    Map<String, MatchLivestreamSummary>? livestreams;
+    var livestreamsResolved = false;
     final page = await fetchCursorPageWhere<MatchModel>(
       startCursor: null,
       maxExtraPages: filter == MatchStatusFilter.scheduled ? 10 : 5,
@@ -373,6 +376,10 @@ class HomeMatchFeedNotifier extends Notifier<HomeMatchFeedState> {
           limit: filter == MatchStatusFilter.scheduled ? 50 : _firstPageSize,
           trigger: 'home_feed',
         );
+        if (!livestreamsResolved) {
+          livestreams = await livestreamsFuture;
+          livestreamsResolved = true;
+        }
         return (items: result.matches, nextCursor: result.nextCursor);
       },
     );
