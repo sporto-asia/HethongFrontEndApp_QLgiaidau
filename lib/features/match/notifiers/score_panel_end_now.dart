@@ -54,7 +54,9 @@ extension ScorePanelEndNow on ScorePanelState {
       for (final set in before)
         if (set.isFinished || set.score1 + set.score2 > 0)
           set.copyWith(isFinished: true),
-      if (open != null) open.copyWith(isFinished: true),
+      // A tied set has no winner: it is sent as still being played (like a
+      // retirement), the server refuses a finished one that is tied.
+      if (open != null) open.copyWith(isFinished: open.score1 != open.score2),
     ];
     var won1 = 0;
     var won2 = 0;

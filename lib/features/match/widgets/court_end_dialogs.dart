@@ -73,6 +73,7 @@ class CourtEndDialog extends StatefulWidget {
     required this.set,
     required this.match,
     this.offerTiebreak = false,
+    this.allowUpset = false,
   });
 
   static const pickGame = -1;
@@ -81,6 +82,10 @@ class CourtEndDialog extends StatefulWidget {
 
   /// The set is tied: its card offers a tie-break to decide it.
   final bool offerTiebreak;
+
+  /// Lite: with a team ahead, a small line still lets the other one win
+  /// (an exception, against the score).
+  final bool allowUpset;
 
   final List<String> names;
 
@@ -107,6 +112,7 @@ class _CourtEndDialogState extends State<CourtEndDialog> {
   List<Widget> _matchButtons(AppLocalizations l10n) {
     final match = widget.match;
     if (!match.enabled) return const [];
+    final other = 3 - match.winner;
     return [
       for (final team in match.winner == 0 ? const [1, 2] : [match.winner])
         _CardButton(
@@ -122,6 +128,15 @@ class _CourtEndDialogState extends State<CourtEndDialog> {
                     ? courtPaletteOf(team).accent
                     : const Color(0xFF16A34A)),
           onTap: () => _tapMatch(team),
+        ),
+      if (match.winner != 0 && widget.allowUpset)
+        _UpsetButton(
+          id: 'court-end-upset-$other',
+          label: _armed == other
+              ? l10n.courtEndUpsetConfirm(widget.names[other - 1])
+              : l10n.courtEndUpset(widget.names[other - 1]),
+          armed: _armed == other,
+          onTap: () => _tapMatch(other),
         ),
     ];
   }
@@ -323,6 +338,45 @@ class _CardButton extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900),
+      ),
+    );
+  }
+}
+
+/// The small "other team wins (exception)" line under the match button.
+class _UpsetButton extends StatelessWidget {
+  const _UpsetButton({
+    required this.id,
+    required this.label,
+    required this.armed,
+    required this.onTap,
+  });
+
+  final String id;
+  final String label;
+  final bool armed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      key: ValueKey(id),
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: armed
+            ? const Color(0xFFB91C1C)
+            : const Color(0xFFB45309),
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: const Icon(Icons.warning_amber_rounded, size: 16),
+      label: Text(
+        label,
+        maxLines: 2,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: armed ? FontWeight.w900 : FontWeight.w600,
+        ),
       ),
     );
   }

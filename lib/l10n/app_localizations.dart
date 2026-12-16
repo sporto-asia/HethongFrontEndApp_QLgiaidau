@@ -4712,6 +4712,30 @@ abstract class AppLocalizations {
   /// **'Bấm lần nữa để chốt'**
   String get courtEndTapAgain;
 
+  /// No description provided for @courtEndMatchPlayOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoà {sets} ({scores}): đánh tiếp để phân thắng thua'**
+  String courtEndMatchPlayOn(String sets, String scores);
+
+  /// No description provided for @courtEndUpset.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho {team} thắng (ngoại lệ)'**
+  String courtEndUpset(String team);
+
+  /// No description provided for @courtEndUpsetConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bấm lần nữa để chốt {team} thắng'**
+  String courtEndUpsetConfirm(String team);
+
+  /// No description provided for @courtEndPickReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trọng tài chọn đội thắng ngoại lệ, không theo tỉ số trên sân'**
+  String get courtEndPickReason;
+
   /// No description provided for @courtTiebreakTarget.
   ///
   /// In vi, this message translates to:

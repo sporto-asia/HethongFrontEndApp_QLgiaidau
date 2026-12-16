@@ -18,6 +18,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _params = (tournamentId: 'tournament-1', matchId: 'match-1');
 
+/// Results sent with a winner (the match being ended), oldest first.
+final _ended =
+    <({List<SetScoreData> sets, String? winnerId, String? reason})>[];
+
 class _Writes extends Fake implements IMatchRepository {
   @override
   Future<void> updateScoreDetails(
@@ -32,7 +36,14 @@ class _Writes extends Fake implements IMatchRepository {
     int? expectedRevision,
     bool useLiteParticipantAccess = false,
     ({String date, String? time})? playedAt,
-  }) async {}
+  }) async {
+    if (winnerId == null) return;
+    _ended.add((
+      sets: scoreDetails,
+      winnerId: winnerId,
+      reason: overrideReason,
+    ));
+  }
 
   @override
   Future<MatchModel> updateCourtState(
@@ -818,6 +829,154 @@ void main() {
       expect(
         find.text('Nothing to end yet: score a point first'),
         findsOneWidget,
+      );
+      await _flush(tester);
+    },
+  );
+  ScorePanelState endState({
+    required bool lite,
+    required List<SetScoreData> sets,
+  }) => ScorePanelState(
+    config: _tennis().config,
+    tennis: const TennisGameState(),
+    finishedSets: sets,
+    isLite: lite,
+  );
+
+  const tiedOpen = [
+    SetScoreData(score1: 6, score2: 3, isFinished: true),
+    SetScoreData(score1: 3, score2: 6, isFinished: true),
+    SetScoreData(score1: 4, score2: 4),
+  ];
+
+  testWidgets('TC-RACKET-P-45 Lite, tied: both teams can be picked', (
+    tester,
+  ) async {
+    await _pump(tester, endState(lite: true, sets: tiedOpen), doubles: false);
+    await tester.tap(find.text('END'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('court-end-match-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('court-end-match-2')), findsOneWidget);
+    expect(
+      find.text('Tied 1-1 (6-3, 3-6, 4-4), pick the winner'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await _flush(tester);
+  });
+
+  testWidgets('TC-RACKET-P-46 Lite, one team ahead: the other by exception', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      endState(
+        lite: true,
+        sets: const [
+          SetScoreData(score1: 6, score2: 3, isFinished: true),
+          SetScoreData(score1: 2, score2: 2),
+        ],
+      ),
+      doubles: false,
+    );
+    await tester.tap(find.text('END'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('court-end-match-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('court-end-match-2')), findsNothing);
+    expect(find.byKey(const ValueKey('court-end-upset-2')), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await _flush(tester);
+  });
+
+  testWidgets(
+    'TC-RACKET-P-47 standard rules: no exception, a tie is played on',
+    (tester) async {
+      await _pump(
+        tester,
+        endState(lite: false, sets: tiedOpen),
+        doubles: false,
+      );
+      await tester.tap(find.text('END'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('court-end-match-1')), findsNothing);
+      expect(find.byKey(const ValueKey('court-end-match-2')), findsNothing);
+      expect(
+        find.text('Set 3 is tied 4-4: play on to decide it'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await _flush(tester);
+    },
+  );
+
+  testWidgets(
+    'TC-RACKET-P-48 standard rules, tied 1-1 in sets: no winner pick',
+    (tester) async {
+      await _pump(
+        tester,
+        endState(
+          lite: false,
+          sets: const [
+            SetScoreData(score1: 6, score2: 3, isFinished: true),
+            SetScoreData(score1: 3, score2: 6, isFinished: true),
+          ],
+        ),
+        doubles: false,
+      );
+      await tester.tap(find.text('END'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('court-end-match-1')), findsNothing);
+      expect(
+        find.text('Nothing to end yet: score a point first'),
+        findsOneWidget,
+      );
+      await _flush(tester);
+    },
+  );
+
+  testWidgets(
+    'TC-RACKET-P-49 Lite exception: the team behind wins, the tied set '
+    'goes unfinished, with the reason',
+    (tester) async {
+      _ended.clear();
+      await _pump(
+        tester,
+        endState(
+          lite: true,
+          sets: const [
+            SetScoreData(score1: 6, score2: 3, isFinished: true),
+            SetScoreData(score1: 2, score2: 2),
+          ],
+        ),
+        doubles: false,
+      );
+      await tester.tap(find.text('END'));
+      await tester.pumpAndSettle();
+      final upset = find.byKey(const ValueKey('court-end-upset-2'));
+      await tester.tap(upset);
+      await tester.pumpAndSettle();
+      await tester.tap(upset);
+      await tester.pumpAndSettle();
+
+      expect(_ended, hasLength(1));
+      expect(_ended.single.winnerId, 'team-2');
+      expect(
+        [
+          for (final s in _ended.single.sets)
+            (s.score1, s.score2, s.isFinished),
+        ],
+        [(6, 3, true), (2, 2, false)],
+      );
+      expect(
+        _ended.single.reason,
+        'Referee picked the winner as an exception, not by the score on court',
       );
       await _flush(tester);
     },

@@ -47,6 +47,7 @@ Future<void> endMatchFromCourt(
       set: set,
       match: match,
       offerTiebreak: offerTiebreak,
+      allowUpset: state.isLite,
     ),
   );
   if (picked == null || !context.mounted) return;
@@ -59,7 +60,11 @@ Future<void> endMatchFromCourt(
     return;
   }
   if (picked == CourtEndDialog.pickSet) return _endSet(ref, params);
-  await notifier.finishMatchNow(picked, l10n.courtEndMatchReason);
+  // Lite only: a winner against (or without) the score is an exception.
+  final reason = picked == match.winner
+      ? l10n.courtEndMatchReason
+      : l10n.courtEndPickReason;
+  await notifier.finishMatchNow(picked, reason);
   if (!context.mounted) return;
   final latest = ref.read(provider);
   if (!latest.isSubmitting && latest.errorMessage == null) {
@@ -141,29 +146,34 @@ CourtEndCard? _gameCard(
   List<String> names,
   AppLocalizations l10n,
 ) {
+  ({String text, bool enabled, int winner}) blocked(String text) =>
+      (text: text, enabled: false, winner: 0);
   final end = s.endNowResult;
-  if (end.sets.isEmpty) {
-    return (text: l10n.courtEndMatchNoScore, enabled: false, winner: 0);
-  }
-  for (final (i, set) in end.sets.indexed) {
-    if (set.score1 != set.score2) continue;
-    final text = l10n.courtEndMatchSetTied(i + 1, _score(set));
-    return (text: text, enabled: false, winner: 0);
+  if (end.sets.isEmpty) return blocked(l10n.courtEndMatchNoScore);
+  // Standard rules: the server only takes the team ahead in sets.
+  if (!s.isLite) {
+    for (final (i, set) in end.sets.indexed) {
+      if (set.score1 != set.score2) continue;
+      return blocked(l10n.courtEndMatchSetTied(i + 1, _score(set)));
+    }
   }
   // Read from the winner's side ("2-1", "6-3, 4-6, 6-4").
   final flip = end.winner == 2;
-  var won1 = 0;
-  for (final set in end.sets) {
-    if (set.score1 > set.score2) won1++;
-  }
-  final won2 = end.sets.length - won1;
+  final (won1, won2) = computeMatchSetsWon(end.sets);
   final sets = flip ? '$won2-$won1' : '$won1-$won2';
   final scores = [
     for (final set in end.sets)
       flip ? '${set.score2}-${set.score1}' : _score(set),
   ].join(', ');
-  final text = end.winner == 0
-      ? l10n.courtEndMatchTied(sets, scores)
-      : '${l10n.courtEndMatchWinner(names[end.winner - 1], sets)} ($scores)';
+  if (end.winner == 0) {
+    if (!s.isLite) return blocked(l10n.courtEndMatchPlayOn(sets, scores));
+    return (
+      text: l10n.courtEndMatchTied(sets, scores),
+      enabled: true,
+      winner: 0,
+    );
+  }
+  final text =
+      '${l10n.courtEndMatchWinner(names[end.winner - 1], sets)} ($scores)';
   return (text: text, enabled: true, winner: end.winner);
 }

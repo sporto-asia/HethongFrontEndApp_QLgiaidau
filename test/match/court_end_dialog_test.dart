@@ -77,6 +77,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(result, isEmpty);
       expect(find.text('Bấm lần nữa để chốt'), findsOneWidget);
+      expect(find.byKey(const ValueKey('court-end-upset-1')), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('court-end-match-2')));
       await tester.pumpAndSettle();
@@ -119,6 +120,32 @@ void main() {
         },
       );
     }
+
+    testWidgets('TC-COURT-END-07 the other team wins only by exception, '
+        'from a small line and a second tap', (tester) async {
+      final result = await _open(
+        tester,
+        const CourtEndDialog(
+          names: _names,
+          set: (number: 2, text: 'Set chưa có game', enabled: false),
+          match: (text: 'A thắng 1-0 (6-3)', enabled: true, winner: 1),
+          allowUpset: true,
+        ),
+      );
+      expect(find.byKey(const ValueKey('court-end-match-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('court-end-match-2')), findsNothing);
+      final upset = find.byKey(const ValueKey('court-end-upset-2'));
+      expect(find.text('Cho B thắng (ngoại lệ)'), findsOneWidget);
+
+      await tester.tap(upset);
+      await tester.pumpAndSettle();
+      expect(result, isEmpty);
+      expect(find.text('Bấm lần nữa để chốt B thắng'), findsOneWidget);
+
+      await tester.tap(upset);
+      await tester.pumpAndSettle();
+      expect(result, [2]);
+    });
 
     testWidgets('TC-COURT-END-06 a tied set offers a tie-break', (
       tester,

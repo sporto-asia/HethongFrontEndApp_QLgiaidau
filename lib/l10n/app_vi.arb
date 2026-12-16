@@ -921,6 +921,18 @@
     }
   },
   "courtEndTapAgain": "Bấm lần nữa để chốt",
+  "courtEndMatchPlayOn": "Hoà {sets} ({scores}): đánh tiếp để phân thắng thua",
+  "@courtEndMatchPlayOn": {
+    "placeholders": {
+      "sets": {"type": "String"},
+      "scores": {"type": "String"}
+    }
+  },
+  "courtEndUpset": "Cho {team} thắng (ngoại lệ)",
+  "@courtEndUpset": {"placeholders": {"team": {"type": "String"}}},
+  "courtEndUpsetConfirm": "Bấm lần nữa để chốt {team} thắng",
+  "@courtEndUpsetConfirm": {"placeholders": {"team": {"type": "String"}}},
+  "courtEndPickReason": "Trọng tài chọn đội thắng ngoại lệ, không theo tỉ số trên sân",
   "courtTiebreakTarget": "Tiebreak tới {points} điểm",
   "@courtTiebreakTarget": {
     "placeholders": {

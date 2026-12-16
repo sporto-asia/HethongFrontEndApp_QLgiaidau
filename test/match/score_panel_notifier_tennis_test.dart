@@ -532,6 +532,24 @@ void main() {
       },
     );
 
+    test('TC-END-NOW-04 a tied set being played is sent unfinished, '
+        'so the server takes the result', () {
+      final c = _container(
+        _config(),
+        sets: const [
+          SetScoreData(score1: 6, score2: 3, isFinished: true),
+          SetScoreData(score1: 4, score2: 4),
+        ],
+      );
+
+      final end = _state(c).endNowResult;
+      expect(
+        [for (final s in end.sets) (s.score1, s.score2, s.isFinished)],
+        [(6, 3, true), (4, 4, false)],
+      );
+      expect(end.winner, 1);
+    });
+
     test('TC-END-NOW-03 closing a normal game gives it to the leader', () {
       final c = _container(_config());
       _points(c, true, 2);

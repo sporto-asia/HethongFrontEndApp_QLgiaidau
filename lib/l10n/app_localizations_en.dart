@@ -2487,6 +2487,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courtEndTapAgain => 'Tap again to confirm';
 
   @override
+  String courtEndMatchPlayOn(String sets, String scores) {
+    return 'Tied $sets ($scores): play on to decide it';
+  }
+
+  @override
+  String courtEndUpset(String team) {
+    return 'Let $team win (exception)';
+  }
+
+  @override
+  String courtEndUpsetConfirm(String team) {
+    return 'Tap again: $team wins';
+  }
+
+  @override
+  String get courtEndPickReason =>
+      'Referee picked the winner as an exception, not by the score on court';
+
+  @override
   String courtTiebreakTarget(int points) {
     return 'Tie-break to $points points';
   }
