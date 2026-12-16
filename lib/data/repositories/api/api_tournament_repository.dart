@@ -1414,18 +1414,25 @@ class ApiTournamentRepository implements ITournamentRepository {
   }
 
   static String _mapBracketBranch(String? branch) {
-    switch (branch?.toUpperCase()) {
+    final trimmed = branch?.trim();
+    if (trimmed == null || trimmed.isEmpty) return 'winners';
+    switch (trimmed.toUpperCase()) {
       case 'MAIN':
       case 'WINNERS':
         return 'winners';
       case 'LOSERS':
         return 'losers';
       case 'GRAND_FINALS':
+      case 'GRAND_FINAL':
         return 'grand_final';
+      case 'GRAND_FINAL_RESET':
+        return 'grand_final_reset';
+      case 'THIRD_PLACE':
+        return 'third_place';
       case 'PLAYOFF':
         return 'playoff';
       default:
-        return 'winners';
+        return trimmed.toLowerCase();
     }
   }
 

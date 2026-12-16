@@ -1,8 +1,10 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/utils/match_round_label.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/features/bracket/models/bracket_slot_drag.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/bracket_stage_utils.dart';
+import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_card_parts.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_edge_pager.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_slot_row.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_match_sheet.dart';
@@ -120,11 +122,15 @@ class PlayoffDoubleElimView extends StatefulWidget {
     this.seedLabels,
     this.onOpenFull,
     this.onSlotDrop,
+    this.livestreams = const {},
   });
 
   final List<MatchModel> matches;
   final String tournamentId;
   final bool canScoreMatch;
+
+  /// Active livestreams keyed by `matchId`.
+  final Map<String, MatchLivestreamSummary> livestreams;
 
   /// Opens the full-screen diagram; null hides the expand button.
   final VoidCallback? onOpenFull;
@@ -282,14 +288,21 @@ class _PlayoffDoubleElimViewState extends State<PlayoffDoubleElimView> {
                   select(active - 1);
                 }
               },
-              child: _RoundStepper(
-                label: rounds[active].label,
-                position: '${active + 1}/${rounds.length}',
-                onPrev: active > 0 ? () => select(active - 1) : null,
-                onNext: active < rounds.length - 1
-                    ? () => select(active + 1)
-                    : null,
-                onExpand: widget.onOpenFull,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: BracketRoundStepper(
+                  label: rounds[active].label,
+                  position: '${active + 1}/${rounds.length}',
+                  prevTooltip: l10n.playoff_prevRound,
+                  nextTooltip: l10n.playoff_nextRound,
+                  onPrev: active > 0 ? () => select(active - 1) : null,
+                  onNext: active < rounds.length - 1
+                      ? () => select(active + 1)
+                      : null,
+                  onExpand: widget.onOpenFull,
+                  expandTooltip: l10n.imageViewerZoomIn,
+                  expandKey: const ValueKey('playoff-open-full'),
+                ),
               ),
             ),
             BracketEdgePager(
@@ -348,6 +361,7 @@ class _PlayoffDoubleElimViewState extends State<PlayoffDoubleElimView> {
                                 cardWidth: cardWidth,
                                 gap: _bracketGap,
                                 seedLabels: widget.seedLabels,
+                                livestreams: widget.livestreams,
                                 onDoubleTap: widget.canScoreMatch
                                     ? openMatch
                                     : null,
@@ -380,76 +394,6 @@ class _PlayoffDoubleElimViewState extends State<PlayoffDoubleElimView> {
       rounds.fold(0, (sum, round) => sum + round.matches.length);
 }
 
-/// "‹  Tứ kết · 2/4  ›" row that slides the window one round at a time.
-class _RoundStepper extends StatelessWidget {
-  const _RoundStepper({
-    required this.label,
-    required this.position,
-    required this.onPrev,
-    required this.onNext,
-    this.onExpand,
-  });
-
-  final String label;
-  final String position;
-  final VoidCallback? onPrev;
-  final VoidCallback? onNext;
-
-  /// Opens the full-screen diagram; null hides the button.
-  final VoidCallback? onExpand;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = context.colors;
-    Widget arrow(
-      IconData icon,
-      String tooltip,
-      VoidCallback? onTap, {
-      Key? key,
-    }) => IconButton(
-      key: key,
-      iconSize: 20,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-      tooltip: tooltip,
-      onPressed: onTap,
-      icon: Icon(
-        icon,
-        color: onTap == null
-            ? colors.textMuted.withValues(alpha: 0.3)
-            : AppTheme.primary,
-      ),
-    );
-    return Row(
-      children: [
-        arrow(Icons.chevron_left_rounded, l10n.playoff_prevRound, onPrev),
-        Expanded(
-          child: Text(
-            '$label · $position',
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.primary,
-            ),
-          ),
-        ),
-        arrow(Icons.chevron_right_rounded, l10n.playoff_nextRound, onNext),
-        if (onExpand != null)
-          arrow(
-            Icons.open_in_full_rounded,
-            l10n.imageViewerZoomIn,
-            onExpand,
-            key: const ValueKey('playoff-open-full'),
-          ),
-      ],
-    );
-  }
-}
-
 /// One pill above each visible column; tapping re-centres the window on it.
 class _RoundPills extends StatelessWidget {
   const _RoundPills({
@@ -468,38 +412,16 @@ class _RoundPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Row(
       children: [
         for (var i = 0; i < rounds.length; i++) ...[
           if (i > 0) const SizedBox(width: _bracketGap),
           SizedBox(
             width: cardWidth,
-            child: InkWell(
+            child: BracketRoundPill(
+              label: rounds[i].label,
+              selected: firstIndex + i == active,
               onTap: () => onSelect(firstIndex + i),
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  color: firstIndex + i == active
-                      ? AppTheme.primary
-                      : colors.chipBackground,
-                ),
-                child: Text(
-                  rounds[i].label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: firstIndex + i == active
-                        ? Colors.white
-                        : colors.textSecondary,
-                  ),
-                ),
-              ),
             ),
           ),
         ],

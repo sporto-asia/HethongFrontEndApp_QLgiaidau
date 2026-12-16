@@ -8,6 +8,7 @@ import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/features/bracket/models/bracket_slot_drag.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/bracket_stage_utils.dart';
+import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_card_parts.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_score_sheet.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/results_rounds.dart';
@@ -26,6 +27,7 @@ class MatchTableRow extends StatelessWidget {
   final bool isReferee;
   final bool canScoreMatch;
   final bool showMatchCode;
+  final bool isStreaming;
   final BracketSlotUnassignCallback? onUnassignSlot;
 
   const MatchTableRow({
@@ -37,6 +39,7 @@ class MatchTableRow extends StatelessWidget {
     this.isReferee = false,
     this.canScoreMatch = false,
     this.showMatchCode = false,
+    this.isStreaming = false,
     this.onUnassignSlot,
   });
 
@@ -146,24 +149,11 @@ class MatchTableRow extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-      decoration: BoxDecoration(
-        color: colors.bgCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isLive
-              ? const Color(0xFFFCA5A5)
-              : colors.border.withValues(alpha: 0.6),
-          width: isLive ? 1.5 : 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isLive
-                ? const Color(0xFFEF4444).withValues(alpha: 0.08)
-                : colors.border.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+      decoration: bracketMatchCardDecoration(
+        context,
+        isLive: isLive,
+        isStreaming: isStreaming,
+        radius: 16,
       ),
       child: Material(
         color: Colors.transparent,
@@ -481,6 +471,8 @@ class MatchTableRow extends StatelessWidget {
                           ),
                         ),
                       )
+                    else if (isStreaming)
+                      const BracketMatchStreamBadge(compact: true)
                     else if (isLive)
                       Container(
                         padding: const EdgeInsets.symmetric(

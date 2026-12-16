@@ -442,7 +442,9 @@ class ApiMatchRepository implements IMatchRepository {
 
   // ── Bracket branch mapping ────────────────────────────────────────────────
   static String _mapBracketBranch(String? branch) {
-    switch (branch?.toUpperCase()) {
+    final trimmed = branch?.trim();
+    if (trimmed == null || trimmed.isEmpty) return 'winners';
+    switch (trimmed.toUpperCase()) {
       case 'MAIN':
       case 'WINNERS':
         return 'winners';
@@ -458,7 +460,7 @@ class ApiMatchRepository implements IMatchRepository {
       case 'PLAYOFF':
         return 'playoff';
       default:
-        return 'winners';
+        return trimmed.toLowerCase();
     }
   }
 

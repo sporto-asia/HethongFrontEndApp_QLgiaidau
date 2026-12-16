@@ -21368,6 +21368,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get playoffPhaseGroup => 'Bảng phụ';
 
   @override
+  String get playoffThreeTeamRoundRobin => 'Nhóm vòng tròn ba đội';
+
+  @override
   String get playoffPhasePlayoff => 'Play-off';
 
   @override

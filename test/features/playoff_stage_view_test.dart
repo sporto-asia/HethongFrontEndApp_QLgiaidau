@@ -134,7 +134,7 @@ void main() {
       // OPENING (m-open-1) is completed, PLAYOFF (m-po-1) is scheduled -> starts on PLAYOFF (2/3).
       await _pump(tester, _sampleBracket(), canEditBracket: true);
 
-      expect(find.text('Play-off · 2/3'), findsOneWidget);
+      expect(find.text('PLAYOFF · 2/3'), findsOneWidget);
       expect(find.text('PO1'), findsOneWidget);
       expect(find.text('T16'), findsOneWidget);
       expect(find.text('B1'), findsOneWidget);
@@ -144,12 +144,12 @@ void main() {
       // Final results hidden when null
       expect(find.text('Kết quả cuối'), findsNothing);
       // Empty GROUP phase is skipped
-      expect(find.text('Bảng phụ'), findsNothing);
+      expect(find.text('Nhóm vòng tròn ba đội'), findsNothing);
 
       // Go back to OPENING (1/3)
       await tester.tap(find.byKey(const ValueKey('playoff-stage-prev')));
       await tester.pumpAndSettle();
-      expect(find.text('Mở màn · 1/3'), findsOneWidget);
+      expect(find.text('Vòng 1 · 1/3'), findsOneWidget);
       expect(find.text('Trận 1'), findsOneWidget);
 
       // Go forward to PLAYOFF (2/3) then Chung kết (3/3)

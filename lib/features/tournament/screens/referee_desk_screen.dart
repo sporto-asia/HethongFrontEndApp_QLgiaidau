@@ -198,6 +198,12 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
             .asData
             ?.value ??
         const <String, MatchLivestreamSummary>{};
+    final tournamentCourts =
+        ref
+            .watch(tournamentCourtsProvider(widget.tournamentId))
+            .asData
+            ?.value ??
+        const <({String id, String name})>[];
 
     final bodyContent = matchesAsync.when(
       loading: () => widget.isEmbedded
@@ -256,7 +262,10 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
       },
       data: (rawMatches) {
         final valid = rawMatches.where(isRenderablePublicMatch).toList();
-        final courtMap = <String, String>{};
+        final courtMap = <String, String>{
+          for (final court in tournamentCourts)
+            'name:${court.name.toLowerCase()}': court.name,
+        };
         var hasUnassigned = false;
         for (final m in valid) {
           final key = _courtFilterKey(m);
@@ -360,7 +369,8 @@ class _RefereeDeskScreenState extends ConsumerState<RefereeDeskScreen> {
           final match = filtered[index];
           final roundLabel = MatchRoundLabel.formatRound(
             match: match,
-            allMatches: valid,
+            allMatches: rawMatches,
+            tournament: tournament,
             l10n: l10n,
           );
           final isLivestreaming =

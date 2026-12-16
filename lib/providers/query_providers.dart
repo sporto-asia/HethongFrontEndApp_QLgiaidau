@@ -181,6 +181,33 @@ final publicVenueCourtNamesProvider = FutureProvider.autoDispose
       ].where((name) => name.isNotEmpty).toList();
     });
 
+/// Danh sách sân của giải (`id` và `name`) từ `GET /tournaments/:id/venues`,
+/// giúp bộ lọc sân hiển thị đủ sân ngay cả khi chưa trận nào được gán sân.
+final tournamentCourtsProvider = FutureProvider.autoDispose
+    .family<List<({String id, String name})>, String>((
+      ref,
+      tournamentId,
+    ) async {
+      final venues = await ref
+          .watch(tournamentManagementRepositoryProvider)
+          .getVenues(tournamentId);
+      final byName = <String, ({String id, String name})>{};
+      for (final venue in venues) {
+        final courts = venue['courts'];
+        if (courts is! List) continue;
+        for (final court in courts) {
+          if (court is! Map) continue;
+          final name = (court['name'] ?? court['courtName'] ?? '')
+              .toString()
+              .trim();
+          if (name.isEmpty) continue;
+          final id = (court['id'] ?? court['courtId'] ?? '').toString().trim();
+          byName[name.toLowerCase()] = (id: id, name: name);
+        }
+      }
+      return byName.values.toList(growable: false);
+    });
+
 final matchesWithDivisionProvider =
     StreamProvider.family<
       List<MatchModel>,

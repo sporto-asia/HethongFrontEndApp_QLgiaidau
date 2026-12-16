@@ -2,10 +2,10 @@ import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/features/bracket/models/bracket_slot_drag.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_card_parts.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_slot_row.dart';
-import 'package:app_quanly_giaidau/features/bracket/widgets/group_match_sheet.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_bracket_layout.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_seed_labels.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +38,7 @@ class PlayoffBracketBoard extends StatelessWidget {
     this.seedLabels,
     this.editing,
     this.onDoubleTap,
+    this.livestreams = const {},
   });
 
   final List<List<MatchModel>> columns;
@@ -54,6 +55,9 @@ class PlayoffBracketBoard extends StatelessWidget {
 
   /// Double tap on a card (managers open the ops page); null leaves single tap instant.
   final ValueChanged<MatchModel>? onDoubleTap;
+
+  /// Active livestreams keyed by `matchId`.
+  final Map<String, MatchLivestreamSummary> livestreams;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +100,7 @@ class PlayoffBracketBoard extends StatelessWidget {
                       : () => onDoubleTap!(match),
                   seedLabels: seedLabels,
                   editing: editing,
+                  isStreaming: livestreams[match.id]?.isLive == true,
                 ),
               ),
         ],
@@ -209,6 +214,7 @@ class _BracketCard extends StatelessWidget {
     this.onDoubleTap,
     this.seedLabels,
     this.editing,
+    this.isStreaming = false,
   });
 
   final MatchModel match;
@@ -217,6 +223,7 @@ class _BracketCard extends StatelessWidget {
   final VoidCallback? onDoubleTap;
   final PlayoffSeedLabels? seedLabels;
   final BracketEditing? editing;
+  final bool isStreaming;
 
   /// [_side] wrapped for drag and drop in manager mode. A slot holding a seed
   /// label is left alone: the label itself drags (see [_SeedLabelSlot]).
@@ -281,24 +288,21 @@ class _BracketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final status = groupMatchStatus(context, match);
     return InkWell(
       onTap: onTap,
       onDoubleTap: onDoubleTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          color: colors.bgCard,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: match.isLive ? status.color : colors.border,
-          ),
+        decoration: bracketMatchCardDecoration(
+          context,
+          isLive: match.isLive,
+          isStreaming: isStreaming,
+          radius: 10,
         ),
         child: Column(
           children: [
-            BracketCardHeader(match: match),
+            BracketCardHeader(match: match, isStreaming: isStreaming),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,

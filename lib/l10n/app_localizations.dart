@@ -38353,6 +38353,12 @@ abstract class AppLocalizations {
   /// **'Bảng phụ'**
   String get playoffPhaseGroup;
 
+  /// No description provided for @playoffThreeTeamRoundRobin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm vòng tròn ba đội'**
+  String get playoffThreeTeamRoundRobin;
+
   /// No description provided for @playoffPhasePlayoff.
   ///
   /// In vi, this message translates to:

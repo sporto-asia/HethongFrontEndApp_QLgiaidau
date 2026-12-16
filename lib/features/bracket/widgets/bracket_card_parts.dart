@@ -32,11 +32,16 @@ String bracketMatchCode(MatchModel match) {
   return code.isEmpty ? '#${match.matchNumber}' : code;
 }
 
-/// "TK01 · Sân 2" on the left, a LIVE tag and "09:30 08/11" on the right.
+/// "TK01 · Sân 2" on the left, a LIVE/TRỰC TIẾP tag and "09:30 08/11" on the right.
 class BracketCardHeader extends StatelessWidget {
-  const BracketCardHeader({super.key, required this.match});
+  const BracketCardHeader({
+    super.key,
+    required this.match,
+    this.isStreaming = false,
+  });
 
   final MatchModel match;
+  final bool isStreaming;
 
   @override
   Widget build(BuildContext context) {
@@ -73,15 +78,20 @@ class BracketCardHeader extends StatelessWidget {
             style: muted,
           ),
         ),
-        if (match.isLive || timeText.isNotEmpty)
+        if (match.isLive || isStreaming || timeText.isNotEmpty)
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _headerRightMaxWidth),
+            constraints: BoxConstraints(
+              maxWidth: isStreaming ? 128 : _headerRightMaxWidth,
+            ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (match.isLive) ...[
+                  if (isStreaming) ...[
+                    const SizedBox(width: 4),
+                    const BracketMatchStreamBadge(compact: true),
+                  ] else if (match.isLive) ...[
                     const SizedBox(width: 4),
                     Container(
                       width: 6,
@@ -277,6 +287,323 @@ class _EloChip extends StatelessWidget {
             fontFeatures: const [FontFeature.tabularFigures()],
             color: color,
             height: 1.1,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pill badge shown when a match is actively livestreaming (`streamStatus == LIVE`),
+/// matching the Home screen's live badge style.
+class BracketMatchStreamBadge extends StatelessWidget {
+  const BracketMatchStreamBadge({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const red = Color(0xFFEF4444);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 5 : 7,
+        vertical: compact ? 1.5 : 2.5,
+      ),
+      decoration: BoxDecoration(
+        color: isDark
+            ? red.withValues(alpha: 0.16)
+            : const Color(0xFFFEF2F2).withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(compact ? 5 : 6),
+        border: Border.all(
+          color: red.withValues(alpha: 0.45),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: compact ? 5 : 6,
+            height: compact ? 5 : 6,
+            decoration: const BoxDecoration(color: red, shape: BoxShape.circle),
+          ),
+          SizedBox(width: compact ? 3 : 4),
+          Icon(
+            Icons.sensors_rounded,
+            size: compact ? 10 : 11.5,
+            color: red,
+          ),
+          SizedBox(width: compact ? 2.5 : 3.5),
+          Text(
+            l10n.liveTag,
+            style: TextStyle(
+              fontSize: compact ? 8.5 : 10,
+              fontWeight: FontWeight.w800,
+              color: red,
+              letterSpacing: 0.25,
+              height: 1.1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Card surface & border decoration shared across bracket match cards so
+/// ongoing matches and ongoing-with-livestream matches stand out consistently.
+BoxDecoration bracketMatchCardDecoration(
+  BuildContext context, {
+  required bool isLive,
+  required bool isStreaming,
+  double radius = 10,
+}) {
+  final colors = context.colors;
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  const streamRed = Color(0xFFEF4444);
+
+  if (isStreaming) {
+    return BoxDecoration(
+      color: isDark
+          ? Color.alphaBlend(streamRed.withValues(alpha: 0.08), colors.bgCard)
+          : Color.alphaBlend(
+              const Color(0xFFFEF2F2).withValues(alpha: 0.65),
+              colors.bgCard,
+            ),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: streamRed.withValues(alpha: 0.85), width: 1.5),
+      boxShadow: [
+        BoxShadow(
+          color: streamRed.withValues(alpha: isDark ? 0.18 : 0.10),
+          blurRadius: 8,
+          offset: const Offset(0, 2),
+        ),
+      ],
+    );
+  }
+
+  if (isLive) {
+    return BoxDecoration(
+      color: colors.bgCard,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: colors.error.withValues(alpha: 0.7),
+        width: 1.5,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: colors.error.withValues(alpha: 0.06),
+          blurRadius: 6,
+          offset: const Offset(0, 1.5),
+        ),
+      ],
+    );
+  }
+
+  return BoxDecoration(
+    color: colors.bgCard,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: colors.border),
+  );
+}
+
+/// Highlighted round navigation stepper: framed prev/next buttons and a crisp
+/// round title + position pill in the center.
+class BracketRoundStepper extends StatelessWidget {
+  const BracketRoundStepper({
+    super.key,
+    required this.label,
+    required this.position,
+    required this.prevTooltip,
+    required this.nextTooltip,
+    required this.onPrev,
+    required this.onNext,
+    this.prevKey,
+    this.nextKey,
+    this.onExpand,
+    this.expandTooltip,
+    this.expandKey,
+  });
+
+  final String label;
+  final String position;
+  final String prevTooltip;
+  final String nextTooltip;
+  final VoidCallback? onPrev;
+  final VoidCallback? onNext;
+  final Key? prevKey;
+  final Key? nextKey;
+  final VoidCallback? onExpand;
+  final String? expandTooltip;
+  final Key? expandKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    Widget navButton(
+      IconData icon,
+      String tooltip,
+      VoidCallback? onTap, {
+      Key? key,
+    }) {
+      final enabled = onTap != null;
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: enabled
+              ? AppTheme.primary.withValues(alpha: 0.12)
+              : colors.chipBackground.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            key: key,
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 34,
+              height: 34,
+              child: Icon(
+                icon,
+                size: 20,
+                color: enabled
+                    ? AppTheme.primary
+                    : colors.textMuted.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.bgSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border.withValues(alpha: 0.85)),
+      ),
+      child: Row(
+        children: [
+          navButton(
+            Icons.chevron_left_rounded,
+            prevTooltip,
+            onPrev,
+            key: prevKey,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    position,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.primary,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          navButton(
+            Icons.chevron_right_rounded,
+            nextTooltip,
+            onNext,
+            key: nextKey,
+          ),
+          if (onExpand != null) ...[
+            const SizedBox(width: 6),
+            navButton(
+              Icons.open_in_full_rounded,
+              expandTooltip ?? '',
+              onExpand,
+              key: expandKey,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Polished round pill used below [BracketRoundStepper] to highlight the active
+/// round column.
+class BracketRoundPill extends StatelessWidget {
+  const BracketRoundPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          color: selected ? AppTheme.primary : colors.bgSurface,
+          border: Border.all(
+            color: selected
+                ? AppTheme.primary
+                : colors.border.withValues(alpha: 0.85),
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppTheme.primary.withValues(alpha: 0.25),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: selected ? Colors.white : colors.textSecondary,
           ),
         ),
       ),

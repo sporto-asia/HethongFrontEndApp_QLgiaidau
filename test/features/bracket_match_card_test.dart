@@ -1,5 +1,6 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_card_parts.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_bracket_board.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
@@ -38,7 +39,11 @@ MatchModel _match({
   'bracketPosition': {'bracket': 'winners', 'round': 1, 'position': 0},
 }, 'm1');
 
-Future<void> _pump(WidgetTester tester, MatchModel match) async {
+Future<void> _pump(
+  WidgetTester tester,
+  MatchModel match, {
+  Map<String, MatchLivestreamSummary> livestreams = const {},
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -57,6 +62,7 @@ Future<void> _pump(WidgetTester tester, MatchModel match) async {
               feeders: const {},
               cardWidth: 176,
               gap: 14,
+              livestreams: livestreams,
               onTap: (_) {},
             ),
           ),
@@ -139,6 +145,69 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(find.byType(BracketMatchStreamBadge), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'TC-BMC-05 live match with active livestream shows TRỰC TIẾP badge and red border',
+    (tester) async {
+      await _pump(
+        tester,
+        _match(status: 'LIVE'),
+        livestreams: const {
+          'm1': MatchLivestreamSummary(
+            matchId: 'm1',
+            streamStatus: MatchStreamStatus.live,
+            hasRecording: false,
+          ),
+        },
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(BracketCardHeader),
+          matching: find.byType(BracketMatchStreamBadge),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('TRỰC TIẾP'), findsOneWidget);
+      expect(find.text('Đang đấu'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'TC-BMC-06 BracketRoundStepper renders round label, position pill and nav buttons',
+    (tester) async {
+      var prevTapped = false;
+      var nextTapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('vi'),
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: BracketRoundStepper(
+              label: 'Tứ kết',
+              position: '2/4',
+              prevTooltip: 'Trước',
+              nextTooltip: 'Sau',
+              prevKey: const ValueKey('prev'),
+              nextKey: const ValueKey('next'),
+              onPrev: () => prevTapped = true,
+              onNext: () => nextTapped = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Tứ kết'), findsOneWidget);
+      expect(find.text('2/4'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('prev')));
+      await tester.tap(find.byKey(const ValueKey('next')));
+      expect(prevTapped, isTrue);
+      expect(nextTapped, isTrue);
     },
   );
 }

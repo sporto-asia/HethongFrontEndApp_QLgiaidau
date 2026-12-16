@@ -310,4 +310,120 @@ void main() {
       );
     });
   });
+
+  group('playoff phases and division isolation', () {
+    test('playoff phase branches render their phase name instead of Chung kết', () {
+      MatchModel playoffMatch(String bracket, {int round = 1, String? code}) =>
+          _match(round, 1).copyWith(
+            matchCode: code,
+            stageType: 'PLAYOFF_KNOCKOUT',
+            bracketPosition: BracketPosition(
+              bracket: bracket,
+              round: round,
+              position: 1,
+            ),
+          );
+
+      final opening = playoffMatch('playoff_opening', code: 'PO-1');
+      final subGroup = playoffMatch('playoff_group');
+      final playoff = playoffMatch('playoff_playoff');
+      final tiebreakPlayoff = playoffMatch('playoff');
+
+      expect(
+        MatchRoundLabel.formatRound(
+          match: opening,
+          allMatches: [opening],
+          l10n: vi,
+        ),
+        'Vòng 1 - #PO-1',
+      );
+      expect(
+        MatchRoundLabel.formatRound(
+          match: opening,
+          allMatches: [opening],
+          l10n: en,
+        ),
+        'Round 1 - #PO-1',
+      );
+      expect(
+        MatchRoundLabel.formatRound(
+          match: subGroup,
+          allMatches: [subGroup],
+          l10n: vi,
+        ),
+        'Nhóm vòng tròn ba đội',
+      );
+      expect(
+        MatchRoundLabel.formatRound(
+          match: subGroup,
+          allMatches: [subGroup],
+          l10n: en,
+        ),
+        'Three-team round robin',
+      );
+      expect(
+        MatchRoundLabel.formatRound(
+          match: playoff,
+          allMatches: [playoff],
+          l10n: vi,
+        ),
+        'PLAYOFF',
+      );
+      expect(
+        MatchRoundLabel.formatRound(
+          match: tiebreakPlayoff,
+          allMatches: [tiebreakPlayoff],
+          l10n: vi,
+        ),
+        'PLAYOFF',
+      );
+    });
+
+    test('playoff knockout uses division-scoped allMatches for round naming', () {
+      MatchModel koMatch(String divId, int round, int pos) =>
+          _match(round, pos).copyWith(
+            divisionId: divId,
+            stageType: 'PLAYOFF_KNOCKOUT',
+            bracketPosition: BracketPosition(
+              bracket: 'playoff_knockout',
+              round: round,
+              position: pos,
+            ),
+          );
+
+      final divA = [
+        for (var i = 1; i <= 8; i++) koMatch('div-a', 2, i),
+        for (var i = 1; i <= 4; i++) koMatch('div-a', 3, i),
+        for (var i = 1; i <= 2; i++) koMatch('div-a', 4, i),
+        koMatch('div-a', 5, 1),
+      ];
+      final divB = [koMatch('div-b', 2, 1)];
+      final combined = [...divA, ...divB];
+
+      expect(
+        MatchRoundLabel.formatRound(
+          match: divA.first,
+          allMatches: combined,
+          l10n: vi,
+        ),
+        'Vòng 2',
+      );
+      expect(
+        MatchRoundLabel.formatRound(
+          match: divA[8],
+          allMatches: combined,
+          l10n: vi,
+        ),
+        'Tứ kết',
+      );
+      expect(
+        MatchRoundLabel.formatRound(
+          match: divB.first,
+          allMatches: combined,
+          l10n: vi,
+        ),
+        'Chung kết',
+      );
+    });
+  });
 }

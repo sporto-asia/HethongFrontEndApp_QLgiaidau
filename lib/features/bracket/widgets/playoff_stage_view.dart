@@ -1,6 +1,7 @@
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/playoff_bracket.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/playoff_labels.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/playoff_stage.dart';
@@ -36,12 +37,14 @@ class PlayoffStageView extends StatefulWidget {
     required this.tournamentId,
     this.canScoreMatch = false,
     this.canEditBracket = false,
+    this.livestreams = const {},
   });
 
   final PlayoffBracket bracket;
   final String tournamentId;
   final bool canScoreMatch;
   final bool canEditBracket;
+  final Map<String, MatchLivestreamSummary> livestreams;
 
   /// Returns whether a fixture is finished (`completed` or `BYE`).
   static bool isFixtureFinished(
@@ -186,20 +189,20 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
       if (p.opening.isNotEmpty)
         _PlayoffPhaseGroup(
           keyId: 'OPENING',
-          title: l10n.playoffPhaseOpening,
+          title: l10n.playoffPhaseRound(1),
           fixtures: p.opening,
         ),
       if (p.group.isNotEmpty)
         _PlayoffPhaseGroup(
           keyId: 'GROUP',
-          title: l10n.playoffPhaseGroup,
+          title: l10n.playoffThreeTeamRoundRobin,
           statusBadge: _groupStatusLabel(l10n, bracket.group?.status),
           fixtures: p.group,
         ),
       if (p.playoff.isNotEmpty)
         _PlayoffPhaseGroup(
           keyId: 'PLAYOFF',
-          title: l10n.playoffPhasePlayoff,
+          title: 'PLAYOFF',
           fixtures: p.playoff,
         ),
       for (final round in p.knockoutRoundsSorted)
@@ -282,9 +285,13 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
                   _selectPage(active - 1);
                 }
               },
-              child: _PlayoffPhaseStepper(
+              child: BracketRoundStepper(
                 label: phases[active].title,
                 position: '${active + 1}/${phases.length}',
+                prevTooltip: l10n.playoff_prevRound,
+                nextTooltip: l10n.playoff_nextRound,
+                prevKey: const ValueKey('playoff-stage-prev'),
+                nextKey: const ValueKey('playoff-stage-next'),
                 onPrev: active > 0 ? () => _selectPage(active - 1) : null,
                 onNext: active < phases.length - 1
                     ? () => _selectPage(active + 1)
@@ -324,6 +331,7 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
                 matchesById: matchesById,
                 tournamentId: widget.tournamentId,
                 canScoreMatch: widget.canScoreMatch,
+                livestreams: widget.livestreams,
               ),
             ),
           if (showFinalOnCurrentPage)
@@ -348,7 +356,7 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
     if (totalRounds >= 3 && round == totalRounds - 2) {
       return l10n.playoffPhaseQuarterfinal;
     }
-    return l10n.playoffPhaseRound(round);
+    return l10n.playoffPhaseRound(round + 1);
   }
 
   String? _groupStatusLabel(AppLocalizations l10n, String? status) {
@@ -378,74 +386,6 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
   }
 }
 
-class _PlayoffPhaseStepper extends StatelessWidget {
-  const _PlayoffPhaseStepper({
-    required this.label,
-    required this.position,
-    required this.onPrev,
-    required this.onNext,
-  });
-
-  final String label;
-  final String position;
-  final VoidCallback? onPrev;
-  final VoidCallback? onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colors = context.colors;
-    Widget arrow(
-      IconData icon,
-      String tooltip,
-      VoidCallback? onTap, {
-      required Key key,
-    }) => IconButton(
-      key: key,
-      iconSize: 20,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-      tooltip: tooltip,
-      onPressed: onTap,
-      icon: Icon(
-        icon,
-        color: onTap == null
-            ? colors.textMuted.withValues(alpha: 0.3)
-            : AppTheme.primary,
-      ),
-    );
-    return Row(
-      children: [
-        arrow(
-          Icons.chevron_left_rounded,
-          l10n.playoff_prevRound,
-          onPrev,
-          key: const ValueKey('playoff-stage-prev'),
-        ),
-        Expanded(
-          child: Text(
-            '$label · $position',
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.primary,
-            ),
-          ),
-        ),
-        arrow(
-          Icons.chevron_right_rounded,
-          l10n.playoff_nextRound,
-          onNext,
-          key: const ValueKey('playoff-stage-next'),
-        ),
-      ],
-    );
-  }
-}
-
 class _PhaseSection extends StatelessWidget {
   const _PhaseSection({
     super.key,
@@ -456,6 +396,7 @@ class _PhaseSection extends StatelessWidget {
     required this.matchesById,
     required this.tournamentId,
     required this.canScoreMatch,
+    this.livestreams = const {},
   });
 
   final String title;
@@ -465,6 +406,7 @@ class _PhaseSection extends StatelessWidget {
   final Map<String, MatchModel> matchesById;
   final String tournamentId;
   final bool canScoreMatch;
+  final Map<String, MatchLivestreamSummary> livestreams;
 
   @override
   Widget build(BuildContext context) {
@@ -524,6 +466,8 @@ class _PhaseSection extends StatelessWidget {
               match: matchesById[fixture.id],
               tournamentId: tournamentId,
               canScoreMatch: canScoreMatch,
+              isStreaming:
+                  livestreams[matchesById[fixture.id]?.id]?.isLive == true,
             ),
             const SizedBox(height: 8),
           ],
@@ -540,6 +484,7 @@ class _PlayoffMatchCard extends StatelessWidget {
     required this.match,
     required this.tournamentId,
     required this.canScoreMatch,
+    this.isStreaming = false,
   });
 
   final PlayoffFixture fixture;
@@ -547,6 +492,7 @@ class _PlayoffMatchCard extends StatelessWidget {
   final MatchModel? match;
   final String tournamentId;
   final bool canScoreMatch;
+  final bool isStreaming;
 
   @override
   Widget build(BuildContext context) {
@@ -587,10 +533,11 @@ class _PlayoffMatchCard extends StatelessWidget {
             ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: colors.bgCard,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: colors.border),
+        decoration: bracketMatchCardDecoration(
+          context,
+          isLive: effectiveMatch.isLive,
+          isStreaming: isStreaming,
+          radius: 10,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -624,7 +571,9 @@ class _PlayoffMatchCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (effectiveMatch.isLive)
+                if (isStreaming)
+                  const BracketMatchStreamBadge(compact: true)
+                else if (effectiveMatch.isLive)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_quanly_giaidau/core/config/app_constants.dart';
 import 'package:app_quanly_giaidau/core/config/app_theme.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/swiss.dart';
 import 'package:app_quanly_giaidau/features/bracket/screens/bracket_diagram_screen.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/bracket_stage_utils.dart';
@@ -12,6 +13,7 @@ import 'package:app_quanly_giaidau/features/bracket/utils/swiss_round_state.dart
 import 'package:app_quanly_giaidau/features/bracket/widgets/match_table_row.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/swiss_standings_view.dart';
 import 'package:app_quanly_giaidau/providers/standings_provider.dart';
+import 'package:app_quanly_giaidau/providers/tournament_match_livestreams_provider.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_stage_view.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_double_elim_view.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_editing_host.dart';
@@ -103,6 +105,12 @@ class PublicBracketView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context)!;
+    final livestreams = ref
+        .watch(tournamentMatchLivestreamsProvider(tournamentId))
+        .maybeWhen(
+          data: (map) => map,
+          orElse: () => const <String, MatchLivestreamSummary>{},
+        );
     final hasPlayoffKnockout = matches.any(
       (m) => m.stageType == 'PLAYOFF_KNOCKOUT',
     );
@@ -122,6 +130,7 @@ class PublicBracketView extends ConsumerWidget {
           tournamentId: tournamentId,
           canScoreMatch: canScoreMatch,
           canEditBracket: canEditBracket,
+          livestreams: livestreams,
         );
       }
     }
@@ -151,6 +160,7 @@ class PublicBracketView extends ConsumerWidget {
         editLocked: editLocked,
         canEditSeeds: canEditSeeds,
         canEditBracket: canEditBracket,
+        livestreams: livestreams,
         matches: matches,
         knockoutMatches: matches.where(isKnockoutMatch).toList(growable: false),
       );
@@ -167,6 +177,7 @@ class PublicBracketView extends ConsumerWidget {
         tournamentId: tournamentId,
         divisionId: divisionId,
         matches: matches,
+        livestreams: livestreams,
       ),
       _Kind.roundRobin => GroupStageView(
         matches: matches,
@@ -177,6 +188,7 @@ class PublicBracketView extends ConsumerWidget {
         editableConfig: editableConfig,
         onConfigChanged: onConfigChanged,
         editLocked: editLocked,
+        livestreams: livestreams,
       ),
       _Kind.double || _Kind.single => PlayoffEditingHost(
         enabled: canEditBracket,
@@ -186,6 +198,7 @@ class PublicBracketView extends ConsumerWidget {
           matches: knockoutOnly,
           tournamentId: tournamentId,
           canScoreMatch: canScoreMatch,
+          livestreams: livestreams,
           onSlotDrop: onSlotDrop,
           onOpenFull: () => openFullBracket(
             context,
@@ -210,6 +223,7 @@ class SwissBracketView extends ConsumerWidget {
     required this.tournamentId,
     this.divisionId,
     required this.matches,
+    this.livestreams = const {},
   });
 
   static const int _standingsLimit = 8;
@@ -217,6 +231,7 @@ class SwissBracketView extends ConsumerWidget {
   final String tournamentId;
   final String? divisionId;
   final List<MatchModel> matches;
+  final Map<String, MatchLivestreamSummary> livestreams;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -258,6 +273,7 @@ class SwissBracketView extends ConsumerWidget {
               isReadOnly: true,
               totalRounds: totalRounds,
               tournamentId: tournamentId,
+              isStreaming: livestreams[match.id]?.isLive == true,
             ),
           ),
       ],
@@ -278,6 +294,7 @@ class _GroupPlayoffTabs extends StatefulWidget {
     required this.editLocked,
     required this.canEditSeeds,
     required this.canEditBracket,
+    this.livestreams = const {},
   });
 
   final String tournamentId;
@@ -289,6 +306,7 @@ class _GroupPlayoffTabs extends StatefulWidget {
   final bool editLocked;
   final bool canEditSeeds;
   final bool canEditBracket;
+  final Map<String, MatchLivestreamSummary> livestreams;
   final List<MatchModel> matches;
   final List<MatchModel> knockoutMatches;
 
@@ -363,6 +381,7 @@ class _GroupPlayoffTabsState extends State<_GroupPlayoffTabs> {
             editableConfig: widget.editableConfig,
             onConfigChanged: widget.onConfigChanged,
             editLocked: widget.editLocked,
+            livestreams: widget.livestreams,
           )
         else if (widget.knockoutMatches.isEmpty)
           Padding(
@@ -389,6 +408,7 @@ class _GroupPlayoffTabsState extends State<_GroupPlayoffTabs> {
                 matches: widget.knockoutMatches,
                 tournamentId: widget.tournamentId,
                 canScoreMatch: widget.canScoreMatch,
+                livestreams: widget.livestreams,
                 seedLabels: seedLabels,
                 onSlotDrop: onSlotDrop,
                 onOpenFull: () => openFullBracket(

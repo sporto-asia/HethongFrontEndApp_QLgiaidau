@@ -64,11 +64,13 @@ MatchModel _match({
 Widget _buildApp(
   List<MatchModel> matches, {
   Map<String, MatchLivestreamSummary> livestreams = const {},
+  List<({String id, String name})> courts = const [],
 }) {
   return ProviderScope(
     overrides: [
       tournamentProvider('t1').overrideWith((ref) => Stream.value(_tournament())),
       tournamentDivisionsProvider('t1').overrideWith((ref) async => const []),
+      tournamentCourtsProvider('t1').overrideWith((ref) async => courts),
       managedMatchesWithDivisionProvider((
         tournamentId: 't1',
         divisionId: null,
@@ -687,6 +689,143 @@ void main() {
       );
       expect(find.text('Đang vận hành (0)'), findsOneWidget);
       expect(find.text('Không có trận phù hợp'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'displays Playoff phase and knockout round labels instead of Chung kết',
+    (tester) async {
+      final matches = [
+        _match(
+          id: 'm_open',
+          status: 'ONGOING',
+          team1: 'Đội Mở 1',
+          team2: 'Đội Mở 2',
+          courtId: 'c1',
+          courtName: 'Sân 1',
+          round: 1,
+        ).copyWith(
+          stageType: 'PLAYOFF_KNOCKOUT',
+          bracketPosition: const BracketPosition(
+            bracket: 'playoff_opening',
+            round: 1,
+            position: 1,
+          ),
+        ),
+        _match(
+          id: 'm_po',
+          status: 'SCHEDULED',
+          team1: 'Đội PO 1',
+          team2: 'Đội PO 2',
+          courtId: 'c2',
+          courtName: 'Sân 2',
+          round: 1,
+        ).copyWith(
+          stageType: 'PLAYOFF_KNOCKOUT',
+          bracketPosition: const BracketPosition(
+            bracket: 'playoff_playoff',
+            round: 1,
+            position: 1,
+          ),
+        ),
+        _match(
+          id: 'm_semi_1',
+          status: 'SCHEDULED',
+          team1: 'Đội BK 1',
+          team2: 'Đội BK 2',
+          courtId: 'c3',
+          courtName: 'Sân 3',
+          round: 2,
+        ).copyWith(
+          stageType: 'PLAYOFF_KNOCKOUT',
+          bracketPosition: const BracketPosition(
+            bracket: 'playoff_knockout',
+            round: 2,
+            position: 1,
+          ),
+        ),
+        // Unresolved second semifinal & final (filtered from valid, kept in rawMatches).
+        MatchModel(
+          id: 'm_semi_2_tbd',
+          tournamentId: 't1',
+          round: 2,
+          matchNumber: 2,
+          team1Id: '',
+          team2Id: '',
+          team1Name: 'TBD',
+          team2Name: 'TBD',
+          status: 'SCHEDULED',
+          stageType: 'PLAYOFF_KNOCKOUT',
+          bracketPosition: const BracketPosition(
+            bracket: 'playoff_knockout',
+            round: 2,
+            position: 2,
+          ),
+          updatedAt: DateTime.utc(2026, 12, 1),
+        ),
+        MatchModel(
+          id: 'm_final_tbd',
+          tournamentId: 't1',
+          round: 3,
+          matchNumber: 1,
+          team1Id: '',
+          team2Id: '',
+          team1Name: 'TBD',
+          team2Name: 'TBD',
+          status: 'SCHEDULED',
+          stageType: 'PLAYOFF_KNOCKOUT',
+          bracketPosition: const BracketPosition(
+            bracket: 'playoff_knockout',
+            round: 3,
+            position: 1,
+          ),
+          updatedAt: DateTime.utc(2026, 12, 1),
+        ),
+      ];
+
+      await tester.pumpWidget(_buildApp(matches));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('referee-desk-round-badge-m_open')),
+          matching: find.text('Vòng 1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('referee-desk-round-badge-m_po')),
+          matching: find.text('PLAYOFF'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('referee-desk-round-badge-m_semi_1')),
+          matching: find.text('Bán kết'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'shows all tournament courts in court dropdown even when no matches are assigned',
+    (tester) async {
+      final courts = [
+        for (var i = 1; i <= 7; i++) (id: 'c$i', name: 'Sân $i'),
+      ];
+
+      await tester.pumpWidget(_buildApp(const [], courts: courts));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('referee-desk-court-dropdown')));
+      await tester.pumpAndSettle();
+
+      for (var i = 1; i <= 7; i++) {
+        expect(find.text('Sân $i'), findsOneWidget);
+      }
     },
   );
 }

@@ -21455,6 +21455,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playoffPhaseGroup => 'Sub-group';
 
   @override
+  String get playoffThreeTeamRoundRobin => 'Three-team round robin';
+
+  @override
   String get playoffPhasePlayoff => 'Play-off';
 
   @override

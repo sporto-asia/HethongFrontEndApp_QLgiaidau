@@ -4,9 +4,11 @@ import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/core/utils/navigation_helpers.dart';
 import 'package:app_quanly_giaidau/data/models/match_model.dart';
+import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/standing.dart';
 import 'package:app_quanly_giaidau/features/bracket/models/bracket_slot_drag.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/group_stage_config.dart';
+import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_card_parts.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_match_sheet.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_stage_data.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/results_rounds.dart';
@@ -53,6 +55,7 @@ class GroupStageView extends ConsumerStatefulWidget {
     this.editableConfig,
     this.onConfigChanged,
     this.editLocked = false,
+    this.livestreams = const {},
   });
 
   final List<MatchModel> matches;
@@ -66,6 +69,9 @@ class GroupStageView extends ConsumerStatefulWidget {
 
   /// True once a group match started or has a result: teams can no longer move.
   final bool editLocked;
+
+  /// Active livestreams keyed by `matchId`.
+  final Map<String, MatchLivestreamSummary> livestreams;
 
   @override
   ConsumerState<GroupStageView> createState() => _GroupStageViewState();
@@ -275,6 +281,7 @@ class _GroupStageViewState extends ConsumerState<GroupStageView> {
               _GroupCard(
                 tournamentId: widget.tournamentId,
                 canScoreMatch: widget.canScoreMatch,
+                livestreams: widget.livestreams,
                 name: name,
                 title: groupDisplayName(name, l10n.groupStage_groupPrefix),
                 standings: grouped[name]!,
@@ -355,6 +362,7 @@ class _GroupCard extends StatelessWidget {
   const _GroupCard({
     required this.tournamentId,
     this.canScoreMatch = false,
+    this.livestreams = const {},
     required this.name,
     required this.title,
     required this.standings,
@@ -371,6 +379,7 @@ class _GroupCard extends StatelessWidget {
 
   final String tournamentId;
   final bool canScoreMatch;
+  final Map<String, MatchLivestreamSummary> livestreams;
   final String name;
   final String title;
   final List<Standing> standings;
@@ -500,6 +509,7 @@ class _GroupCard extends StatelessWidget {
             _Mode.rounds => _LegMatchList(
               tournamentId: tournamentId,
               canScoreMatch: canScoreMatch,
+              livestreams: livestreams,
               title: title,
               leg: currentLeg,
               matches: legMatches,
@@ -1221,6 +1231,7 @@ class _LegMatchList extends StatelessWidget {
   const _LegMatchList({
     required this.tournamentId,
     this.canScoreMatch = false,
+    this.livestreams = const {},
     required this.title,
     required this.leg,
     required this.matches,
@@ -1228,6 +1239,7 @@ class _LegMatchList extends StatelessWidget {
 
   final String tournamentId;
   final bool canScoreMatch;
+  final Map<String, MatchLivestreamSummary> livestreams;
   final String title;
   final int leg;
   final List<MatchModel> matches;
@@ -1241,6 +1253,7 @@ class _LegMatchList extends StatelessWidget {
           for (final m in matches)
             RoundMatchCard(
               match: m,
+              isStreaming: livestreams[m.id]?.isLive == true,
               onTap: () {
                 final route = NavigationHelper.getLiveMatchRoute(
                   tournamentId,
@@ -1270,10 +1283,16 @@ class _LegMatchList extends StatelessWidget {
 }
 
 class RoundMatchCard extends StatelessWidget {
-  const RoundMatchCard({super.key, required this.match, required this.onTap});
+  const RoundMatchCard({
+    super.key,
+    required this.match,
+    required this.onTap,
+    this.isStreaming = false,
+  });
 
   final MatchModel match;
   final VoidCallback onTap;
+  final bool isStreaming;
 
   @override
   Widget build(BuildContext context) {
@@ -1331,9 +1350,11 @@ class RoundMatchCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: colors.border),
+          decoration: bracketMatchCardDecoration(
+            context,
+            isLive: match.isLive,
+            isStreaming: isStreaming,
+            radius: 12,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1357,6 +1378,10 @@ class RoundMatchCard extends StatelessWidget {
                       color: status.color,
                     ),
                   ),
+                  if (isStreaming) ...[
+                    const SizedBox(width: 8),
+                    const BracketMatchStreamBadge(),
+                  ],
                   const Spacer(),
                   Icon(
                     Icons.play_circle_outline_rounded,

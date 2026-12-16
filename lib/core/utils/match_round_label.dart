@@ -239,6 +239,24 @@ class MatchRoundLabel {
       return appendMatchCode(label);
     }
 
+    // 1b. Playoff phases (Opening, Three-team round robin, Playoff) matching Web
+    if (branch == 'PLAYOFF_OPENING') {
+      return appendMatchCode(strings.playoffPhaseRound(1));
+    }
+    if (branch == 'PLAYOFF_GROUP') {
+      return appendMatchCode(strings.playoffThreeTeamRoundRobin);
+    }
+    if (branch == 'PLAYOFF_PLAYOFF') {
+      return appendMatchCode('PLAYOFF');
+    }
+    if (branch == 'PLAYOFF' &&
+        _labelFromServerRound(match, roundKind, strings, short).isEmpty) {
+      final label = (serverRoundName != null && serverRoundName.isNotEmpty)
+          ? serverRoundName
+          : 'PLAYOFF';
+      return appendMatchCode(label);
+    }
+
     // 2. Swiss: plain "Round N", never knockout names.
     if (roundKind == 'SWISS' || _normalize(match.stageType) == 'SWISS') {
       return appendMatchCode(strings.swissRoundLabel(match.round));
@@ -262,25 +280,33 @@ class MatchRoundLabel {
 
     // Step A: Resolution by counting matches of the same round in allMatches list
     if (baseLabel.isEmpty && allMatches != null && allMatches.isNotEmpty) {
-      final sameRoundMatches = allMatches
-          .where(
-            (m) =>
-                m.round == match.round &&
-                _normalize(m.bracketPosition.bracket) == branch &&
-                _normalize(m.stageName) == _normalize(match.stageName),
-          )
-          .toList();
+      final matchDivisionId = match.divisionId?.trim() ?? '';
+      bool sameDivision(MatchModel m) =>
+          matchDivisionId.isEmpty ||
+          (m.divisionId?.trim() ?? '') == matchDivisionId;
 
-      if (sameRoundMatches.isNotEmpty) {
-        final slotCount = sameRoundMatches.length * 2;
-        if (slotCount == 2) {
-          baseLabel = strings.matchTableRoundFinal;
-        } else if (slotCount == 4) {
-          baseLabel = strings.matchTableRoundSemifinal;
-        } else if (slotCount == 8) {
-          baseLabel = strings.matchTableRoundQuarterfinal;
-        } else if (knockoutRoundSizes.contains(slotCount)) {
-          baseLabel = roundOfMatches(strings, sameRoundMatches.length);
+      if (branch != 'PLAYOFF_KNOCKOUT') {
+        final sameRoundMatches = allMatches
+            .where(
+              (m) =>
+                  sameDivision(m) &&
+                  m.round == match.round &&
+                  _normalize(m.bracketPosition.bracket) == branch &&
+                  _normalize(m.stageName) == _normalize(match.stageName),
+            )
+            .toList();
+
+        if (sameRoundMatches.isNotEmpty) {
+          final slotCount = sameRoundMatches.length * 2;
+          if (slotCount == 2) {
+            baseLabel = strings.matchTableRoundFinal;
+          } else if (slotCount == 4) {
+            baseLabel = strings.matchTableRoundSemifinal;
+          } else if (slotCount == 8) {
+            baseLabel = strings.matchTableRoundQuarterfinal;
+          } else if (knockoutRoundSizes.contains(slotCount)) {
+            baseLabel = roundOfMatches(strings, sameRoundMatches.length);
+          }
         }
       }
 
@@ -288,6 +314,7 @@ class MatchRoundLabel {
         final stageMatches = allMatches
             .where(
               (m) =>
+                  sameDivision(m) &&
                   _normalize(m.bracketPosition.bracket) == branch &&
                   _normalize(m.stageName) == _normalize(match.stageName),
             )
@@ -302,6 +329,8 @@ class MatchRoundLabel {
           baseLabel = strings.matchTableRoundSemifinal;
         } else if (fromEnd == 2) {
           baseLabel = strings.matchTableRoundQuarterfinal;
+        } else if (branch == 'PLAYOFF_KNOCKOUT') {
+          baseLabel = strings.playoffPhaseRound(match.round);
         } else if (fromEnd >= 3 && fromEnd <= 7) {
           baseLabel = roundOfMatches(strings, 1 << fromEnd);
         }
