@@ -2864,6 +2864,7 @@
   "liveFoulSelectTeam": "Which team was penalized?",
   "liveForceWinTitle": "Award win",
   "liveForceWinContent": "Confirm awarding the win to one team (the opponent forfeited or committed a violation)?",
+  "liveForceWinNotAhead": "This team is not ahead in sets, it cannot be awarded the win yet",
   "liveCancel": "Cancel",
   "liveConfirm": "Confirm",
   "liveMatchTitle": "Live",

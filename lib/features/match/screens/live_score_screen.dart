@@ -35,6 +35,7 @@ import 'package:flutter/services.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/penalty_input_dialog.dart';
 import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
+import 'package:app_quanly_giaidau/features/match/utils/force_win_sets.dart';
 import 'package:app_quanly_giaidau/features/match/utils/live_bracket_scope.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/live_video_box.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/match_replay_timeline.dart';
@@ -705,9 +706,12 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       tournamentId: effectiveId,
       matchId: widget.matchId,
     );
-    final currentScore = _currentLiveScore(
-      match,
-      ref.read(scorePanelNotifierProvider(scorePanelParams)),
+    final finalSets = forceWinSets(
+      _scoreDetailsSets(match),
+      _openLiveSet(
+        match,
+        ref.read(scorePanelNotifierProvider(scorePanelParams)),
+      ),
     );
     try {
       await ref
@@ -715,27 +719,34 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
           .completeMatchWithDetails(
             winnerId: winnerId,
             loserId: loserId,
-            finalSets: [
-              SetScoreData(
-                score1: currentScore.score1,
-                score2: currentScore.score2,
-                isFinished: true,
-              ),
-            ],
+            finalSets: finalSets,
             overrideReason: 'Xử thắng trực tiếp (force win)',
             expectedRevision: match.revision,
           );
       if (mounted) context.pop();
     } catch (error) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context)!.scorePanel_completeError(error),
+            forceWinErrorMessage(error, l10n) ??
+                l10n.scorePanel_completeError(error),
           ),
         ),
       );
     }
+  }
+
+  /// The set being played, local points first; null when no set is open.
+  SetScoreData? _openLiveSet(MatchModel match, ScorePanelState panel) {
+    final rally = panel.rally;
+    if (rally != null && (rally.currentP1 > 0 || rally.currentP2 > 0)) {
+      return SetScoreData(score1: rally.currentP1, score2: rally.currentP2);
+    }
+    bool open(SetScoreData set) => !set.isFinished;
+    return panel.finishedSets.where(open).lastOrNull ??
+        _scoreDetailsSets(match).where(open).lastOrNull;
   }
 
   @override

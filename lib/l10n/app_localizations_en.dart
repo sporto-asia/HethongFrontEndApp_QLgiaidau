@@ -7484,6 +7484,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Confirm awarding the win to one team (the opponent forfeited or committed a violation)?';
 
   @override
+  String get liveForceWinNotAhead =>
+      'This team is not ahead in sets, it cannot be awarded the win yet';
+
+  @override
   String get liveCancel => 'Cancel';
 
   @override

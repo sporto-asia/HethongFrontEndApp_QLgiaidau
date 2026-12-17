@@ -7474,6 +7474,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Xác nhận xử thắng cho một đội (đối thủ bỏ cuộc hoặc phạm quy)?';
 
   @override
+  String get liveForceWinNotAhead =>
+      'Đội này đang không dẫn về số set, chưa thể xử thắng';
+
+  @override
   String get liveCancel => 'Hủy';
 
   @override
