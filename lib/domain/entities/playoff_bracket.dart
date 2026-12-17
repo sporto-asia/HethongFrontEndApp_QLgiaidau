@@ -268,6 +268,7 @@ class PlayoffBracket {
     this.groups = const [],
     this.draw = const [],
     this.seedingPolicy,
+    this.oddEntryMode,
     this.finalResult,
     this.matches = const [],
   });
@@ -285,6 +286,9 @@ class PlayoffBracket {
 
   /// `CROSS_V1` / `STANDARD_V1`; absent on older brackets.
   final String? seedingPolicy;
+
+  /// `oddEntry.mode` (`GROUP`, `LUCKY`, …); absent when the bracket has no odd team.
+  final String? oddEntryMode;
   final PlayoffFinalResult? finalResult;
   final List<MatchModel> matches;
 
@@ -383,6 +387,10 @@ class PlayoffBracket {
                 ),
           ]
         : const <PlayoffDrawEntry>[];
+    final rawOddEntry = raw['oddEntry'];
+    final oddEntryMode = rawOddEntry is Map && rawOddEntry['mode'] is String
+        ? rawOddEntry['mode'] as String
+        : null;
     final finalResult = raw['final'] == null
         ? null
         : PlayoffFinalResult.tryParse(raw['final']);
@@ -398,6 +406,7 @@ class PlayoffBracket {
       seedingPolicy: raw['seedingPolicy'] is String
           ? raw['seedingPolicy'] as String
           : null,
+      oddEntryMode: oddEntryMode,
       finalResult: finalResult,
       matches: List.unmodifiable(matches),
     );

@@ -4,9 +4,11 @@ import 'package:app_quanly_giaidau/data/models/match_model.dart';
 import 'package:app_quanly_giaidau/data/models/match_recording_catalog_model.dart';
 import 'package:app_quanly_giaidau/domain/entities/playoff_bracket.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/playoff_labels.dart';
+import 'package:app_quanly_giaidau/features/bracket/utils/playoff_layout.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/playoff_stage.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_card_parts.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_match_sheet.dart';
+import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_diagram.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_group_card.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -85,25 +87,17 @@ class PlayoffStageView extends StatefulWidget {
   State<PlayoffStageView> createState() => _PlayoffStageViewState();
 }
 
+/// One stepper page: the column the diagram window starts on.
 class _PlayoffPhaseGroup {
-  const _PlayoffPhaseGroup({
-    required this.keyId,
-    required this.title,
-    required this.fixtures,
-    this.withGroups = false,
-  });
+  const _PlayoffPhaseGroup({required this.keyId, required this.title});
 
   final String keyId;
   final String title;
-  final List<PlayoffFixture> fixtures;
-
-  /// The opening page also carries the group cards (Web: below the opening
-  /// column), which replace the GROUP match cards.
-  final bool withGroups;
 }
 
 class _PlayoffStageViewState extends State<PlayoffStageView> {
   static const double _swipeMinVelocity = 180;
+  static const double _columnGap = 28;
 
   late int _activeIndex;
   bool _userNavigated = false;
@@ -195,18 +189,9 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
     final p = _partitionFixtures(bracket);
     return [
       if (p.opening.isNotEmpty || p.group.isNotEmpty)
-        _PlayoffPhaseGroup(
-          keyId: 'OPENING',
-          title: l10n.bang3Opening,
-          fixtures: p.opening,
-          withGroups: p.group.isNotEmpty,
-        ),
+        _PlayoffPhaseGroup(keyId: 'OPENING', title: l10n.bang3Opening),
       if (p.playoff.isNotEmpty)
-        _PlayoffPhaseGroup(
-          keyId: 'PLAYOFF',
-          title: 'PLAYOFF',
-          fixtures: p.playoff,
-        ),
+        const _PlayoffPhaseGroup(keyId: 'PLAYOFF', title: 'PLAYOFF'),
       for (final round in p.knockoutRoundsSorted)
         if (p.knockoutByRound[round]!.isNotEmpty)
           _PlayoffPhaseGroup(
@@ -216,7 +201,6 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
               round: round,
               totalRounds: bracket.knockoutRounds,
             ),
-            fixtures: p.knockoutByRound[round]!,
           ),
     ];
   }
@@ -268,65 +252,163 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
     return result;
   }
 
-  List<Widget> _groupCards(
+  Widget _groupCard(
     BuildContext context,
     AppLocalizations l10n,
     Map<String, String> names,
+    PlayoffGroupSet set,
+    int Function(int group) pairingOf,
   ) {
     final bracket = widget.bracket;
-    final sets = bracket.groupSets();
-    final multi = sets.length > 1;
     final confirm = widget.onConfirmGroup;
-    return [
-      for (final set in sets)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PlayoffGroupCard(
-            key: _groupKeys.putIfAbsent(set.index, GlobalKey.new),
-            bracket: bracket,
-            groupSet: set,
-            group:
-                bracket.groups.where((g) => g.index == set.index).firstOrNull ??
-                PlayoffGroupState(
-                  status: 'WAITING',
-                  order: const [],
-                  index: set.index,
-                ),
-            title: multi
-                ? l10n.bang3GroupNumbered(set.index)
-                : l10n.bang3GroupLink,
-            names: names,
-            advance: _groupAdvance(l10n, set.index),
-            onMatchTap: (match) {
-              final fixture = set.fixtures.firstWhere((f) => f.id == match.id);
-              showGroupMatchSheet(
-                context,
-                match: match,
-                tournamentId: widget.tournamentId,
-                title: playoffMatchLabel(
-                  fixture,
-                  knockoutRounds: bracket.knockoutRounds,
-                  finalBestOf: bracket.finalBestOf,
-                ),
-                canScore: widget.canScoreMatch,
-              );
-            },
-            rankLabels: [
-              for (final rank in const [1, 2])
-                playoffGroupRankLabel(
-                  rank: rank,
-                  group: set.index,
-                  openingCount: bracket.fixtures
-                      .where((f) => f.phase == 'OPENING')
-                      .length,
-                ),
-            ],
-            onConfirmTie: confirm == null
-                ? null
-                : (method, order) => confirm(method, order, set.index),
+    return PlayoffGroupCard(
+      key: _groupKeys.putIfAbsent(set.index, GlobalKey.new),
+      bracket: bracket,
+      groupSet: set,
+      group:
+          bracket.groups.where((g) => g.index == set.index).firstOrNull ??
+          PlayoffGroupState(
+            status: 'WAITING',
+            order: const [],
+            index: set.index,
           ),
-        ),
-    ];
+      title: bracket.groupSets().length > 1
+          ? l10n.bang3GroupNumbered(set.index)
+          : l10n.bang3GroupLink,
+      names: names,
+      advance: _groupAdvance(l10n, set.index),
+      onMatchTap: (match) {
+        final fixture = set.fixtures.firstWhere((f) => f.id == match.id);
+        showGroupMatchSheet(
+          context,
+          match: match,
+          tournamentId: widget.tournamentId,
+          title: playoffMatchLabel(
+            fixture,
+            knockoutRounds: bracket.knockoutRounds,
+            finalBestOf: bracket.finalBestOf,
+          ),
+          canScore: widget.canScoreMatch,
+        );
+      },
+      rankLabels: [
+        for (final rank in const [1, 2])
+          playoffSlotLabel(
+            PlayoffSource(
+              kind: 'GROUP_RANK',
+              label: '',
+              rank: rank,
+              group: set.index,
+            ),
+            pairingOf: pairingOf,
+          ),
+      ],
+      onConfirmTie: confirm == null
+          ? null
+          : (method, order) => confirm(method, order, set.index),
+    );
+  }
+
+  /// Columns the window shows side by side (Web: 1 under 640, 2 under 1024).
+  static int _visibleColumns(double width, int columns) {
+    final fit = width < 640 ? 1 : (width < 1024 ? 2 : 3);
+    return fit < columns ? fit : columns;
+  }
+
+  /// The diagram window starting at the stepper's column.
+  Widget _diagram(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required double width,
+    required int active,
+    required List<_PlayoffPhaseGroup> phases,
+    required Map<String, MatchModel> matchesById,
+    required Map<String, String> names,
+  }) {
+    final bracket = widget.bracket;
+    final columns =
+        (bracket.fixtures.any((f) => f.phase == 'PLAYOFF') ? 2 : 1) +
+        bracket.knockoutRounds;
+    final count = _visibleColumns(width, columns);
+    final start = active.clamp(0, columns - count);
+    final gap = count > 1 ? _columnGap : 0.0;
+    final cardWidth = ((width - gap * (count - 1)) / count).clamp(0.0, 380.0);
+    final pairings = playoffPairingNumbers(bracket);
+    final openingCount = bracket.fixtures
+        .where((f) => f.phase == 'OPENING')
+        .length;
+    int pairingOf(int group) => pairings.group[group] ?? openingCount + group;
+    final labels = playoffMatchLabels(bracket);
+    final fixtureById = {for (final f in bracket.fixtures) f.id: f};
+    final multiGroup = bracket.groupSets().length > 1;
+    final sets = {for (final s in bracket.groupSets()) s.index: s};
+    final byeSlots = {
+      for (final b in layoutPlayoffBracket(bracket, kPlayoffRowPitch).byes)
+        '${b.target.fixture.id}:${b.slot}',
+    };
+    String slotLabel(PlayoffSource source) {
+      final from = source.matchId == null ? null : fixtureById[source.matchId];
+      if (from?.phase == 'PLAYOFF') {
+        return labels[from!.id] ??
+            playoffSlotLabel(source, pairingOf: pairingOf);
+      }
+      return playoffSlotLabel(source, pairingOf: pairingOf);
+    }
+
+    String columnTitle(int column) =>
+        phases[column.clamp(0, phases.length - 1)].title;
+    return PlayoffDiagram(
+      bracket: bracket,
+      visibleStart: start,
+      visibleCount: count,
+      cardWidth: cardWidth,
+      columnGap: gap,
+      columnLabel: columnTitle,
+      isAdvanced: (feed) =>
+          feed.bypass ||
+          (feed.matchId != null &&
+              matchesById[feed.matchId]?.isCompleted == true),
+      groupCard: (index) =>
+          _groupCard(context, l10n, names, sets[index]!, pairingOf),
+      byeCard: (bye) => _PlayoffByeCard(
+        label: slotLabel(bye.source),
+        lucky: bye.lucky,
+        match: matchesById[bye.target.fixture.id],
+        fixture: bye.target.fixture,
+        slot: bye.slot,
+        tournamentId: widget.tournamentId,
+        groupIndex: bye.source.kind == 'GROUP_RANK'
+            ? bye.source.group ?? 1
+            : null,
+        multiGroup: multiGroup,
+        onShowGroup: _showGroup,
+      ),
+      matchCard: (node) {
+        final fixture = node.fixture;
+        final streaming =
+            widget.livestreams[matchesById[fixture.id]?.id]?.isLive == true;
+        return _PlayoffMatchCard(
+          fixture: fixture,
+          label: labels[fixture.id]!,
+          match: matchesById[fixture.id],
+          tournamentId: widget.tournamentId,
+          canScoreMatch: widget.canScoreMatch,
+          isStreaming: streaming,
+          groupIndexes: {
+            for (final s in fixture.sources)
+              if (s.kind == 'GROUP_RANK') s.group ?? 1,
+          }.toList(),
+          multiGroup: multiGroup,
+          onShowGroup: node.column > 0 ? _showGroup : null,
+          slotLabels: [for (final s in fixture.sources) slotLabel(s)],
+          lucky: [
+            for (var i = 0; i < 2; i++)
+              fixture.sources[i].bypass.isNotEmpty &&
+                  !byeSlots.contains('${fixture.id}:$i'),
+          ],
+        );
+      },
+    );
   }
 
   void _selectPage(int index) {
@@ -410,41 +492,40 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
             const SizedBox(height: 6),
           ],
           if (phases.isNotEmpty)
-            AnimatedSwitcher(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                final beginOffset = _forward
-                    ? const Offset(0.06, 0)
-                    : const Offset(-0.06, 0);
-                return FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(
-                    position: Tween<Offset>(
-                      begin: beginOffset,
-                      end: Offset.zero,
-                    ).animate(animation),
-                    child: child,
+            LayoutBuilder(
+              builder: (context, constraints) => AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  final beginOffset = _forward
+                      ? const Offset(0.06, 0)
+                      : const Offset(-0.06, 0);
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: beginOffset,
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  );
+                },
+                child: KeyedSubtree(
+                  key: ValueKey(phases[active].keyId),
+                  child: _diagram(
+                    context,
+                    l10n,
+                    width: constraints.maxWidth,
+                    active: active,
+                    phases: phases,
+                    matchesById: matchesById,
+                    names: participantNames,
                   ),
-                );
-              },
-              child: _PhaseSection(
-                key: ValueKey(phases[active].keyId),
-                title: phases[active].title,
-                fixtures: phases[active].fixtures,
-                groupCards: phases[active].withGroups
-                    ? _groupCards(context, l10n, participantNames)
-                    : const [],
-                multiGroup: bracket.groupSets().length > 1,
-                onShowGroup: _showGroup,
-                bracket: bracket,
-                matchesById: matchesById,
-                tournamentId: widget.tournamentId,
-                canScoreMatch: widget.canScoreMatch,
-                livestreams: widget.livestreams,
+                ),
               ),
             ),
           if (showFinalOnCurrentPage)
@@ -486,95 +567,6 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
   }
 }
 
-class _PhaseSection extends StatelessWidget {
-  const _PhaseSection({
-    super.key,
-    required this.title,
-    required this.fixtures,
-    required this.bracket,
-    required this.matchesById,
-    required this.tournamentId,
-    required this.canScoreMatch,
-    this.livestreams = const {},
-    this.groupCards = const [],
-    this.multiGroup = false,
-    this.onShowGroup,
-  });
-
-  final String title;
-  final List<PlayoffFixture> fixtures;
-  final List<Widget> groupCards;
-  final bool multiGroup;
-  final ValueChanged<int>? onShowGroup;
-  final PlayoffBracket bracket;
-  final Map<String, MatchModel> matchesById;
-  final String tournamentId;
-  final bool canScoreMatch;
-  final Map<String, MatchLivestreamSummary> livestreams;
-
-  /// Web `layoutPlayoffBracket`: an opening winner or a group rank that skips
-  /// the first knockout round is LUCKY (seeded brackets only).
-  bool _isLucky(PlayoffSource source) {
-    if (bracket.seedingPolicy == null || !source.bypass.contains('KNOCKOUT')) {
-      return false;
-    }
-    if (source.kind == 'GROUP_RANK') return true;
-    final from = bracket.fixtures
-        .where((f) => f.id == source.matchId)
-        .firstOrNull;
-    return source.kind == 'WINNER' && from?.phase == 'OPENING';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          for (final fixture in fixtures) ...[
-            _PlayoffMatchCard(
-              fixture: fixture,
-              label: playoffMatchLabel(
-                fixture,
-                knockoutRounds: bracket.knockoutRounds,
-                finalBestOf: bracket.finalBestOf,
-              ),
-              match: matchesById[fixture.id],
-              tournamentId: tournamentId,
-              canScoreMatch: canScoreMatch,
-              isStreaming:
-                  livestreams[matchesById[fixture.id]?.id]?.isLive == true,
-              groupIndexes: {
-                for (final s in fixture.sources)
-                  if (s.kind == 'GROUP_RANK') s.group ?? 1,
-              }.toList(),
-              multiGroup: multiGroup,
-              onShowGroup: onShowGroup,
-              openingCount: bracket.fixtures
-                  .where((f) => f.phase == 'OPENING')
-                  .length,
-              lucky: [for (final s in fixture.sources) _isLucky(s)],
-            ),
-            const SizedBox(height: 8),
-          ],
-          ...groupCards,
-        ],
-      ),
-    );
-  }
-}
-
 class _PlayoffMatchCard extends StatelessWidget {
   const _PlayoffMatchCard({
     required this.fixture,
@@ -586,7 +578,7 @@ class _PlayoffMatchCard extends StatelessWidget {
     this.groupIndexes = const [],
     this.multiGroup = false,
     this.onShowGroup,
-    this.openingCount = 0,
+    required this.slotLabels,
     this.lucky = const [false, false],
   });
 
@@ -602,43 +594,18 @@ class _PlayoffMatchCard extends StatelessWidget {
   final bool multiGroup;
   final ValueChanged<int>? onShowGroup;
 
-  /// OPENING fixtures in the bracket; group ranks are numbered after them.
-  final int openingCount;
+  /// Placeholder text of both slots (W/L + pairing, draw number, ...).
+  final List<String> slotLabels;
 
   /// Per side: the slot skips the first knockout round (LUCKY chip).
   final List<bool> lucky;
 
-  String _slotLabel(PlayoffSource source) {
-    final rank = source.rank;
-    if (source.kind == 'GROUP_RANK' && rank != null) {
-      return playoffGroupRankLabel(
-        rank: rank,
-        group: source.group ?? 1,
-        openingCount: openingCount,
-      );
-    }
-    return playoffSourceLabel(source.label);
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final effectiveMatch =
-        match ??
-        MatchModel(
-          id: fixture.id,
-          tournamentId: tournamentId,
-          round: fixture.round,
-          matchNumber: fixture.code,
-          bracketPosition: BracketPosition(
-            round: fixture.round,
-            position: fixture.position,
-          ),
-          status: 'scheduled',
-          updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
-        );
-    final source1 = _slotLabel(fixture.sources[0]);
-    final source2 = _slotLabel(fixture.sources[1]);
+    final effectiveMatch = match ?? _previewMatch(fixture, tournamentId);
+    final source1 = slotLabels[0];
+    final source2 = slotLabels[1];
 
     final court = (effectiveMatch.courtName ?? '').trim();
     final time = effectiveMatch.scheduledTime;
@@ -754,6 +721,102 @@ class _PlayoffMatchCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Empty stand-in for a fixture the server has no match for yet.
+MatchModel _previewMatch(PlayoffFixture fixture, String tournamentId) =>
+    MatchModel(
+      id: fixture.id,
+      tournamentId: tournamentId,
+      round: fixture.round,
+      matchNumber: fixture.code,
+      bracketPosition: BracketPosition(
+        round: fixture.round,
+        position: fixture.position,
+      ),
+      status: 'scheduled',
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
+    );
+
+/// "Miễn vòng" card (Web: a bye in the playoff column or in a skipped
+/// knockout round): one side only, with the slot's W/L label, the LUCKY tag
+/// when it skips the first knockout round and, for a group rank, the
+/// "Bảng k" link.
+class _PlayoffByeCard extends StatelessWidget {
+  const _PlayoffByeCard({
+    required this.label,
+    required this.lucky,
+    required this.match,
+    required this.fixture,
+    required this.slot,
+    required this.tournamentId,
+    required this.groupIndex,
+    required this.multiGroup,
+    required this.onShowGroup,
+  });
+
+  final String label;
+  final bool lucky;
+
+  /// The match this slot feeds, when the server has it.
+  final MatchModel? match;
+  final PlayoffFixture fixture;
+
+  /// 0 or 1: the side of [fixture] this card stands for.
+  final int slot;
+  final String tournamentId;
+  final int? groupIndex;
+  final bool multiGroup;
+  final ValueChanged<int> onShowGroup;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final group = groupIndex;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: bracketMatchCardDecoration(
+        context,
+        isLive: false,
+        isStreaming: false,
+        radius: 10,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.bang3ByeCard,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: context.colors.textPrimary,
+                  ),
+                ),
+              ),
+              if (group != null)
+                _GroupChip(
+                  index: group,
+                  multiGroup: multiGroup,
+                  onTap: () => onShowGroup(group),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          BracketSideRow(
+            match: match ?? _previewMatch(fixture, tournamentId),
+            side: slot + 1,
+            placeholder: _SourceLabelText(label, lucky: lucky),
+            badge: lucky ? const _LuckyTag() : null,
+          ),
+        ],
       ),
     );
   }
