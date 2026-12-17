@@ -27,7 +27,7 @@ Trận nhiều set bấm trên App phải lưu và hiện đủ các set trên s
 - Nguồn yêu cầu chính: mục "Cập nhật 2026-12-17" trong `CLOUD-VIEC.md` ở gốc worktree. Đọc lại sau mỗi lần compact.
 - **Việc này (app-nhieu-set):**
   - Theo systematic-debugging.
-  - Log NDJSON `#region debug log` chỉ ghi ra scratchpad, không ghi vào repo, không có PII.
+  - Log NDJSON (vùng `#region` gỡ lỗi) chỉ ghi ra scratchpad, không ghi vào repo, không có PII.
   - Chỉ sửa khi log đã chứng minh, viết test đỏ trước.
   - PR riêng, không gộp.
   - Kéo thả trên App: CHƯA làm.
