@@ -74,6 +74,25 @@ class ApiStageOperationsRepository implements IStageOperationsRepository {
   }
 
   @override
+  Future<void> resolvePlayoffGroup(
+    String tournamentId, {
+    required String divisionId,
+    required String method,
+    required List<String> orderedParticipantIds,
+    int groupIndex = 1,
+  }) async {
+    await _dioClient.dio.patch(
+      '/tournaments/$tournamentId/divisions/$divisionId/bracket/playoff-group',
+      data: {
+        'method': method,
+        'orderedParticipantIds': orderedParticipantIds,
+        // Omitted for group 1 so older servers keep accepting the body.
+        if (groupIndex != 1) 'groupIndex': groupIndex,
+      },
+    );
+  }
+
+  @override
   Future<StageOpsCancelResult> cancelDivisionBracket(
     String tournamentId,
     String divisionId,

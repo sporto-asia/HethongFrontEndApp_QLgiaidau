@@ -5,6 +5,8 @@ import 'package:app_quanly_giaidau/core/di/repository_providers.dart';
 import 'package:app_quanly_giaidau/core/utils/dupr_limit.dart';
 import 'package:app_quanly_giaidau/domain/entities/swiss.dart';
 import 'package:app_quanly_giaidau/domain/entities/tournament.dart';
+import 'package:app_quanly_giaidau/features/bracket/utils/playoff_odd_entry.dart';
+import 'package:app_quanly_giaidau/features/tournament/widgets/playoff_settings_editor.dart';
 import 'package:app_quanly_giaidau/features/tournament/utils/sport_rule_presets.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/division_editor_accordion.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/lavish_kit.dart';
@@ -41,6 +43,7 @@ const List<String> _bracketTypes = [
   'DOUBLE_ELIMINATION',
   'GROUP_STAGE_KNOCKOUT',
   'SWISS',
+  'PLAYOFF_KNOCKOUT',
 ];
 
 /// Port `MATCH_FORMAT_API_MAPPING`: lựa chọn UI → cặp lưu DB
@@ -342,6 +345,13 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
   late String _playoffType;
   late String _seedingType;
 
+  // PLAYOFF + loại trực tiếp (Web `playoffFinalBestOf` / `playoffOddEntry`).
+  late int _playoffFinalBestOf =
+      _divisionRoundConfig?['playoffFinalBestOf'] == 3 ? 3 : 1;
+  late OddEntryDraft _oddEntry = oddEntryDraftFromRoundConfig(
+    _divisionRoundConfig,
+  );
+
   // Swiss.
   late final int _participantCount = swissDivisionTeamCount(
     widget.division ?? const {},
@@ -529,7 +539,8 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
     final hasStage =
         _bracketType == 'ROUND_ROBIN' ||
         _bracketType == 'GROUP_STAGE_KNOCKOUT' ||
-        _bracketType == 'SWISS';
+        _bracketType == 'SWISS' ||
+        _bracketType == 'PLAYOFF_KNOCKOUT';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -636,6 +647,15 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
   Widget _buildStageSection(AppLocalizations l10n) => switch (_bracketType) {
     'ROUND_ROBIN' => _buildRoundRobin(l10n),
     'GROUP_STAGE_KNOCKOUT' => _buildGroupStage(l10n),
+    'PLAYOFF_KNOCKOUT' => PlayoffSettingsEditor(
+      finalBestOf: _playoffFinalBestOf,
+      oddEntry: _oddEntry,
+      // Real field only: an unknown size leaves the suggestion off (Web).
+      teamCount: _participantCount,
+      enabled: !_busy && !widget.lockContent,
+      onFinalBestOfChanged: (v) => setState(() => _playoffFinalBestOf = v),
+      onOddEntryChanged: (v) => setState(() => _oddEntry = v),
+    ),
     _ => SwissConfigEditor(
       value: _swiss,
       teamCount: _effectiveTeamCount,
@@ -676,6 +696,10 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
       _teamsAdvancing,
       _numGroups,
     ),
+    'PLAYOFF_KNOCKOUT' => [
+      _playoffFinalBestOf == 3 ? l10n.bang3FinalBestOfThree : l10n.bang3FinalOne,
+      _oddEntry.group ? l10n.bang3OddGroup : l10n.bang3OddLegacy,
+    ].join(' · '),
     _ => l10n.divisionEditorAccSwissRounds(_swiss.totalRounds),
   };
 
@@ -735,7 +759,8 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
                 // Nhãn dài chiếm cả hàng như Web (`col-span-2` dưới `sm`).
                 full:
                     bracketType == 'DOUBLE_ELIMINATION' ||
-                    bracketType == 'GROUP_STAGE_KNOCKOUT',
+                    bracketType == 'GROUP_STAGE_KNOCKOUT' ||
+                    bracketType == 'PLAYOFF_KNOCKOUT',
                 tile: LavishChoiceTile(
                   key: ValueKey('division-editor-bracket-$bracketType'),
                   label: _bracketLabel(l10n, bracketType),
@@ -744,7 +769,10 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
                   onPressed: locked
                       ? null
                       : () => _selectBracketType(bracketType),
-                  trailing: _illustrationTrigger(l10n, bracketType),
+                  // Web has no illustration for PLAYOFF.
+                  trailing: bracketType == 'PLAYOFF_KNOCKOUT'
+                      ? null
+                      : _illustrationTrigger(l10n, bracketType),
                 ),
               ),
         ]),
@@ -810,6 +838,7 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
     'DOUBLE_ELIMINATION' => const Icon(LucideIcons.gitMerge),
     'ROUND_ROBIN' => const Icon(LucideIcons.rotateCw),
     'GROUP_STAGE_KNOCKOUT' => const Icon(LucideIcons.gitFork),
+    'PLAYOFF_KNOCKOUT' => const Icon(LucideIcons.gitMerge),
     _ => const _SwissIcon(),
   };
 
@@ -867,6 +896,7 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
     'ROUND_ROBIN' => l10n.tournamentManagementBracketRoundRobin,
     'GROUP_STAGE_KNOCKOUT' => l10n.tournamentManagementBracketGroupThenKnockout,
     'SWISS' => l10n.tournamentManagementBracketSwiss,
+    'PLAYOFF_KNOCKOUT' => l10n.bang3Name,
     _ => l10n.tournamentManagementStatusOther,
   };
 
@@ -1732,6 +1762,19 @@ class _DivisionEditorSheetState extends ConsumerState<DivisionEditorSheet> {
     var roundConfig = _isEditing
         ? _mergeRoundConfig(_divisionRoundConfig, scoringConfig)
         : scoringConfig;
+    // Web drops both keys first and re-adds them only for PLAYOFF.
+    roundConfig = {...roundConfig}
+      ..remove('playoffFinalBestOf')
+      ..remove('playoffOddEntry');
+    if (_bracketType == 'PLAYOFF_KNOCKOUT') {
+      final oddEntry = oddEntryDraftToRoundConfig(_oddEntry);
+      roundConfig = {
+        ...roundConfig,
+        'playoffFinalBestOf': _playoffFinalBestOf,
+        // "Như cũ" sends null on edit so the Backend drops a saved setting.
+        if (oddEntry != null || _isEditing) 'playoffOddEntry': oddEntry,
+      };
+    }
     if (_bracketType == 'ROUND_ROBIN') {
       roundConfig = {
         ...roundConfig,

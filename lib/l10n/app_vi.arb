@@ -8554,5 +8554,178 @@
   "homeRefereePopupBadge": "Bạn đang làm trọng tài",
   "homeRefereePopupDesc": "Bạn đang được phân quyền trọng tài cho giải đấu này.",
   "homeRefereePopupGoDesk": "Bảng điều khiển trọng tài",
-  "homeRefereePopupLater": "Để sau"
+  "homeRefereePopupLater": "Để sau",
+  "bang3Name": "PLAYOFF + Loại trực tiếp",
+  "bang3FinalFormat": "Thể thức chung kết",
+  "bang3FinalOne": "1 trận",
+  "bang3FinalBestOfThree": "Thắng 2 trong tối đa 3 trận",
+  "bang3FinalFormatHelp": "Số ván và điểm trong mỗi trận theo luật thi đấu của nội dung.",
+  "bang3Opening": "Vòng 1",
+  "bang3Eliminated": "Bị loại",
+  "bang3Method": "Phương án phân hạng đã thực hiện",
+  "bang3DrawMethod": "Bốc thăm công khai",
+  "bang3MiniMethod": "Vòng tròn mini",
+  "bang3ConfirmOrder": "Chốt thứ hạng",
+  "bang3OrderSaved": "Đã chốt thứ hạng nhóm PLAYOFF.",
+  "bang3OrderError": "Không chốt được thứ hạng nhóm PLAYOFF.",
+  "bang3OddEntry": "Đội lẻ",
+  "bang3OddHint": "Bảng 3 đội: số bảng cùng chẵn lẻ với số đội",
+  "bang3OddLegacy": "Như cũ",
+  "bang3OddGroup": "Bảng 3",
+  "bang3OddGroups": "Số bảng 3 đội",
+  "bang3OddGroupsInvalid": "Số bảng phải cùng chẵn lẻ với số đội ({teams}) và mỗi bảng cần 3 đội.",
+  "@bang3OddGroupsInvalid": {
+    "placeholders": {
+      "teams": {
+        "type": "int"
+      }
+    }
+  },
+  "bang3OddFirst": "Nhất",
+  "bang3OddSecond": "Nhì",
+  "bang3OddKnockout": "Vào thẳng",
+  "bang3OddPlayoff": "Xuống vớt",
+  "bang3OddSuggested": "Gợi ý",
+  "bang3OddUseSuggestion": "Dùng gợi ý",
+  "bang3OddLegs": "Số lượt bảng",
+  "bang3OddLegsOne": "1 lượt",
+  "bang3OddLegsTwo": "2 lượt",
+  "bang3OddOutcome": "→ {teams} đội vào loại trực tiếp · {matches} trận",
+  "@bang3OddOutcome": {
+    "placeholders": {
+      "teams": {
+        "type": "int"
+      },
+      "matches": {
+        "type": "int"
+      }
+    }
+  },
+  "bang3GroupStatusWaiting": "Đang đấu",
+  "bang3GroupStatusRanked": "Đã xếp hạng",
+  "bang3GroupStatusTied": "Hoà",
+  "bang3GroupPlayed": "{played}/{total} trận",
+  "@bang3GroupPlayed": {
+    "placeholders": {
+      "played": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bang3GroupRankingView": "Xếp hạng",
+  "bang3GroupMatrixCaption": "Bảng chéo Bảng 3: tỉ số của đội ở hàng",
+  "bang3GroupWin": "Thắng",
+  "bang3GroupLoss": "Thua",
+  "bang3GroupChooseAdvance": "Chọn đội đi tiếp",
+  "bang3GroupTeamNumber": "Đội {number}",
+  "@bang3GroupTeamNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "bang3GroupNumbered": "Bảng {index}",
+  "@bang3GroupNumbered": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "bang3GroupViewNumbered": "Xem Bảng {index}",
+  "@bang3GroupViewNumbered": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "bang3ColTeam": "Đội",
+  "bang3ColRecord": "T-B",
+  "bang3ColRecordTitle": "Thắng - Thua",
+  "bang3ColSetDiff": "Hiệu set",
+  "bang3ColGameDiff": "HS",
+  "bang3ColGamesWon": "Game",
+  "bang3AdvanceTo": "Vào {round}",
+  "@bang3AdvanceTo": {
+    "placeholders": {
+      "round": {
+        "type": "String"
+      }
+    }
+  },
+  "bang3AdvancePlayoff": "Xuống vớt",
+  "bang3ReasonHeadToHead": "{upper} hơn {lower} nhờ đối đầu ({score})",
+  "@bang3ReasonHeadToHead": {
+    "placeholders": {
+      "upper": {
+        "type": "String"
+      },
+      "lower": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "bang3ReasonFirst": "{team} xếp Nhất nhờ {criterion} {value}",
+  "@bang3ReasonFirst": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "criterion": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bang3ReasonThird": "{team} xếp Ba vì {criterion} {value}",
+  "@bang3ReasonThird": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "criterion": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bang3CriterionSetDiff": "hiệu set",
+  "bang3CriterionGameDiff": "hiệu game",
+  "bang3CriterionGamesWon": "tổng game thắng",
+  "bang3ReasonOrganizer": "Ba đội hoà tuyệt đối, BTC chốt bằng {method}.",
+  "@bang3ReasonOrganizer": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "bang3ViewGroup": "Xem bảng 3 đội",
+  "bang3GroupLink": "Bảng 3",
+  "bang3PreviousLeg": "Lượt trước",
+  "bang3NextLeg": "Lượt tiếp theo",
+  "bang3LegProgress": "Lượt {current} / {total}",
+  "@bang3LegProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bang3GroupCaption": "Bảng xếp hạng Bảng 3 đội"
 }

@@ -136,6 +136,17 @@ abstract class IStageOperationsRepository {
     required String participant2Id,
   });
 
+  /// `PATCH /tournaments/:id/divisions/:divisionId/bracket/playoff-group`:
+  /// organizer order (TV1, TV2, eliminated) of an absolutely tied Playoff
+  /// group; [method] is `DRAW` or `MINI_ROUND_ROBIN`, [groupIndex] 1-based.
+  Future<void> resolvePlayoffGroup(
+    String tournamentId, {
+    required String divisionId,
+    required String method,
+    required List<String> orderedParticipantIds,
+    int groupIndex = 1,
+  });
+
   /// `DELETE /tournaments/:id/bracket/divisions/:divisionId`.
   Future<StageOpsCancelResult> cancelDivisionBracket(
     String tournamentId,
