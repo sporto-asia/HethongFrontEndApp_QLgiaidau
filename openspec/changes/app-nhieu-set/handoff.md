@@ -11,6 +11,7 @@ Trận nhiều set bấm trên App phải lưu và hiện đủ các set trên s
   - `flutter test --no-pub` trên 74 file test có dùng `resolveSportConfig`/`MatchModel.fromJson`/`carryMatchConfigScoring`: 892 xanh, 30 đỏ.
   - 30 test đỏ nằm ở 6 file lịch thi đấu (`ops_*`, `schedule_*`, `referee_mode_schedule`). Chạy lại trên bản main của 2 file lib cũng đỏ đúng 30 test đó, nên là lỗi có sẵn.
   - `dart analyze` trên các file đã sửa: sạch.
+- Review P2 (2026-12-17): bản sửa đầu chỉ ở `MatchModel.fromJson`, nhưng màn chấm điểm đọc trận qua `ApiMatchRepository._parseMatch`, nên chưa tới được. Đã gắn `withRoundBestOf` vào `_parseMatch` và giữ `roundBestOf` ở cả hai nhánh gộp socket. TC-APP-SETS-05 chạy đỏ trước rồi mới xanh. Test liên quan: 976 xanh, 30 đỏ có sẵn (lịch thi đấu), exit 1.
 - Đang dở: không.
 - Tiếp theo: người dùng duyệt PR. Trận prod đã bị chốt sai (1 set) không tự sửa lại; BTC sửa kết quả nếu cần.
 

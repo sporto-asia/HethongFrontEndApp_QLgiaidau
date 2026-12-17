@@ -319,6 +319,30 @@ int? matchBestOfOverride(Map<String, dynamic> json, int? roundNumber) {
   return null;
 }
 
+/// [rules] with the round/group/match set count of the match [json] on top
+/// (under [roundBestOfKey]); unchanged when the payload sets none.
+Map<String, dynamic>? withRoundBestOf(
+  Map<String, dynamic>? rules,
+  Map<String, dynamic> json,
+) {
+  final round = int.tryParse('${json['roundNumber'] ?? json['round'] ?? ''}');
+  final bestOf = matchBestOfOverride(json, round);
+  return bestOf == null ? rules : {...?rules, roundBestOfKey: bestOf};
+}
+
+/// Keeps [previous]'s round set count when [incoming] (a partial socket
+/// event without stage/group data) has none.
+Map<String, dynamic>? carryRoundBestOf({
+  required Map<String, dynamic>? incoming,
+  required Map<String, dynamic>? previous,
+}) {
+  final roundBestOf = previous?[roundBestOfKey];
+  if (roundBestOf == null || incoming?.containsKey(roundBestOfKey) == true) {
+    return incoming;
+  }
+  return {...?incoming, roundBestOfKey: roundBestOf};
+}
+
 /// Best-of one config layer defines, flattening its nested rule blocks.
 int? _layerBestOf(Map<String, dynamic>? layer) {
   if (layer == null) return null;
@@ -343,18 +367,13 @@ int? _layerBestOf(Map<String, dynamic>? layer) {
 Map<String, dynamic>? carryMatchConfigScoring({
   required Map<String, dynamic>? incoming,
   required Map<String, dynamic>? previous,
-}) {
-  final merged = withMatchConfigScoring(incoming, {
+}) => carryRoundBestOf(
+  incoming: withMatchConfigScoring(incoming, {
     'kind': previous?['kind'],
     'scoringModel': previous?['scoringModel'],
-  });
-  // The round set count comes from stage/group data a socket event lacks.
-  final roundBestOf = previous?[roundBestOfKey];
-  if (roundBestOf == null || merged?.containsKey(roundBestOfKey) == true) {
-    return merged;
-  }
-  return {...?merged, roundBestOfKey: roundBestOf};
-}
+  }),
+  previous: previous,
+);
 
 // ─── Resolve ───
 

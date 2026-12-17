@@ -601,12 +601,6 @@ class MatchModel {
             parsedRules.containsKey('rulesPreset')
         ? parsedRules
         : {...parsedRules, 'scoringMode': openScoringMarker};
-    // Backend scores with the round/group/match set count, not only the
-    // tournament one; keep it so the App closes the match at the same set.
-    final bestOfOverride = matchBestOfOverride(
-      json,
-      int.tryParse('${json['roundNumber'] ?? json['round'] ?? ''}'),
-    );
     final contextType = json['contextType']?.toString().toUpperCase();
     final sessionPayload = json['session'];
     final tournamentPayloadHasId =
@@ -759,9 +753,9 @@ class MatchModel {
       sportKey:
           json['sport']?.toString() ?? tournamentJson?['sport']?.toString(),
       // Sport-specific: từ tournament sportRules hoặc matchConfig
-      sportRules: bestOfOverride == null
-          ? parsedSportRules
-          : {...?parsedSportRules, roundBestOfKey: bestOfOverride},
+      // Backend scores with the round/group/match set count, not only the
+      // tournament one; keep it so the App closes the match at the same set.
+      sportRules: withRoundBestOf(parsedSportRules, json),
       tournamentConfig: parsedTournamentConfig,
       scoreDetails: scoreDetails,
       setsToWin: JsonParser.parseInt(json['setsToWin']),
