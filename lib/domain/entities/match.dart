@@ -601,6 +601,12 @@ class MatchModel {
             parsedRules.containsKey('rulesPreset')
         ? parsedRules
         : {...parsedRules, 'scoringMode': openScoringMarker};
+    // Backend scores with the round/group/match set count, not only the
+    // tournament one; keep it so the App closes the match at the same set.
+    final bestOfOverride = matchBestOfOverride(
+      json,
+      int.tryParse('${json['roundNumber'] ?? json['round'] ?? ''}'),
+    );
     final contextType = json['contextType']?.toString().toUpperCase();
     final sessionPayload = json['session'];
     final tournamentPayloadHasId =
@@ -753,7 +759,9 @@ class MatchModel {
       sportKey:
           json['sport']?.toString() ?? tournamentJson?['sport']?.toString(),
       // Sport-specific: từ tournament sportRules hoặc matchConfig
-      sportRules: parsedSportRules,
+      sportRules: bestOfOverride == null
+          ? parsedSportRules
+          : {...?parsedSportRules, roundBestOfKey: bestOfOverride},
       tournamentConfig: parsedTournamentConfig,
       scoreDetails: scoreDetails,
       setsToWin: JsonParser.parseInt(json['setsToWin']),
@@ -821,11 +829,13 @@ class MatchModel {
               : null) ??
           scoreDetails?['division_id']?.toString() ??
           scoreDetails?['divisionId']?.toString(),
-      roundName: json['roundName']?.toString() ?? json['round_name']?.toString(),
+      roundName:
+          json['roundName']?.toString() ?? json['round_name']?.toString(),
       totalRounds:
           JsonParser.parseInt(json['totalRounds']) ??
           JsonParser.parseInt(json['total_rounds']),
-      roundKind: json['roundKind']?.toString() ?? json['round_kind']?.toString(),
+      roundKind:
+          json['roundKind']?.toString() ?? json['round_kind']?.toString(),
       roundSize:
           JsonParser.parseInt(json['roundSize']) ??
           JsonParser.parseInt(json['round_size']),
