@@ -753,7 +753,9 @@ class MatchModel {
       sportKey:
           json['sport']?.toString() ?? tournamentJson?['sport']?.toString(),
       // Sport-specific: từ tournament sportRules hoặc matchConfig
-      sportRules: parsedSportRules,
+      // Backend scores with the round/group/match set count, not only the
+      // tournament one; keep it so the App closes the match at the same set.
+      sportRules: withRoundBestOf(parsedSportRules, json),
       tournamentConfig: parsedTournamentConfig,
       scoreDetails: scoreDetails,
       setsToWin: JsonParser.parseInt(json['setsToWin']),

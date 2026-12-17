@@ -288,15 +288,92 @@ Map<String, dynamic>? withMatchConfigScoring(
   };
 }
 
+/// Key the match parser stores [matchBestOfOverride] under in `sportRules`.
+const roundBestOfKey = 'roundBestOf';
+
+/// The best-of a match payload sets below the tournament: `matchConfig`, then
+/// the group's round, the stage's round, the group, the stage (Backend
+/// `resolveEffectiveSportRules` order). Null when no layer sets one.
+int? matchBestOfOverride(Map<String, dynamic> json, int? roundNumber) {
+  Map<String, dynamic>? asMap(Object? v) =>
+      v is Map ? Map<String, dynamic>.from(v) : null;
+  final group = asMap(json['group']);
+  final stage = asMap(json['stage']) ?? asMap(group?['stage']);
+  final groupConfig = asMap(group?['roundConfig']);
+  final stageConfig = asMap(stage?['roundConfig']);
+  Map<String, dynamic>? roundOf(Map<String, dynamic>? config) {
+    final rounds = asMap(config?['rounds']) ?? asMap(config?['roundConfigs']);
+    return roundNumber == null ? null : asMap(rounds?['$roundNumber']);
+  }
+
+  for (final layer in [
+    asMap(json['matchConfig']),
+    roundOf(groupConfig),
+    roundOf(stageConfig),
+    groupConfig,
+    stageConfig,
+  ]) {
+    final bestOf = _layerBestOf(layer);
+    if (bestOf != null) return bestOf;
+  }
+  return null;
+}
+
+/// [rules] with the round/group/match set count of the match [json] on top
+/// (under [roundBestOfKey]); unchanged when the payload sets none.
+Map<String, dynamic>? withRoundBestOf(
+  Map<String, dynamic>? rules,
+  Map<String, dynamic> json,
+) {
+  final round = int.tryParse('${json['roundNumber'] ?? json['round'] ?? ''}');
+  final bestOf = matchBestOfOverride(json, round);
+  return bestOf == null ? rules : {...?rules, roundBestOfKey: bestOf};
+}
+
+/// Keeps [previous]'s round set count when [incoming] (a partial socket
+/// event without stage/group data) has none.
+Map<String, dynamic>? carryRoundBestOf({
+  required Map<String, dynamic>? incoming,
+  required Map<String, dynamic>? previous,
+}) {
+  final roundBestOf = previous?[roundBestOfKey];
+  if (roundBestOf == null || incoming?.containsKey(roundBestOfKey) == true) {
+    return incoming;
+  }
+  return {...?incoming, roundBestOfKey: roundBestOf};
+}
+
+/// Best-of one config layer defines, flattening its nested rule blocks.
+int? _layerBestOf(Map<String, dynamic>? layer) {
+  if (layer == null) return null;
+  final view = <String, dynamic>{...layer};
+  for (final key in const ['format', 'matchRules', 'rules', 'scoring']) {
+    final nested = layer[key];
+    if (nested is Map) view.addAll(Map<String, dynamic>.from(nested));
+  }
+  for (final key in const ['bestOf', 'best_of', 'bestOfSets', 'max_sets']) {
+    final v = _readInt(view, key);
+    if (v != null) return v < 1 ? 1 : v;
+  }
+  for (final key in const ['setsToWin', 'sets_to_win']) {
+    final v = _readInt(view, key);
+    if (v != null) return (v < 1 ? 1 : v) * 2 - 1;
+  }
+  return null;
+}
+
 /// A payload without `matchConfig` (partial socket event) must not drop the
 /// flag the match already had: carry [previous]'s pair onto [incoming].
 Map<String, dynamic>? carryMatchConfigScoring({
   required Map<String, dynamic>? incoming,
   required Map<String, dynamic>? previous,
-}) => withMatchConfigScoring(incoming, {
-  'kind': previous?['kind'],
-  'scoringModel': previous?['scoringModel'],
-});
+}) => carryRoundBestOf(
+  incoming: withMatchConfigScoring(incoming, {
+    'kind': previous?['kind'],
+    'scoringModel': previous?['scoringModel'],
+  }),
+  previous: previous,
+);
 
 // ─── Resolve ───
 
@@ -329,7 +406,9 @@ SportConfig resolveSportConfig(
       ? SportScoringModel.fromString(rawModel)
       : defaults.scoringModel;
 
-  final configuredBestOf = _readInt(source, 'bestOf');
+  // A round/group/match set count beats the tournament one, as on the Backend.
+  final configuredBestOf =
+      _readInt(source, roundBestOfKey) ?? _readInt(source, 'bestOf');
   final configuredSetsToWin = _readInt(source, 'setsToWin');
   final isOpenScoring = isLiteScoringMode(sportRules: source);
   final bestOf =

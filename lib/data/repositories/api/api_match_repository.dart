@@ -734,7 +734,7 @@ class ApiMatchRepository implements IMatchRepository {
       revision: JsonParser.parseInt(json['revision']),
       refereeId: json['refereeId']?.toString(),
       refereeName: json['refereeName']?.toString(),
-      sportRules: _readSportRules(json),
+      sportRules: withRoundBestOf(_readSportRules(json), json),
       tournamentConfig: json['tournamentConfig'] is Map
           ? Map<String, dynamic>.from(json['tournamentConfig'] as Map)
           : json['tournament'] is Map &&
@@ -959,7 +959,10 @@ class ApiMatchRepository implements IMatchRepository {
       tournamentName: incoming.tournamentName ?? previous.tournamentName,
       sportKey: incoming.sportKey ?? previous.sportKey,
       sportRules: payload.containsKey('matchConfig')
-          ? incoming.sportRules ?? previous.sportRules
+          ? carryRoundBestOf(
+              incoming: incoming.sportRules ?? previous.sportRules,
+              previous: previous.sportRules,
+            )
           : carryMatchConfigScoring(
               incoming: incoming.sportRules ?? previous.sportRules,
               previous: previous.sportRules,
