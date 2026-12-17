@@ -1,4 +1,5 @@
 import 'package:app_quanly_giaidau/domain/entities/playoff_bracket.dart';
+import 'package:app_quanly_giaidau/features/bracket/utils/playoff_layout.dart';
 
 final RegExp _winnerLabelPattern = RegExp(r'^W(\d+)$', caseSensitive: false);
 final RegExp _byeSuffixPattern = RegExp(r'\s*\(BYE\)$', caseSensitive: false);
@@ -61,4 +62,54 @@ String playoffMatchLabel(
     return 'Trận ${fixture.code}';
   }
   return 'Trận ${fixture.code}';
+}
+
+final RegExp _winnerPrefix = RegExp(r'^T(?=\d)', caseSensitive: false);
+final RegExp _loserPrefix = RegExp(r'^B(?=\d)', caseSensitive: false);
+
+/// Short slot label as Web `playoffSourceLabel`: opening winners and losers
+/// read W/L + pairing; with [pairingOf] a group rank reads as its first-column
+/// pairing (rank 1 = W, rank 2 = L), like the organizers' sheets.
+String playoffSlotLabel(
+  PlayoffSource source, {
+  int Function(int group)? pairingOf,
+}) {
+  final label = source.label.trim().replaceFirst(_byeSuffixPattern, '').trim();
+  switch (source.kind) {
+    case 'DRAW':
+      return label.isEmpty ? '${source.drawNumber ?? ''}' : label;
+    case 'WINNER':
+      return label.replaceFirst(_winnerPrefix, 'W');
+    case 'LOSER':
+      return label.replaceFirst(_loserPrefix, 'L');
+  }
+  final rank = source.rank;
+  if (source.kind == 'GROUP_RANK' && pairingOf != null) {
+    return '${rank == 1 ? 'W' : 'L'}${pairingOf(source.group ?? 1)}';
+  }
+  return label.isNotEmpty ? label : (rank == null ? '' : 'TV$rank');
+}
+
+/// Match badge of every fixture by id. Once a group was moved in among the
+/// openings, each opening reads as its first-column pairing ("Trận 12").
+Map<String, String> playoffMatchLabels(PlayoffBracket bracket) {
+  final column = playoffFirstColumn(bracket);
+  final firstGroup = column.indexWhere((e) => e.isGroup);
+  final moved =
+      firstGroup >= 0 && column.skip(firstGroup).any((e) => !e.isGroup);
+  final pairings = {
+    if (moved)
+      for (var i = 0; i < column.length; i++)
+        if (!column[i].isGroup) column[i].fixture!.id: i + 1,
+  };
+  return {
+    for (final f in bracket.fixtures)
+      f.id: pairings.containsKey(f.id)
+          ? 'Trận ${pairings[f.id]}'
+          : playoffMatchLabel(
+              f,
+              knockoutRounds: bracket.knockoutRounds,
+              finalBestOf: bracket.finalBestOf,
+            ),
+  };
 }

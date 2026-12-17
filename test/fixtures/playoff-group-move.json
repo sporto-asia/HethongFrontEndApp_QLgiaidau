@@ -1,0 +1,6760 @@
+{
+ "before": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p17"
+   },
+   {
+    "number": 18,
+    "participantId": "p18"
+   },
+   {
+    "number": 19,
+    "participantId": "p19"
+   },
+   {
+    "number": 20,
+    "participantId": "p20"
+   },
+   {
+    "number": 21,
+    "participantId": "p21"
+   },
+   {
+    "number": 22,
+    "participantId": "p22"
+   },
+   {
+    "number": 23,
+    "participantId": "p23"
+   },
+   {
+    "number": 24,
+    "participantId": "p24"
+   },
+   {
+    "number": 25,
+    "participantId": "p25"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "PLAYOFF"
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 10,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B9"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B10"
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m11",
+      "label": "B11"
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2"
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO4"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "PO5"
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m17",
+      "label": "PO3"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "PO6"
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "W21"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "W22"
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T9",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m15",
+      "label": "PO1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T10",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m16",
+      "label": "PO2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m11",
+      "label": "T11",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "W23"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     }
+    ]
+   },
+   {
+    "id": "m35",
+    "code": 35,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     }
+    ]
+   },
+   {
+    "id": "m36",
+    "code": 36,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m34",
+      "label": "W34"
+     }
+    ]
+   },
+   {
+    "id": "m37",
+    "code": 37,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m35",
+      "label": "W35"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m36",
+      "label": "W36"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ },
+ "after": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p17"
+   },
+   {
+    "number": 18,
+    "participantId": "p18"
+   },
+   {
+    "number": 19,
+    "participantId": "p19"
+   },
+   {
+    "number": 20,
+    "participantId": "p20"
+   },
+   {
+    "number": 21,
+    "participantId": "p23"
+   },
+   {
+    "number": 22,
+    "participantId": "p24"
+   },
+   {
+    "number": 23,
+    "participantId": "p25"
+   },
+   {
+    "number": 24,
+    "participantId": "p21"
+   },
+   {
+    "number": 25,
+    "participantId": "p22"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "PLAYOFF"
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 10,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B9"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B10"
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m11",
+      "label": "B12"
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO4"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "PO5"
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m17",
+      "label": "PO3"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "PO6"
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "W21"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "W22"
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T9",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m15",
+      "label": "PO1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m11",
+      "label": "T12",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T10",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m16",
+      "label": "PO2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "W23"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     }
+    ]
+   },
+   {
+    "id": "m35",
+    "code": 35,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     }
+    ]
+   },
+   {
+    "id": "m36",
+    "code": 36,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m34",
+      "label": "W34"
+     }
+    ]
+   },
+   {
+    "id": "m37",
+    "code": 37,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m35",
+      "label": "W35"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m36",
+      "label": "W36"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ },
+ "koKo": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p17"
+   },
+   {
+    "number": 18,
+    "participantId": "p18"
+   },
+   {
+    "number": 19,
+    "participantId": "p19"
+   },
+   {
+    "number": 20,
+    "participantId": "p20"
+   },
+   {
+    "number": 21,
+    "participantId": "p21"
+   },
+   {
+    "number": 22,
+    "participantId": "p22"
+   },
+   {
+    "number": 23,
+    "participantId": "p23"
+   },
+   {
+    "number": 24,
+    "participantId": "p24"
+   },
+   {
+    "number": 25,
+    "participantId": "p25"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "KNOCKOUT"
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 10,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B9"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B10"
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m17",
+      "label": "PO3"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO4"
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m16",
+      "label": "PO2"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "PO5"
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m15",
+      "label": "PO1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m11",
+      "label": "B11 (BYE)",
+      "bypass": [
+       "PLAYOFF"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "W20"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "W21"
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "W22"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T9",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T10",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m11",
+      "label": "T11",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "W23"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     }
+    ]
+   },
+   {
+    "id": "m35",
+    "code": 35,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     }
+    ]
+   },
+   {
+    "id": "m36",
+    "code": 36,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m34",
+      "label": "W34"
+     }
+    ]
+   },
+   {
+    "id": "m37",
+    "code": 37,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m35",
+      "label": "W35"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m36",
+      "label": "W36"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ },
+ "twoLegs": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p17"
+   },
+   {
+    "number": 18,
+    "participantId": "p18"
+   },
+   {
+    "number": 19,
+    "participantId": "p19"
+   },
+   {
+    "number": 20,
+    "participantId": "p20"
+   },
+   {
+    "number": 21,
+    "participantId": "p21"
+   },
+   {
+    "number": 22,
+    "participantId": "p22"
+   },
+   {
+    "number": 23,
+    "participantId": "p23"
+   },
+   {
+    "number": 24,
+    "participantId": "p24"
+   },
+   {
+    "number": 25,
+    "participantId": "p25"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "PLAYOFF",
+   "legs": 2
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 10,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "GROUP",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "GROUP",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 24,
+      "label": "24"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "GROUP",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 25,
+      "label": "25"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B9"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B10"
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m11",
+      "label": "B11"
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2"
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "PO4"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "PO5"
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "PO3"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "PO6"
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T9",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T10",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "PO2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m11",
+      "label": "T11",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     }
+    ]
+   },
+   {
+    "id": "m35",
+    "code": 35,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     }
+    ]
+   },
+   {
+    "id": "m36",
+    "code": 36,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     }
+    ]
+   },
+   {
+    "id": "m37",
+    "code": 37,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     }
+    ]
+   },
+   {
+    "id": "m38",
+    "code": 38,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m34",
+      "label": "W34"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m35",
+      "label": "W35"
+     }
+    ]
+   },
+   {
+    "id": "m39",
+    "code": 39,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m36",
+      "label": "W36"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m37",
+      "label": "W37"
+     }
+    ]
+   },
+   {
+    "id": "m40",
+    "code": 40,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m38",
+      "label": "W38"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m39",
+      "label": "W39"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ },
+ "odd": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p17"
+   },
+   {
+    "number": 18,
+    "participantId": "p18"
+   },
+   {
+    "number": 19,
+    "participantId": "p19"
+   },
+   {
+    "number": 20,
+    "participantId": "p20"
+   },
+   {
+    "number": 21,
+    "participantId": "p21"
+   },
+   {
+    "number": 22,
+    "participantId": "p22"
+   },
+   {
+    "number": 23,
+    "participantId": "p23"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "PLAYOFF"
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B9"
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B10 (BYE)",
+      "bypass": [
+       "PLAYOFF"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "W19"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T9",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m15",
+      "label": "PO2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m14",
+      "label": "PO1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m17",
+      "label": "PO4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T10",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m16",
+      "label": "PO3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "W20"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "W21"
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "W22"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "W23"
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ },
+ "odd9": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p21"
+   },
+   {
+    "number": 18,
+    "participantId": "p22"
+   },
+   {
+    "number": 19,
+    "participantId": "p23"
+   },
+   {
+    "number": 20,
+    "participantId": "p19"
+   },
+   {
+    "number": 21,
+    "participantId": "p20"
+   },
+   {
+    "number": 22,
+    "participantId": "p17"
+   },
+   {
+    "number": 23,
+    "participantId": "p18"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "PLAYOFF"
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B10"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B11 (BYE)",
+      "bypass": [
+       "PLAYOFF"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "W19"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m15",
+      "label": "PO2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m14",
+      "label": "PO1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m17",
+      "label": "PO4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T10",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m16",
+      "label": "PO3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T11",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "W20"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "W21"
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "W22"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "W23"
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ },
+ "odd9then10": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p19"
+   },
+   {
+    "number": 18,
+    "participantId": "p20"
+   },
+   {
+    "number": 19,
+    "participantId": "p21"
+   },
+   {
+    "number": 20,
+    "participantId": "p22"
+   },
+   {
+    "number": 21,
+    "participantId": "p23"
+   },
+   {
+    "number": 22,
+    "participantId": "p17"
+   },
+   {
+    "number": 23,
+    "participantId": "p18"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "PLAYOFF"
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B9"
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B11 (BYE)",
+      "bypass": [
+       "PLAYOFF"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "W19"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T9",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m15",
+      "label": "PO2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m14",
+      "label": "PO1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m17",
+      "label": "PO4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m16",
+      "label": "PO3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T11",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "W20"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "W21"
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "W22"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "W23"
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ },
+ "odd10": {
+  "version": 1,
+  "seedingPolicy": "STANDARD_V1",
+  "draw": [
+   {
+    "number": 1,
+    "participantId": "p1"
+   },
+   {
+    "number": 2,
+    "participantId": "p2"
+   },
+   {
+    "number": 3,
+    "participantId": "p3"
+   },
+   {
+    "number": 4,
+    "participantId": "p4"
+   },
+   {
+    "number": 5,
+    "participantId": "p5"
+   },
+   {
+    "number": 6,
+    "participantId": "p6"
+   },
+   {
+    "number": 7,
+    "participantId": "p7"
+   },
+   {
+    "number": 8,
+    "participantId": "p8"
+   },
+   {
+    "number": 9,
+    "participantId": "p9"
+   },
+   {
+    "number": 10,
+    "participantId": "p10"
+   },
+   {
+    "number": 11,
+    "participantId": "p11"
+   },
+   {
+    "number": 12,
+    "participantId": "p12"
+   },
+   {
+    "number": 13,
+    "participantId": "p13"
+   },
+   {
+    "number": 14,
+    "participantId": "p14"
+   },
+   {
+    "number": 15,
+    "participantId": "p15"
+   },
+   {
+    "number": 16,
+    "participantId": "p16"
+   },
+   {
+    "number": 17,
+    "participantId": "p17"
+   },
+   {
+    "number": 18,
+    "participantId": "p18"
+   },
+   {
+    "number": 19,
+    "participantId": "p21"
+   },
+   {
+    "number": 20,
+    "participantId": "p22"
+   },
+   {
+    "number": 21,
+    "participantId": "p23"
+   },
+   {
+    "number": 22,
+    "participantId": "p19"
+   },
+   {
+    "number": 23,
+    "participantId": "p20"
+   }
+  ],
+  "knockoutSize": 32,
+  "knockoutRounds": 5,
+  "finalBestOf": 1,
+  "oddEntry": {
+   "mode": "GROUP",
+   "first": "KNOCKOUT",
+   "second": "PLAYOFF"
+  },
+  "fixtures": [
+   {
+    "id": "m1",
+    "code": 1,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 1,
+      "label": "1"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 2,
+      "label": "2"
+     }
+    ]
+   },
+   {
+    "id": "m2",
+    "code": 2,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 3,
+      "label": "3"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 4,
+      "label": "4"
+     }
+    ]
+   },
+   {
+    "id": "m3",
+    "code": 3,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 5,
+      "label": "5"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 6,
+      "label": "6"
+     }
+    ]
+   },
+   {
+    "id": "m4",
+    "code": 4,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 7,
+      "label": "7"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 8,
+      "label": "8"
+     }
+    ]
+   },
+   {
+    "id": "m5",
+    "code": 5,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 9,
+      "label": "9"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 10,
+      "label": "10"
+     }
+    ]
+   },
+   {
+    "id": "m6",
+    "code": 6,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 11,
+      "label": "11"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 12,
+      "label": "12"
+     }
+    ]
+   },
+   {
+    "id": "m7",
+    "code": 7,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 13,
+      "label": "13"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 14,
+      "label": "14"
+     }
+    ]
+   },
+   {
+    "id": "m8",
+    "code": 8,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 15,
+      "label": "15"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 16,
+      "label": "16"
+     }
+    ]
+   },
+   {
+    "id": "m9",
+    "code": 9,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 8,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 17,
+      "label": "17"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 18,
+      "label": "18"
+     }
+    ]
+   },
+   {
+    "id": "m10",
+    "code": 10,
+    "phase": "OPENING",
+    "round": 1,
+    "position": 9,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 22,
+      "label": "22"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 23,
+      "label": "23"
+     }
+    ]
+   },
+   {
+    "id": "m11",
+    "code": 11,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     }
+    ]
+   },
+   {
+    "id": "m12",
+    "code": 12,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 20,
+      "label": "20"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     }
+    ]
+   },
+   {
+    "id": "m13",
+    "code": 13,
+    "phase": "GROUP",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "DRAW",
+      "drawNumber": 21,
+      "label": "21"
+     },
+     {
+      "kind": "DRAW",
+      "drawNumber": 19,
+      "label": "19"
+     }
+    ]
+   },
+   {
+    "id": "m14",
+    "code": 14,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m1",
+      "label": "B1"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m2",
+      "label": "B2"
+     }
+    ]
+   },
+   {
+    "id": "m15",
+    "code": 15,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m3",
+      "label": "B3"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m4",
+      "label": "B4"
+     }
+    ]
+   },
+   {
+    "id": "m16",
+    "code": 16,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m5",
+      "label": "B5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m6",
+      "label": "B6"
+     }
+    ]
+   },
+   {
+    "id": "m17",
+    "code": 17,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m7",
+      "label": "B7"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m8",
+      "label": "B8"
+     }
+    ]
+   },
+   {
+    "id": "m18",
+    "code": 18,
+    "phase": "PLAYOFF",
+    "round": 1,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "LOSER",
+      "matchId": "m9",
+      "label": "B9"
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 2,
+      "label": "TV2"
+     }
+    ]
+   },
+   {
+    "id": "m19",
+    "code": 19,
+    "phase": "KNOCKOUT",
+    "round": 1,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m18",
+      "label": "PO5"
+     },
+     {
+      "kind": "LOSER",
+      "matchId": "m10",
+      "label": "B11 (BYE)",
+      "bypass": [
+       "PLAYOFF"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m20",
+    "code": 20,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m19",
+      "label": "W19"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m1",
+      "label": "T1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m21",
+    "code": 21,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m8",
+      "label": "T8",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m9",
+      "label": "T9",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m22",
+    "code": 22,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m4",
+      "label": "T4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m15",
+      "label": "PO2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m23",
+    "code": 23,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m5",
+      "label": "T5",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m14",
+      "label": "PO1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m24",
+    "code": 24,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 4,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m2",
+      "label": "T2",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m17",
+      "label": "PO4",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m25",
+    "code": 25,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 5,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m7",
+      "label": "T7",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "GROUP_RANK",
+      "rank": 1,
+      "label": "TV1",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m26",
+    "code": 26,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 6,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m3",
+      "label": "T3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m16",
+      "label": "PO3",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m27",
+    "code": 27,
+    "phase": "KNOCKOUT",
+    "round": 2,
+    "position": 7,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m6",
+      "label": "T6",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m10",
+      "label": "T11",
+      "bypass": [
+       "KNOCKOUT"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "m28",
+    "code": 28,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m20",
+      "label": "W20"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m21",
+      "label": "W21"
+     }
+    ]
+   },
+   {
+    "id": "m29",
+    "code": 29,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m22",
+      "label": "W22"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m23",
+      "label": "W23"
+     }
+    ]
+   },
+   {
+    "id": "m30",
+    "code": 30,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 2,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m24",
+      "label": "W24"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m25",
+      "label": "W25"
+     }
+    ]
+   },
+   {
+    "id": "m31",
+    "code": 31,
+    "phase": "KNOCKOUT",
+    "round": 3,
+    "position": 3,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m26",
+      "label": "W26"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m27",
+      "label": "W27"
+     }
+    ]
+   },
+   {
+    "id": "m32",
+    "code": 32,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m28",
+      "label": "W28"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m29",
+      "label": "W29"
+     }
+    ]
+   },
+   {
+    "id": "m33",
+    "code": 33,
+    "phase": "KNOCKOUT",
+    "round": 4,
+    "position": 1,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m30",
+      "label": "W30"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m31",
+      "label": "W31"
+     }
+    ]
+   },
+   {
+    "id": "m34",
+    "code": 34,
+    "phase": "KNOCKOUT",
+    "round": 5,
+    "position": 0,
+    "sources": [
+     {
+      "kind": "WINNER",
+      "matchId": "m32",
+      "label": "W32"
+     },
+     {
+      "kind": "WINNER",
+      "matchId": "m33",
+      "label": "W33"
+     }
+    ],
+    "finalGame": 1
+   }
+  ],
+  "group": {
+   "status": "WAITING",
+   "order": []
+  },
+  "final": null
+ }
+}

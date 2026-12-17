@@ -38898,6 +38898,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'LUCKY'**
   String get bang3Lucky;
+
+  /// No description provided for @bang3ByeCard.
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn vòng'**
+  String get bang3ByeCard;
 }
 
 class _AppLocalizationsDelegate
