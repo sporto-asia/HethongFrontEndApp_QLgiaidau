@@ -136,8 +136,8 @@ void main() {
 
       expect(find.text('PLAYOFF · 2/3'), findsOneWidget);
       expect(find.text('PO1'), findsOneWidget);
-      expect(find.text('T16'), findsOneWidget);
-      expect(find.text('B1'), findsOneWidget);
+      expect(find.text('W16'), findsOneWidget);
+      expect(find.text('L1'), findsOneWidget);
       expect(find.text('Trận 1'), findsNothing);
       // Organizer web hint
       expect(find.text('Chỉnh sơ đồ Playoff trên Web'), findsOneWidget);

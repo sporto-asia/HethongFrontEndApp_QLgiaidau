@@ -76,8 +76,8 @@ PlayoffBracket _bracket({
       round: 2,
       position: 0,
       sources: [
-        PlayoffSource(kind: 'WINNER', label: 'W7'),
-        PlayoffSource(kind: 'WINNER', label: 'W8'),
+        PlayoffSource(kind: 'WINNER', label: 'W7', matchId: 'k1'),
+        PlayoffSource(kind: 'WINNER', label: 'W8', matchId: 'k2'),
       ],
     ),
   ],
@@ -174,7 +174,8 @@ void main() {
       onConfirmGroup: (method, order, index) async => sentIndex = index,
     );
     await tester.tap(find.text('Chọn đội đi tiếp'));
-    await tester.pump();
+    // The card is measured after its first frame, then packed again.
+    await tester.pumpAndSettle();
     // Rank pickers use the bracket slot labels of group 2.
     expect(find.text('W2'), findsOneWidget);
     expect(find.text('L2'), findsOneWidget);
@@ -197,7 +198,8 @@ void main() {
   });
 
   // Rule update 2026-12-17 (Web #57): a group rank that skips the first
-  // knockout round carries LUCKY like an opening winner.
+  // knockout round carries LUCKY like an opening winner. As on Web the tag
+  // sits on the "Miễn vòng" card standing in the skipped round.
   testWidgets('a group rank skipping the first knockout round shows LUCKY', (
     tester,
   ) async {
@@ -219,7 +221,7 @@ void main() {
               round: 2,
               position: 0,
               sources: [
-                const PlayoffSource(kind: 'WINNER', label: 'W7'),
+                const PlayoffSource(kind: 'WINNER', label: 'W7', matchId: 'k1'),
                 _rank(1, 2, bypass: const ['KNOCKOUT']),
               ],
             )
@@ -228,11 +230,12 @@ void main() {
       ],
     );
     await _pump(tester, bracket);
-    await tester.tap(find.byKey(const ValueKey('playoff-stage-next')));
-    await tester.pumpAndSettle();
     expect(find.text('LUCKY'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('playoff-stage-next')));
     await tester.pumpAndSettle();
     expect(find.text('LUCKY'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('playoff-stage-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('LUCKY'), findsNothing);
   });
 }
