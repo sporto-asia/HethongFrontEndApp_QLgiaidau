@@ -829,13 +829,11 @@ class MatchModel {
               : null) ??
           scoreDetails?['division_id']?.toString() ??
           scoreDetails?['divisionId']?.toString(),
-      roundName:
-          json['roundName']?.toString() ?? json['round_name']?.toString(),
+      roundName: json['roundName']?.toString() ?? json['round_name']?.toString(),
       totalRounds:
           JsonParser.parseInt(json['totalRounds']) ??
           JsonParser.parseInt(json['total_rounds']),
-      roundKind:
-          json['roundKind']?.toString() ?? json['round_kind']?.toString(),
+      roundKind: json['roundKind']?.toString() ?? json['round_kind']?.toString(),
       roundSize:
           JsonParser.parseInt(json['roundSize']) ??
           JsonParser.parseInt(json['round_size']),
