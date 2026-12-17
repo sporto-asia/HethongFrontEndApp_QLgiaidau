@@ -8581,5 +8581,6 @@
   "bang3NextLeg": "Next leg",
   "bang3LegProgress": "Leg {current} / {total}",
   "bang3GroupCaption": "3-team group standings",
-  "bang3Lucky": "LUCKY"
+  "bang3Lucky": "LUCKY",
+  "bang3ByeCard": "Bye"
 }

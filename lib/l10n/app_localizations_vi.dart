@@ -21684,4 +21684,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get bang3Lucky => 'LUCKY';
+
+  @override
+  String get bang3ByeCard => 'Miễn vòng';
 }
