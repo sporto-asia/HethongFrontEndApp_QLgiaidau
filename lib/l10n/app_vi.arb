@@ -2877,6 +2877,7 @@
   "liveForceWinTitle": "Xử thắng nhanh",
   "liveForceWinContent": "Xác nhận xử thắng cho một đội (đối thủ bỏ cuộc hoặc phạm quy)?",
   "liveForceWinNotAhead": "Đội này đang không dẫn về số set, chưa thể xử thắng",
+  "liveForceWinNoScore": "Chưa có điểm, hãy dùng Bỏ cuộc hoặc Không có mặt",
   "liveCancel": "Hủy",
   "liveConfirm": "Xác nhận",
   "liveMatchTitle": "Trực tiếp",

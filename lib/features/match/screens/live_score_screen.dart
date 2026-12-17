@@ -37,6 +37,7 @@ import 'package:app_quanly_giaidau/core/participants/match_side_players.dart';
 import 'package:app_quanly_giaidau/core/participants/participant_display.dart';
 import 'package:app_quanly_giaidau/features/match/utils/force_win_sets.dart';
 import 'package:app_quanly_giaidau/features/match/utils/live_bracket_scope.dart';
+import 'package:app_quanly_giaidau/features/match/widgets/force_win_no_score_dialog.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/live_video_box.dart';
 import 'package:app_quanly_giaidau/features/match/widgets/match_replay_timeline.dart';
 import 'package:app_quanly_giaidau/data/models/match_playback_model.dart';
@@ -706,47 +707,57 @@ class _LiveScoreScreenState extends ConsumerState<LiveScoreScreen>
       tournamentId: effectiveId,
       matchId: widget.matchId,
     );
-    final finalSets = forceWinSets(
-      _scoreDetailsSets(match),
-      _openLiveSet(
-        match,
-        ref.read(scorePanelNotifierProvider(scorePanelParams)),
-      ),
-    );
+    const reason = 'Xử thắng trực tiếp (force win)';
     try {
+      // The notifier sends every set played, including one closed on this
+      // device and not saved yet, after the write in flight.
       await ref
-          .read(matchControllerProvider(scorePanelParams))
-          .completeMatchWithDetails(
+          .read(scorePanelNotifierProvider(scorePanelParams).notifier)
+          .forceWin(
             winnerId: winnerId,
             loserId: loserId,
-            finalSets: finalSets,
-            overrideReason: 'Xử thắng trực tiếp (force win)',
-            expectedRevision: match.revision,
+            reason: reason,
+            serverSets: _scoreDetailsSets(match),
           );
       if (mounted) context.pop();
+    } on ForceWinNoScore {
+      await _forceWinWithoutScore(scorePanelParams, winnerId, reason);
     } catch (error) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            forceWinErrorMessage(error, l10n) ??
-                l10n.scorePanel_completeError(error),
-          ),
-        ),
-      );
+      _showForceWinError(error);
     }
   }
 
-  /// The set being played, local points first; null when no set is open.
-  SetScoreData? _openLiveSet(MatchModel match, ScorePanelState panel) {
-    final rally = panel.rally;
-    if (rally != null && (rally.currentP1 > 0 || rally.currentP2 > 0)) {
-      return SetScoreData(score1: rally.currentP1, score2: rally.currentP2);
+  /// No point scored yet: the win is an operation (Bỏ cuộc / Không có mặt).
+  Future<void> _forceWinWithoutScore(
+    MatchControlParams params,
+    String winnerId,
+    String reason,
+  ) async {
+    if (!mounted) return;
+    final action = await showForceWinNoScoreDialog(context);
+    if (action == null || !mounted) return;
+    try {
+      await ref
+          .read(matchControllerProvider(params))
+          .applyOperation(action: action, reason: reason, winnerId: winnerId);
+      ref.invalidate(singleMatchProvider(params));
+      if (mounted) context.pop();
+    } catch (error) {
+      _showForceWinError(error);
     }
-    bool open(SetScoreData set) => !set.isFinished;
-    return panel.finishedSets.where(open).lastOrNull ??
-        _scoreDetailsSets(match).where(open).lastOrNull;
+  }
+
+  void _showForceWinError(Object error) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          forceWinErrorMessage(error, l10n) ??
+              l10n.scorePanel_completeError(error),
+        ),
+      ),
+    );
   }
 
   @override

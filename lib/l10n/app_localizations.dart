@@ -13832,6 +13832,12 @@ abstract class AppLocalizations {
   /// **'Đội này đang không dẫn về số set, chưa thể xử thắng'**
   String get liveForceWinNotAhead;
 
+  /// No description provided for @liveForceWinNoScore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có điểm, hãy dùng Bỏ cuộc hoặc Không có mặt'**
+  String get liveForceWinNoScore;
+
   /// No description provided for @liveCancel.
   ///
   /// In vi, this message translates to:

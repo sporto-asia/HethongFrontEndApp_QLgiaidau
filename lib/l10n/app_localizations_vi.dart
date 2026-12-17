@@ -7478,6 +7478,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đội này đang không dẫn về số set, chưa thể xử thắng';
 
   @override
+  String get liveForceWinNoScore =>
+      'Chưa có điểm, hãy dùng Bỏ cuộc hoặc Không có mặt';
+
+  @override
   String get liveCancel => 'Hủy';
 
   @override

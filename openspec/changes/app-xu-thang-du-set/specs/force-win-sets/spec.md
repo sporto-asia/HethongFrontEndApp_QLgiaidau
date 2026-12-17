@@ -20,3 +20,17 @@ Khi BTC xử thắng, App SHALL gửi mọi set đã xong cùng set đang đánh
 
 - **WHEN** Backend trả 400 "… chỉ có thể được chốt thắng khi số set/game thắng cao hơn"
 - **THEN** App hiện "Đội này đang không dẫn về số set, chưa thể xử thắng"
+
+### Requirement: Xử thắng không mất set vừa đóng và không gửi tỉ số rỗng
+
+App SHALL gửi cả set vừa đóng trên máy mà server chưa nhận, sau lần ghi đang chạy. Khi trận chưa có điểm, App SHALL NOT gửi tỉ số và SHALL cho BTC chọn Bỏ cuộc (WALKOVER) hoặc Không có mặt (NO_SHOW).
+
+#### Scenario: Đóng set 2 rồi xử thắng ngay
+
+- **WHEN** set 2 vừa đóng 3-6 trên máy, server mới có 6-4 và set 2 dở 3-5
+- **THEN** App gửi [6-4, 3-6] sau lần ghi live đang chạy, không gửi 3-5
+
+#### Scenario: Chưa có điểm
+
+- **WHEN** BTC xử thắng khi trận 0-0
+- **THEN** App không gửi tỉ số, hiện "Chưa có điểm, hãy dùng Bỏ cuộc hoặc Không có mặt" và gửi thao tác BTC chọn

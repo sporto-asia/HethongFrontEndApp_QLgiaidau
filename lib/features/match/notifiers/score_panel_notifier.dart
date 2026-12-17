@@ -19,6 +19,7 @@ import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_live_pay
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_state.dart';
 import 'package:app_quanly_giaidau/features/match/notifiers/score_panel_tennis.dart';
 import 'package:app_quanly_giaidau/features/match/utils/court_drag.dart';
+import 'package:app_quanly_giaidau/features/match/utils/force_win_sets.dart';
 import 'package:app_quanly_giaidau/features/match/utils/score_undo_store.dart';
 import 'package:app_quanly_giaidau/providers/match_control_notifier.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
@@ -2156,6 +2157,60 @@ class ScorePanelNotifier extends Notifier<ScorePanelState> {
         );
       }
     }
+  }
+
+  /// XỬ THẮNG: completes the match for [winnerId] with every set played.
+  /// Sets closed on this device but not saved yet count ([serverSets] is the
+  /// server copy); the write waits for the one in flight and reads the
+  /// revision it produced. Errors are rethrown for the caller to show;
+  /// [ForceWinNoScore] when no point was scored.
+  Future<void> forceWin({
+    required String winnerId,
+    required String loserId,
+    required String reason,
+    required List<SetScoreData> serverSets,
+  }) async {
+    final sets = forceWinSets(
+      _forceWinFinishedSets(serverSets),
+      _forceWinOpenSet(serverSets),
+    );
+    // The Backend refuses an empty set list.
+    if (sets.isEmpty) throw const ForceWinNoScore();
+    _dropPendingLiveWrite();
+    final match = ref.read(singleMatchProvider(arg)).value;
+    final controller = ref.read(matchControllerProvider(arg));
+    await _serialized(
+      () => controller.completeMatchWithDetails(
+        winnerId: winnerId,
+        loserId: loserId,
+        finalSets: sets,
+        overrideReason: reason,
+        expectedRevision: _nextExpectedRevision() ?? match?.revision,
+      ),
+    );
+    _clearUndoHistory();
+    if (!_isDisposed) state = state.copyWith(isServerTerminal: true);
+  }
+
+  /// The device's sets when they are at least as far as the server's.
+  bool _localSetsAhead(List<SetScoreData> serverSets) =>
+      state.finishedSets.where((s) => s.isFinished).length >=
+      serverSets.where((s) => s.isFinished).length;
+
+  List<SetScoreData> _forceWinFinishedSets(List<SetScoreData> serverSets) =>
+      _localSetsAhead(serverSets) ? state.finishedSets : serverSets;
+
+  /// The set being played: local points first; the server's open set only
+  /// when the device is behind the server.
+  SetScoreData? _forceWinOpenSet(List<SetScoreData> serverSets) {
+    final rally = state.rally;
+    if (rally != null && (rally.currentP1 > 0 || rally.currentP2 > 0)) {
+      return SetScoreData(score1: rally.currentP1, score2: rally.currentP2);
+    }
+    bool open(SetScoreData set) => !set.isFinished;
+    final local = state.finishedSets.where(open).lastOrNull;
+    if (local != null || _localSetsAhead(serverSets)) return local;
+    return serverSets.where(open).lastOrNull;
   }
 
   // ═══════════════════════════════════════════════════════════

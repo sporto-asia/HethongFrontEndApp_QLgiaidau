@@ -30,3 +30,9 @@ String? forceWinErrorMessage(Object error, AppLocalizations l10n) {
   );
   return notAhead ? l10n.liveForceWinNotAhead : null;
 }
+
+/// Thrown when the win is awarded before any point: there is no score to
+/// send, the organizer uses Bỏ cuộc / Không có mặt instead.
+class ForceWinNoScore implements Exception {
+  const ForceWinNoScore();
+}
