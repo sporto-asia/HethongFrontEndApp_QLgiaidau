@@ -134,6 +134,34 @@ void main() {
     expect(result.pendingTieCount, 0);
   });
 
+  test('TC-APP-BANG3-05 resolvePlayoffGroup PATCHes the group order, groupIndex only past group 1', () async {
+    final adapter = _Adapter(body: {'data': {'status': 'RANKED'}});
+    final repo = _repoWith(adapter);
+
+    await repo.resolvePlayoffGroup(
+      't-1',
+      divisionId: 'd-1',
+      method: 'DRAW',
+      orderedParticipantIds: const ['p2', 'p1', 'p3'],
+      groupIndex: 2,
+    );
+    expect(adapter.method, 'PATCH');
+    expect(adapter.uri!.path, endsWith('/tournaments/t-1/divisions/d-1/bracket/playoff-group'));
+    expect(adapter.sentBody, {
+      'method': 'DRAW',
+      'orderedParticipantIds': ['p2', 'p1', 'p3'],
+      'groupIndex': 2,
+    });
+
+    await repo.resolvePlayoffGroup(
+      't-1',
+      divisionId: 'd-1',
+      method: 'MINI_ROUND_ROBIN',
+      orderedParticipantIds: const ['p1', 'p2', 'p3'],
+    );
+    expect(adapter.sentBody!.containsKey('groupIndex'), isFalse);
+  });
+
   test('TC-STAGEOPS-03 createPlayoffMatch POSTs stageId and both participant ids', () async {
     final adapter = _Adapter(
       body: {

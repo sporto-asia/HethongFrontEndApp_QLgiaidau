@@ -101,6 +101,15 @@ class _FakeRepo implements IStageOperationsRepository {
       cancelledMatches: 9,
     );
   }
+
+  @override
+  Future<void> resolvePlayoffGroup(
+    String tournamentId, {
+    required String divisionId,
+    required String method,
+    required List<String> orderedParticipantIds,
+    int groupIndex = 1,
+  }) async {}
 }
 
 Standing _standing(String id, String name, {int points = 3}) => Standing(

@@ -21556,4 +21556,220 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeRefereePopupLater => 'Later';
+
+  @override
+  String get bang3Name => 'Playoff + knockout';
+
+  @override
+  String get bang3FinalFormat => 'Final format';
+
+  @override
+  String get bang3FinalOne => '1 match';
+
+  @override
+  String get bang3FinalBestOfThree => 'First to win 2 matches (up to 3)';
+
+  @override
+  String get bang3FinalFormatHelp =>
+      'Sets and points within each match follow the division scoring rules.';
+
+  @override
+  String get bang3Opening => 'Round 1';
+
+  @override
+  String get bang3Eliminated => 'Eliminated';
+
+  @override
+  String get bang3Method => 'Tie-break method used';
+
+  @override
+  String get bang3DrawMethod => 'Public draw';
+
+  @override
+  String get bang3MiniMethod => 'Mini round robin';
+
+  @override
+  String get bang3ConfirmOrder => 'Confirm rankings';
+
+  @override
+  String get bang3OrderSaved => 'Playoff rankings confirmed.';
+
+  @override
+  String get bang3OrderError => 'Could not confirm the playoff rankings.';
+
+  @override
+  String get bang3OddEntry => 'Odd team';
+
+  @override
+  String get bang3OddHint =>
+      'Three-team groups: the count must share the team count\'s parity';
+
+  @override
+  String get bang3OddLegacy => 'As before';
+
+  @override
+  String get bang3OddGroup => 'Group of 3';
+
+  @override
+  String get bang3OddGroups => 'Three-team groups';
+
+  @override
+  String bang3OddGroupsInvalid(int teams) {
+    return 'The group count must have the same parity as the team count ($teams), with 3 teams per group.';
+  }
+
+  @override
+  String get bang3OddFirst => '1st';
+
+  @override
+  String get bang3OddSecond => '2nd';
+
+  @override
+  String get bang3OddKnockout => 'Straight in';
+
+  @override
+  String get bang3OddPlayoff => 'To playoff';
+
+  @override
+  String get bang3OddSuggested => 'Suggested';
+
+  @override
+  String get bang3OddUseSuggestion => 'Use suggestion';
+
+  @override
+  String get bang3OddLegs => 'Group legs';
+
+  @override
+  String get bang3OddLegsOne => '1 leg';
+
+  @override
+  String get bang3OddLegsTwo => '2 legs';
+
+  @override
+  String bang3OddOutcome(int teams, int matches) {
+    return '→ $teams teams in the knockout · $matches matches';
+  }
+
+  @override
+  String get bang3GroupStatusWaiting => 'In progress';
+
+  @override
+  String get bang3GroupStatusRanked => 'Ranked';
+
+  @override
+  String get bang3GroupStatusTied => 'Tied';
+
+  @override
+  String bang3GroupPlayed(int played, int total) {
+    return '$played/$total matches';
+  }
+
+  @override
+  String get bang3GroupRankingView => 'Standings';
+
+  @override
+  String get bang3GroupMatrixCaption =>
+      'Group of 3 cross table: score of the row team';
+
+  @override
+  String get bang3GroupWin => 'Won';
+
+  @override
+  String get bang3GroupLoss => 'Lost';
+
+  @override
+  String get bang3GroupChooseAdvance => 'Choose who advances';
+
+  @override
+  String bang3GroupTeamNumber(int number) {
+    return 'Team $number';
+  }
+
+  @override
+  String bang3GroupNumbered(int index) {
+    return 'Group $index';
+  }
+
+  @override
+  String bang3GroupViewNumbered(int index) {
+    return 'View group $index';
+  }
+
+  @override
+  String get bang3ColTeam => 'Team';
+
+  @override
+  String get bang3ColRecord => 'W-L';
+
+  @override
+  String get bang3ColRecordTitle => 'Won - Lost';
+
+  @override
+  String get bang3ColSetDiff => 'Set diff';
+
+  @override
+  String get bang3ColGameDiff => 'Diff';
+
+  @override
+  String get bang3ColGamesWon => 'Games';
+
+  @override
+  String bang3AdvanceTo(String round) {
+    return 'To $round';
+  }
+
+  @override
+  String get bang3AdvancePlayoff => 'To playoff';
+
+  @override
+  String bang3ReasonHeadToHead(String upper, String lower, String score) {
+    return '$upper ahead of $lower on head-to-head ($score)';
+  }
+
+  @override
+  String bang3ReasonFirst(String team, String criterion, String value) {
+    return '$team first on $criterion $value';
+  }
+
+  @override
+  String bang3ReasonThird(String team, String criterion, String value) {
+    return '$team third on $criterion $value';
+  }
+
+  @override
+  String get bang3CriterionSetDiff => 'set difference';
+
+  @override
+  String get bang3CriterionGameDiff => 'game difference';
+
+  @override
+  String get bang3CriterionGamesWon => 'games won';
+
+  @override
+  String bang3ReasonOrganizer(String method) {
+    return 'Three-way tie, settled by the organizer: $method.';
+  }
+
+  @override
+  String get bang3ViewGroup => 'View 3-team group';
+
+  @override
+  String get bang3GroupLink => 'Group';
+
+  @override
+  String get bang3PreviousLeg => 'Previous leg';
+
+  @override
+  String get bang3NextLeg => 'Next leg';
+
+  @override
+  String bang3LegProgress(int current, int total) {
+    return 'Leg $current / $total';
+  }
+
+  @override
+  String get bang3GroupCaption => '3-team group standings';
+
+  @override
+  String get bang3Lucky => 'LUCKY';
 }

@@ -21469,4 +21469,219 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get homeRefereePopupLater => 'Để sau';
+
+  @override
+  String get bang3Name => 'PLAYOFF + Loại trực tiếp';
+
+  @override
+  String get bang3FinalFormat => 'Thể thức chung kết';
+
+  @override
+  String get bang3FinalOne => '1 trận';
+
+  @override
+  String get bang3FinalBestOfThree => 'Thắng 2 trong tối đa 3 trận';
+
+  @override
+  String get bang3FinalFormatHelp =>
+      'Số ván và điểm trong mỗi trận theo luật thi đấu của nội dung.';
+
+  @override
+  String get bang3Opening => 'Vòng 1';
+
+  @override
+  String get bang3Eliminated => 'Bị loại';
+
+  @override
+  String get bang3Method => 'Phương án phân hạng đã thực hiện';
+
+  @override
+  String get bang3DrawMethod => 'Bốc thăm công khai';
+
+  @override
+  String get bang3MiniMethod => 'Vòng tròn mini';
+
+  @override
+  String get bang3ConfirmOrder => 'Chốt thứ hạng';
+
+  @override
+  String get bang3OrderSaved => 'Đã chốt thứ hạng nhóm PLAYOFF.';
+
+  @override
+  String get bang3OrderError => 'Không chốt được thứ hạng nhóm PLAYOFF.';
+
+  @override
+  String get bang3OddEntry => 'Đội lẻ';
+
+  @override
+  String get bang3OddHint => 'Bảng 3 đội: số bảng cùng chẵn lẻ với số đội';
+
+  @override
+  String get bang3OddLegacy => 'Như cũ';
+
+  @override
+  String get bang3OddGroup => 'Bảng 3';
+
+  @override
+  String get bang3OddGroups => 'Số bảng 3 đội';
+
+  @override
+  String bang3OddGroupsInvalid(int teams) {
+    return 'Số bảng phải cùng chẵn lẻ với số đội ($teams) và mỗi bảng cần 3 đội.';
+  }
+
+  @override
+  String get bang3OddFirst => 'Nhất';
+
+  @override
+  String get bang3OddSecond => 'Nhì';
+
+  @override
+  String get bang3OddKnockout => 'Vào thẳng';
+
+  @override
+  String get bang3OddPlayoff => 'Xuống vớt';
+
+  @override
+  String get bang3OddSuggested => 'Gợi ý';
+
+  @override
+  String get bang3OddUseSuggestion => 'Dùng gợi ý';
+
+  @override
+  String get bang3OddLegs => 'Số lượt bảng';
+
+  @override
+  String get bang3OddLegsOne => '1 lượt';
+
+  @override
+  String get bang3OddLegsTwo => '2 lượt';
+
+  @override
+  String bang3OddOutcome(int teams, int matches) {
+    return '→ $teams đội vào loại trực tiếp · $matches trận';
+  }
+
+  @override
+  String get bang3GroupStatusWaiting => 'Đang đấu';
+
+  @override
+  String get bang3GroupStatusRanked => 'Đã xếp hạng';
+
+  @override
+  String get bang3GroupStatusTied => 'Hoà';
+
+  @override
+  String bang3GroupPlayed(int played, int total) {
+    return '$played/$total trận';
+  }
+
+  @override
+  String get bang3GroupRankingView => 'Xếp hạng';
+
+  @override
+  String get bang3GroupMatrixCaption =>
+      'Bảng chéo Bảng 3: tỉ số của đội ở hàng';
+
+  @override
+  String get bang3GroupWin => 'Thắng';
+
+  @override
+  String get bang3GroupLoss => 'Thua';
+
+  @override
+  String get bang3GroupChooseAdvance => 'Chọn đội đi tiếp';
+
+  @override
+  String bang3GroupTeamNumber(int number) {
+    return 'Đội $number';
+  }
+
+  @override
+  String bang3GroupNumbered(int index) {
+    return 'Bảng $index';
+  }
+
+  @override
+  String bang3GroupViewNumbered(int index) {
+    return 'Xem Bảng $index';
+  }
+
+  @override
+  String get bang3ColTeam => 'Đội';
+
+  @override
+  String get bang3ColRecord => 'T-B';
+
+  @override
+  String get bang3ColRecordTitle => 'Thắng - Thua';
+
+  @override
+  String get bang3ColSetDiff => 'Hiệu set';
+
+  @override
+  String get bang3ColGameDiff => 'HS';
+
+  @override
+  String get bang3ColGamesWon => 'Game';
+
+  @override
+  String bang3AdvanceTo(String round) {
+    return 'Vào $round';
+  }
+
+  @override
+  String get bang3AdvancePlayoff => 'Xuống vớt';
+
+  @override
+  String bang3ReasonHeadToHead(String upper, String lower, String score) {
+    return '$upper hơn $lower nhờ đối đầu ($score)';
+  }
+
+  @override
+  String bang3ReasonFirst(String team, String criterion, String value) {
+    return '$team xếp Nhất nhờ $criterion $value';
+  }
+
+  @override
+  String bang3ReasonThird(String team, String criterion, String value) {
+    return '$team xếp Ba vì $criterion $value';
+  }
+
+  @override
+  String get bang3CriterionSetDiff => 'hiệu set';
+
+  @override
+  String get bang3CriterionGameDiff => 'hiệu game';
+
+  @override
+  String get bang3CriterionGamesWon => 'tổng game thắng';
+
+  @override
+  String bang3ReasonOrganizer(String method) {
+    return 'Ba đội hoà tuyệt đối, BTC chốt bằng $method.';
+  }
+
+  @override
+  String get bang3ViewGroup => 'Xem bảng 3 đội';
+
+  @override
+  String get bang3GroupLink => 'Bảng 3';
+
+  @override
+  String get bang3PreviousLeg => 'Lượt trước';
+
+  @override
+  String get bang3NextLeg => 'Lượt tiếp theo';
+
+  @override
+  String bang3LegProgress(int current, int total) {
+    return 'Lượt $current / $total';
+  }
+
+  @override
+  String get bang3GroupCaption => 'Bảng xếp hạng Bảng 3 đội';
+
+  @override
+  String get bang3Lucky => 'LUCKY';
 }

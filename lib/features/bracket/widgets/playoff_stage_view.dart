@@ -7,6 +7,7 @@ import 'package:app_quanly_giaidau/features/bracket/utils/playoff_labels.dart';
 import 'package:app_quanly_giaidau/features/bracket/utils/playoff_stage.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/bracket_card_parts.dart';
 import 'package:app_quanly_giaidau/features/bracket/widgets/group_match_sheet.dart';
+import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_group_card.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,6 +39,7 @@ class PlayoffStageView extends StatefulWidget {
     this.canScoreMatch = false,
     this.canEditBracket = false,
     this.livestreams = const {},
+    this.onConfirmGroup,
   });
 
   final PlayoffBracket bracket;
@@ -45,6 +47,14 @@ class PlayoffStageView extends StatefulWidget {
   final bool canScoreMatch;
   final bool canEditBracket;
   final Map<String, MatchLivestreamSummary> livestreams;
+
+  /// Organizer only: settles an absolutely tied group (`groupIndex` 1-based).
+  final Future<void> Function(
+    String method,
+    List<String> order,
+    int groupIndex,
+  )?
+  onConfirmGroup;
 
   /// Returns whether a fixture is finished (`completed` or `BYE`).
   static bool isFixtureFinished(
@@ -79,14 +89,17 @@ class _PlayoffPhaseGroup {
   const _PlayoffPhaseGroup({
     required this.keyId,
     required this.title,
-    this.statusBadge,
     required this.fixtures,
+    this.withGroups = false,
   });
 
   final String keyId;
   final String title;
-  final String? statusBadge;
   final List<PlayoffFixture> fixtures;
+
+  /// The opening page also carries the group cards (Web: below the opening
+  /// column), which replace the GROUP match cards.
+  final bool withGroups;
 }
 
 class _PlayoffStageViewState extends State<PlayoffStageView> {
@@ -95,6 +108,7 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
   late int _activeIndex;
   bool _userNavigated = false;
   bool _forward = true;
+  final Map<int, GlobalKey> _groupKeys = {};
 
   @override
   void initState() {
@@ -136,17 +150,11 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
     Map<int, List<PlayoffFixture>> knockoutByRound,
   })
   _partitionFixtures(PlayoffBracket bracket) {
-    final opening = bracket.fixtures
-        .where((f) => f.phase == 'OPENING')
-        .toList()
+    final opening = bracket.fixtures.where((f) => f.phase == 'OPENING').toList()
       ..sort((a, b) => a.code.compareTo(b.code));
-    final group = bracket.fixtures
-        .where((f) => f.phase == 'GROUP')
-        .toList()
+    final group = bracket.fixtures.where((f) => f.phase == 'GROUP').toList()
       ..sort((a, b) => a.code.compareTo(b.code));
-    final playoff = bracket.fixtures
-        .where((f) => f.phase == 'PLAYOFF')
-        .toList()
+    final playoff = bracket.fixtures.where((f) => f.phase == 'PLAYOFF').toList()
       ..sort((a, b) => a.position.compareTo(b.position));
     final knockoutByRound = <int, List<PlayoffFixture>>{};
     for (final f in bracket.fixtures.where((f) => f.phase == 'KNOCKOUT')) {
@@ -174,8 +182,8 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
   ) {
     final p = _partitionFixtures(bracket);
     return [
-      if (p.opening.isNotEmpty) p.opening,
-      if (p.group.isNotEmpty) p.group,
+      if (p.opening.isNotEmpty || p.group.isNotEmpty)
+        [...p.opening, ...p.group],
       if (p.playoff.isNotEmpty) p.playoff,
       for (final round in p.knockoutRoundsSorted)
         if (p.knockoutByRound[round]!.isNotEmpty) p.knockoutByRound[round]!,
@@ -186,18 +194,12 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
     final bracket = widget.bracket;
     final p = _partitionFixtures(bracket);
     return [
-      if (p.opening.isNotEmpty)
+      if (p.opening.isNotEmpty || p.group.isNotEmpty)
         _PlayoffPhaseGroup(
           keyId: 'OPENING',
-          title: l10n.playoffPhaseRound(1),
+          title: l10n.bang3Opening,
           fixtures: p.opening,
-        ),
-      if (p.group.isNotEmpty)
-        _PlayoffPhaseGroup(
-          keyId: 'GROUP',
-          title: l10n.playoffThreeTeamRoundRobin,
-          statusBadge: _groupStatusLabel(l10n, bracket.group?.status),
-          fixtures: p.group,
+          withGroups: p.group.isNotEmpty,
         ),
       if (p.playoff.isNotEmpty)
         _PlayoffPhaseGroup(
@@ -216,6 +218,114 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
             ),
             fixtures: p.knockoutByRound[round]!,
           ),
+    ];
+  }
+
+  /// Chip on a target match: back to the opening page, then scroll the
+  /// group card into view.
+  void _showGroup(int index) {
+    _selectPage(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _groupKeys[index]?.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  /// Where each rank of group [index] goes, from the first fixture that takes
+  /// it (the second final game repeats the first).
+  Map<int, PlayoffGroupAdvance> _groupAdvance(
+    AppLocalizations l10n,
+    int index,
+  ) {
+    final result = <int, PlayoffGroupAdvance>{};
+    for (final f in widget.bracket.fixtures) {
+      if ((f.finalGame ?? 1) != 1) continue;
+      for (final s in f.sources) {
+        final rank = s.rank;
+        if (s.kind != 'GROUP_RANK' || rank == null) continue;
+        if ((s.group ?? 1) != index || result.containsKey(rank)) continue;
+        result[rank] = f.phase == 'PLAYOFF'
+            ? (toPlayoff: true, label: l10n.bang3AdvancePlayoff)
+            : (
+                toPlayoff: false,
+                label: l10n.bang3AdvanceTo(
+                  _knockoutRoundTitle(
+                    l10n,
+                    round: f.round,
+                    totalRounds: widget.bracket.knockoutRounds,
+                  ),
+                ),
+              );
+      }
+    }
+    return result;
+  }
+
+  List<Widget> _groupCards(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<String, String> names,
+  ) {
+    final bracket = widget.bracket;
+    final sets = bracket.groupSets();
+    final multi = sets.length > 1;
+    final confirm = widget.onConfirmGroup;
+    return [
+      for (final set in sets)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: PlayoffGroupCard(
+            key: _groupKeys.putIfAbsent(set.index, GlobalKey.new),
+            bracket: bracket,
+            groupSet: set,
+            group:
+                bracket.groups.where((g) => g.index == set.index).firstOrNull ??
+                PlayoffGroupState(
+                  status: 'WAITING',
+                  order: const [],
+                  index: set.index,
+                ),
+            title: multi
+                ? l10n.bang3GroupNumbered(set.index)
+                : l10n.bang3GroupLink,
+            names: names,
+            advance: _groupAdvance(l10n, set.index),
+            onMatchTap: (match) {
+              final fixture = set.fixtures.firstWhere((f) => f.id == match.id);
+              showGroupMatchSheet(
+                context,
+                match: match,
+                tournamentId: widget.tournamentId,
+                title: playoffMatchLabel(
+                  fixture,
+                  knockoutRounds: bracket.knockoutRounds,
+                  finalBestOf: bracket.finalBestOf,
+                ),
+                canScore: widget.canScoreMatch,
+              );
+            },
+            rankLabels: [
+              for (final rank in const [1, 2])
+                playoffGroupRankLabel(
+                  rank: rank,
+                  group: set.index,
+                  openingCount: bracket.fixtures
+                      .where((f) => f.phase == 'OPENING')
+                      .length,
+                ),
+            ],
+            onConfirmTie: confirm == null
+                ? null
+                : (method, order) => confirm(method, order, set.index),
+          ),
+        ),
     ];
   }
 
@@ -238,7 +348,9 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
     };
     final participantNames = _buildParticipantNameMap(bracket.matches);
     final phases = _buildPhases(l10n);
-    final active = phases.isEmpty ? 0 : _activeIndex.clamp(0, phases.length - 1);
+    final active = phases.isEmpty
+        ? 0
+        : _activeIndex.clamp(0, phases.length - 1);
     final finalResult = bracket.finalResult;
     final showFinalOnCurrentPage =
         finalResult != null &&
@@ -264,10 +376,7 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
                   Expanded(
                     child: Text(
                       l10n.playoffOrganizerWebHint,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colors.textMuted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: colors.textMuted),
                     ),
                   ),
                 ],
@@ -325,8 +434,12 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
               child: _PhaseSection(
                 key: ValueKey(phases[active].keyId),
                 title: phases[active].title,
-                statusBadge: phases[active].statusBadge,
                 fixtures: phases[active].fixtures,
+                groupCards: phases[active].withGroups
+                    ? _groupCards(context, l10n, participantNames)
+                    : const [],
+                multiGroup: bracket.groupSets().length > 1,
+                onShowGroup: _showGroup,
                 bracket: bracket,
                 matchesById: matchesById,
                 tournamentId: widget.tournamentId,
@@ -359,19 +472,6 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
     return l10n.playoffPhaseRound(round + 1);
   }
 
-  String? _groupStatusLabel(AppLocalizations l10n, String? status) {
-    switch (status) {
-      case 'WAITING':
-        return l10n.playoffGroupStatusWaiting;
-      case 'TIED':
-        return l10n.playoffGroupStatusTied;
-      case 'RANKED':
-        return l10n.playoffGroupStatusRanked;
-      default:
-        return null;
-    }
-  }
-
   Map<String, String> _buildParticipantNameMap(List<MatchModel> matches) {
     final map = <String, String>{};
     for (final m in matches) {
@@ -390,23 +490,40 @@ class _PhaseSection extends StatelessWidget {
   const _PhaseSection({
     super.key,
     required this.title,
-    this.statusBadge,
     required this.fixtures,
     required this.bracket,
     required this.matchesById,
     required this.tournamentId,
     required this.canScoreMatch,
     this.livestreams = const {},
+    this.groupCards = const [],
+    this.multiGroup = false,
+    this.onShowGroup,
   });
 
   final String title;
-  final String? statusBadge;
   final List<PlayoffFixture> fixtures;
+  final List<Widget> groupCards;
+  final bool multiGroup;
+  final ValueChanged<int>? onShowGroup;
   final PlayoffBracket bracket;
   final Map<String, MatchModel> matchesById;
   final String tournamentId;
   final bool canScoreMatch;
   final Map<String, MatchLivestreamSummary> livestreams;
+
+  /// Web `layoutPlayoffBracket`: an opening winner or a group rank that skips
+  /// the first knockout round is LUCKY (seeded brackets only).
+  bool _isLucky(PlayoffSource source) {
+    if (bracket.seedingPolicy == null || !source.bypass.contains('KNOCKOUT')) {
+      return false;
+    }
+    if (source.kind == 'GROUP_RANK') return true;
+    final from = bracket.fixtures
+        .where((f) => f.id == source.matchId)
+        .firstOrNull;
+    return source.kind == 'WINNER' && from?.phase == 'OPENING';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -416,43 +533,13 @@ class _PhaseSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: colors.textPrimary,
-                ),
-              ),
-              if (statusBadge != null) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.bgSurface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: colors.border),
-                    ),
-                    child: Text(
-                      statusBadge!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: colors.textPrimary,
+            ),
           ),
           const SizedBox(height: 8),
           for (final fixture in fixtures) ...[
@@ -468,9 +555,20 @@ class _PhaseSection extends StatelessWidget {
               canScoreMatch: canScoreMatch,
               isStreaming:
                   livestreams[matchesById[fixture.id]?.id]?.isLive == true,
+              groupIndexes: {
+                for (final s in fixture.sources)
+                  if (s.kind == 'GROUP_RANK') s.group ?? 1,
+              }.toList(),
+              multiGroup: multiGroup,
+              onShowGroup: onShowGroup,
+              openingCount: bracket.fixtures
+                  .where((f) => f.phase == 'OPENING')
+                  .length,
+              lucky: [for (final s in fixture.sources) _isLucky(s)],
             ),
             const SizedBox(height: 8),
           ],
+          ...groupCards,
         ],
       ),
     );
@@ -485,6 +583,11 @@ class _PlayoffMatchCard extends StatelessWidget {
     required this.tournamentId,
     required this.canScoreMatch,
     this.isStreaming = false,
+    this.groupIndexes = const [],
+    this.multiGroup = false,
+    this.onShowGroup,
+    this.openingCount = 0,
+    this.lucky = const [false, false],
   });
 
   final PlayoffFixture fixture;
@@ -493,6 +596,29 @@ class _PlayoffMatchCard extends StatelessWidget {
   final String tournamentId;
   final bool canScoreMatch;
   final bool isStreaming;
+
+  /// Groups feeding this match ("Bảng k" chips in the header).
+  final List<int> groupIndexes;
+  final bool multiGroup;
+  final ValueChanged<int>? onShowGroup;
+
+  /// OPENING fixtures in the bracket; group ranks are numbered after them.
+  final int openingCount;
+
+  /// Per side: the slot skips the first knockout round (LUCKY chip).
+  final List<bool> lucky;
+
+  String _slotLabel(PlayoffSource source) {
+    final rank = source.rank;
+    if (source.kind == 'GROUP_RANK' && rank != null) {
+      return playoffGroupRankLabel(
+        rank: rank,
+        group: source.group ?? 1,
+        openingCount: openingCount,
+      );
+    }
+    return playoffSourceLabel(source.label);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -511,8 +637,8 @@ class _PlayoffMatchCard extends StatelessWidget {
           status: 'scheduled',
           updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
         );
-    final source1 = playoffSourceLabel(fixture.sources[0].label);
-    final source2 = playoffSourceLabel(fixture.sources[1].label);
+    final source1 = _slotLabel(fixture.sources[0]);
+    final source2 = _slotLabel(fixture.sources[1]);
 
     final court = (effectiveMatch.courtName ?? '').trim();
     final time = effectiveMatch.scheduledTime;
@@ -571,6 +697,13 @@ class _PlayoffMatchCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (onShowGroup != null)
+                  for (final index in groupIndexes)
+                    _GroupChip(
+                      index: index,
+                      multiGroup: multiGroup,
+                      onTap: () => onShowGroup!(index),
+                    ),
                 if (isStreaming)
                   const BracketMatchStreamBadge(compact: true)
                 else if (effectiveMatch.isLive)
@@ -609,13 +742,15 @@ class _PlayoffMatchCard extends StatelessWidget {
             BracketSideRow(
               match: effectiveMatch,
               side: 1,
-              placeholder: _SourceLabelText(source1),
+              placeholder: _SourceLabelText(source1, lucky: lucky[0]),
+              badge: lucky[0] ? const _LuckyTag() : null,
             ),
             const SizedBox(height: 4),
             BracketSideRow(
               match: effectiveMatch,
               side: 2,
-              placeholder: _SourceLabelText(source2),
+              placeholder: _SourceLabelText(source2, lucky: lucky[1]),
+              badge: lucky[1] ? const _LuckyTag() : null,
             ),
           ],
         ),
@@ -625,20 +760,110 @@ class _PlayoffMatchCard extends StatelessWidget {
 }
 
 class _SourceLabelText extends StatelessWidget {
-  const _SourceLabelText(this.label);
+  const _SourceLabelText(this.label, {this.lucky = false});
 
   final String label;
+  final bool lucky;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w600,
-        color: context.colors.textMuted,
+    if (lucky) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: _SourceLabelText(label)),
+          const _LuckyTag(),
+        ],
+      );
+    }
+    // The right padding keeps the italic overhang of the last glyph inside
+    // the clip box ("L10" was cut to "L1C" on Web).
+    return Padding(
+      padding: const EdgeInsets.only(right: 3),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          fontStyle: FontStyle.italic,
+          color: context.colors.textMuted,
+        ),
+      ),
+    );
+  }
+}
+
+/// Amber "LUCKY" tag (Web `playoffLucky`).
+class _LuckyTag extends StatelessWidget {
+  const _LuckyTag();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4),
+    child: Text(
+      AppLocalizations.of(context)!.bang3Lucky,
+      softWrap: false,
+      style: const TextStyle(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.4,
+        color: Color(0xFFF59E0B),
+      ),
+    ),
+  );
+}
+
+/// "Bảng k" link in a target match header; sits beside the match code so it
+/// never covers the score column.
+class _GroupChip extends StatelessWidget {
+  const _GroupChip({
+    required this.index,
+    required this.multiGroup,
+    required this.onTap,
+  });
+
+  final int index;
+  final bool multiGroup;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = multiGroup
+        ? l10n.bang3GroupNumbered(index)
+        : l10n.bang3GroupLink;
+    final label = multiGroup
+        ? l10n.bang3GroupViewNumbered(index)
+        : l10n.bang3ViewGroup;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+            decoration: BoxDecoration(
+              color: context.colors.bgCard,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: context.colors.border),
+            ),
+            child: Text(
+              text,
+              softWrap: false,
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.primary,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

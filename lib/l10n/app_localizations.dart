@@ -38520,6 +38520,384 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Để sau'**
   String get homeRefereePopupLater;
+
+  /// No description provided for @bang3Name.
+  ///
+  /// In vi, this message translates to:
+  /// **'PLAYOFF + Loại trực tiếp'**
+  String get bang3Name;
+
+  /// No description provided for @bang3FinalFormat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thể thức chung kết'**
+  String get bang3FinalFormat;
+
+  /// No description provided for @bang3FinalOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'1 trận'**
+  String get bang3FinalOne;
+
+  /// No description provided for @bang3FinalBestOfThree.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thắng 2 trong tối đa 3 trận'**
+  String get bang3FinalBestOfThree;
+
+  /// No description provided for @bang3FinalFormatHelp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số ván và điểm trong mỗi trận theo luật thi đấu của nội dung.'**
+  String get bang3FinalFormatHelp;
+
+  /// No description provided for @bang3Opening.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vòng 1'**
+  String get bang3Opening;
+
+  /// No description provided for @bang3Eliminated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bị loại'**
+  String get bang3Eliminated;
+
+  /// No description provided for @bang3Method.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án phân hạng đã thực hiện'**
+  String get bang3Method;
+
+  /// No description provided for @bang3DrawMethod.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bốc thăm công khai'**
+  String get bang3DrawMethod;
+
+  /// No description provided for @bang3MiniMethod.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vòng tròn mini'**
+  String get bang3MiniMethod;
+
+  /// No description provided for @bang3ConfirmOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chốt thứ hạng'**
+  String get bang3ConfirmOrder;
+
+  /// No description provided for @bang3OrderSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chốt thứ hạng nhóm PLAYOFF.'**
+  String get bang3OrderSaved;
+
+  /// No description provided for @bang3OrderError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không chốt được thứ hạng nhóm PLAYOFF.'**
+  String get bang3OrderError;
+
+  /// No description provided for @bang3OddEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đội lẻ'**
+  String get bang3OddEntry;
+
+  /// No description provided for @bang3OddHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng 3 đội: số bảng cùng chẵn lẻ với số đội'**
+  String get bang3OddHint;
+
+  /// No description provided for @bang3OddLegacy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Như cũ'**
+  String get bang3OddLegacy;
+
+  /// No description provided for @bang3OddGroup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng 3'**
+  String get bang3OddGroup;
+
+  /// No description provided for @bang3OddGroups.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số bảng 3 đội'**
+  String get bang3OddGroups;
+
+  /// No description provided for @bang3OddGroupsInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số bảng phải cùng chẵn lẻ với số đội ({teams}) và mỗi bảng cần 3 đội.'**
+  String bang3OddGroupsInvalid(int teams);
+
+  /// No description provided for @bang3OddFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhất'**
+  String get bang3OddFirst;
+
+  /// No description provided for @bang3OddSecond.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhì'**
+  String get bang3OddSecond;
+
+  /// No description provided for @bang3OddKnockout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vào thẳng'**
+  String get bang3OddKnockout;
+
+  /// No description provided for @bang3OddPlayoff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuống vớt'**
+  String get bang3OddPlayoff;
+
+  /// No description provided for @bang3OddSuggested.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý'**
+  String get bang3OddSuggested;
+
+  /// No description provided for @bang3OddUseSuggestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng gợi ý'**
+  String get bang3OddUseSuggestion;
+
+  /// No description provided for @bang3OddLegs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số lượt bảng'**
+  String get bang3OddLegs;
+
+  /// No description provided for @bang3OddLegsOne.
+  ///
+  /// In vi, this message translates to:
+  /// **'1 lượt'**
+  String get bang3OddLegsOne;
+
+  /// No description provided for @bang3OddLegsTwo.
+  ///
+  /// In vi, this message translates to:
+  /// **'2 lượt'**
+  String get bang3OddLegsTwo;
+
+  /// No description provided for @bang3OddOutcome.
+  ///
+  /// In vi, this message translates to:
+  /// **'→ {teams} đội vào loại trực tiếp · {matches} trận'**
+  String bang3OddOutcome(int teams, int matches);
+
+  /// No description provided for @bang3GroupStatusWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đấu'**
+  String get bang3GroupStatusWaiting;
+
+  /// No description provided for @bang3GroupStatusRanked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xếp hạng'**
+  String get bang3GroupStatusRanked;
+
+  /// No description provided for @bang3GroupStatusTied.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoà'**
+  String get bang3GroupStatusTied;
+
+  /// No description provided for @bang3GroupPlayed.
+  ///
+  /// In vi, this message translates to:
+  /// **'{played}/{total} trận'**
+  String bang3GroupPlayed(int played, int total);
+
+  /// No description provided for @bang3GroupRankingView.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xếp hạng'**
+  String get bang3GroupRankingView;
+
+  /// No description provided for @bang3GroupMatrixCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng chéo Bảng 3: tỉ số của đội ở hàng'**
+  String get bang3GroupMatrixCaption;
+
+  /// No description provided for @bang3GroupWin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thắng'**
+  String get bang3GroupWin;
+
+  /// No description provided for @bang3GroupLoss.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thua'**
+  String get bang3GroupLoss;
+
+  /// No description provided for @bang3GroupChooseAdvance.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn đội đi tiếp'**
+  String get bang3GroupChooseAdvance;
+
+  /// No description provided for @bang3GroupTeamNumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đội {number}'**
+  String bang3GroupTeamNumber(int number);
+
+  /// No description provided for @bang3GroupNumbered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng {index}'**
+  String bang3GroupNumbered(int index);
+
+  /// No description provided for @bang3GroupViewNumbered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem Bảng {index}'**
+  String bang3GroupViewNumbered(int index);
+
+  /// No description provided for @bang3ColTeam.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đội'**
+  String get bang3ColTeam;
+
+  /// No description provided for @bang3ColRecord.
+  ///
+  /// In vi, this message translates to:
+  /// **'T-B'**
+  String get bang3ColRecord;
+
+  /// No description provided for @bang3ColRecordTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thắng - Thua'**
+  String get bang3ColRecordTitle;
+
+  /// No description provided for @bang3ColSetDiff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiệu set'**
+  String get bang3ColSetDiff;
+
+  /// No description provided for @bang3ColGameDiff.
+  ///
+  /// In vi, this message translates to:
+  /// **'HS'**
+  String get bang3ColGameDiff;
+
+  /// No description provided for @bang3ColGamesWon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Game'**
+  String get bang3ColGamesWon;
+
+  /// No description provided for @bang3AdvanceTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vào {round}'**
+  String bang3AdvanceTo(String round);
+
+  /// No description provided for @bang3AdvancePlayoff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuống vớt'**
+  String get bang3AdvancePlayoff;
+
+  /// No description provided for @bang3ReasonHeadToHead.
+  ///
+  /// In vi, this message translates to:
+  /// **'{upper} hơn {lower} nhờ đối đầu ({score})'**
+  String bang3ReasonHeadToHead(String upper, String lower, String score);
+
+  /// No description provided for @bang3ReasonFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'{team} xếp Nhất nhờ {criterion} {value}'**
+  String bang3ReasonFirst(String team, String criterion, String value);
+
+  /// No description provided for @bang3ReasonThird.
+  ///
+  /// In vi, this message translates to:
+  /// **'{team} xếp Ba vì {criterion} {value}'**
+  String bang3ReasonThird(String team, String criterion, String value);
+
+  /// No description provided for @bang3CriterionSetDiff.
+  ///
+  /// In vi, this message translates to:
+  /// **'hiệu set'**
+  String get bang3CriterionSetDiff;
+
+  /// No description provided for @bang3CriterionGameDiff.
+  ///
+  /// In vi, this message translates to:
+  /// **'hiệu game'**
+  String get bang3CriterionGameDiff;
+
+  /// No description provided for @bang3CriterionGamesWon.
+  ///
+  /// In vi, this message translates to:
+  /// **'tổng game thắng'**
+  String get bang3CriterionGamesWon;
+
+  /// No description provided for @bang3ReasonOrganizer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ba đội hoà tuyệt đối, BTC chốt bằng {method}.'**
+  String bang3ReasonOrganizer(String method);
+
+  /// No description provided for @bang3ViewGroup.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem bảng 3 đội'**
+  String get bang3ViewGroup;
+
+  /// No description provided for @bang3GroupLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng 3'**
+  String get bang3GroupLink;
+
+  /// No description provided for @bang3PreviousLeg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượt trước'**
+  String get bang3PreviousLeg;
+
+  /// No description provided for @bang3NextLeg.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượt tiếp theo'**
+  String get bang3NextLeg;
+
+  /// No description provided for @bang3LegProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượt {current} / {total}'**
+  String bang3LegProgress(int current, int total);
+
+  /// No description provided for @bang3GroupCaption.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng xếp hạng Bảng 3 đội'**
+  String get bang3GroupCaption;
+
+  /// No description provided for @bang3Lucky.
+  ///
+  /// In vi, this message translates to:
+  /// **'LUCKY'**
+  String get bang3Lucky;
 }
 
 class _AppLocalizationsDelegate

@@ -21,6 +21,7 @@ import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_seed_labels.
 import 'package:app_quanly_giaidau/features/bracket/widgets/playoff_stage_view.dart';
 import 'package:app_quanly_giaidau/l10n/app_localizations.dart';
 import 'package:app_quanly_giaidau/providers/query_providers.dart';
+import 'package:app_quanly_giaidau/providers/stage_operations_provider.dart';
 import 'package:app_quanly_giaidau/features/tournament/widgets/tournament_bone_loading.dart';
 
 enum _Kind { single, double, roundRobin, swiss }
@@ -101,6 +102,32 @@ class PublicBracketView extends ConsumerWidget {
     return all.any(isGroupStageMatch) && all.any(isKnockoutMatch);
   }
 
+  /// Saves the organizer order of a tied Playoff group, then reloads the
+  /// bracket; a failure reaches the tie form, which shows the error.
+  Future<void> _resolvePlayoffGroup(
+    BuildContext context,
+    WidgetRef ref,
+    String method,
+    List<String> order,
+    int groupIndex,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final saved = AppLocalizations.of(context)!.bang3OrderSaved;
+    await ref
+        .read(stageOperationsRepositoryProvider)
+        .resolvePlayoffGroup(
+          tournamentId,
+          divisionId: divisionId!,
+          method: method,
+          orderedParticipantIds: order,
+          groupIndex: groupIndex,
+        );
+    messenger?.showSnackBar(SnackBar(content: Text(saved)));
+    ref.invalidate(
+      playoffBracketProvider((tournamentId: tournamentId, divisionId: divisionId)),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
@@ -131,6 +158,10 @@ class PublicBracketView extends ConsumerWidget {
           canScoreMatch: canScoreMatch,
           canEditBracket: canEditBracket,
           livestreams: livestreams,
+          onConfirmGroup: canEditBracket && (divisionId ?? '').isNotEmpty
+              ? (method, order, groupIndex) =>
+                    _resolvePlayoffGroup(context, ref, method, order, groupIndex)
+              : null,
         );
       }
     }

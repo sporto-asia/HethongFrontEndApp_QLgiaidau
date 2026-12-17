@@ -23,6 +23,14 @@ PlayoffFixture _fixture({
 );
 
 void main() {
+  // Rule update 2026-12-17 (Web #57): group ranks read as the pairing after
+  // the openings, like the organizers' sheet (11 openings → W12 / L12).
+  test('playoffGroupRankLabel numbers group ranks after the openings', () {
+    expect(playoffGroupRankLabel(rank: 1, group: 1, openingCount: 11), 'W12');
+    expect(playoffGroupRankLabel(rank: 2, group: 1, openingCount: 11), 'L12');
+    expect(playoffGroupRankLabel(rank: 2, group: 3, openingCount: 4), 'L7');
+  });
+
   group('playoffSourceLabel', () {
     test('strips trailing (BYE) and converts W<n> to T<n>', () {
       expect(playoffSourceLabel('W16'), 'T16');
