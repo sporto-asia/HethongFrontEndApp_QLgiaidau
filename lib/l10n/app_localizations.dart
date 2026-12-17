@@ -38892,6 +38892,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bảng xếp hạng Bảng 3 đội'**
   String get bang3GroupCaption;
+
+  /// No description provided for @bang3Lucky.
+  ///
+  /// In vi, this message translates to:
+  /// **'LUCKY'**
+  String get bang3Lucky;
 }
 
 class _AppLocalizationsDelegate

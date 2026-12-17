@@ -52,6 +52,7 @@ class PlayoffGroupCard extends StatefulWidget {
     this.advance = const {},
     this.onMatchTap,
     this.onConfirmTie,
+    this.rankLabels = const ['TV1', 'TV2'],
   });
 
   final PlayoffBracket bracket;
@@ -70,6 +71,9 @@ class PlayoffGroupCard extends StatefulWidget {
 
   /// Organizer only: settles an absolute tie.
   final PlayoffGroupTieConfirm? onConfirmTie;
+
+  /// Slot labels of rank 1 and rank 2 as on the bracket (W12 / L12).
+  final List<String> rankLabels;
 
   @override
   State<PlayoffGroupCard> createState() => _PlayoffGroupCardState();
@@ -257,6 +261,7 @@ class _PlayoffGroupCardState extends State<PlayoffGroupCard> {
         PlayoffGroupTieForm(
           teamIds: [for (final t in teams) ?t.participantId],
           names: names,
+          rankLabels: widget.rankLabels,
           onConfirm: widget.onConfirmTie!,
         ),
       ],

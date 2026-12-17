@@ -21769,4 +21769,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bang3GroupCaption => '3-team group standings';
+
+  @override
+  String get bang3Lucky => 'LUCKY';
 }

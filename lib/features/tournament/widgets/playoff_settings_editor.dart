@@ -134,10 +134,14 @@ class PlayoffSettingsEditor extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Expanded(child: _placeSelect(context, l10n, first: true)),
-          const SizedBox(width: 8),
-          Expanded(child: _placeSelect(context, l10n, first: false)),
+          Expanded(child: _secondSelect(context, l10n)),
         ],
+      ),
+      const SizedBox(height: 6),
+      // Rank 1 always goes straight in (business rule); only rank 2 is a choice.
+      Text(
+        '${l10n.bang3OddFirst}: ${l10n.bang3OddKnockout}',
+        style: _hint(context),
       ),
       if (isSuggested || suggestion != null) ...[
         const SizedBox(height: 6),
@@ -206,23 +210,20 @@ class PlayoffSettingsEditor extends StatelessWidget {
     ];
   }
 
-  Widget _placeSelect(
-    BuildContext context,
-    AppLocalizations l10n, {
-    required bool first,
-  }) => _select<OddPlace>(
-    context,
-    key: first ? 'odd-entry-first' : 'odd-entry-second',
-    label: first ? l10n.bang3OddFirst : l10n.bang3OddSecond,
-    value: first ? oddEntry.first : oddEntry.second,
-    items: [
-      (OddPlace.knockout, l10n.bang3OddKnockout),
-      (OddPlace.playoff, l10n.bang3OddPlayoff),
-    ],
-    onChanged: (v) => onOddEntryChanged(
-      first ? oddEntry.copyWith(first: v) : oddEntry.copyWith(second: v),
-    ),
-  );
+  Widget _secondSelect(BuildContext context, AppLocalizations l10n) =>
+      _select<OddPlace>(
+        context,
+        key: 'odd-entry-second',
+        label: l10n.bang3OddSecond,
+        value: oddEntry.second,
+        items: [
+          (OddPlace.knockout, l10n.bang3OddKnockout),
+          (OddPlace.playoff, l10n.bang3OddPlayoff),
+        ],
+        onChanged: (v) => onOddEntryChanged(
+          oddEntry.copyWith(first: OddPlace.knockout, second: v),
+        ),
+      );
 
   Widget _select<T>(
     BuildContext context, {

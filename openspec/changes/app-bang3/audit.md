@@ -20,3 +20,18 @@ Nguồn đối chiếu: Backend `4d72b1d6` (#29), Web `c91d2bb7` (#51–#55), Ap
 
 - Agent A (bang-345) đang thêm bảng 4/5 đội (`groups[].size`, `groupSizes`, `third`). App parse bỏ qua field lạ, xếp hạng/ma trận dựng theo số đội thật; form Đội lẻ vẫn chỉ Bảng 3 như Web main. Khi Backend chốt hợp đồng mới cần một lượt nữa cho form.
 - Form hoà gửi đúng 3 đội (Backend main bắt buộc 3).
+
+## Cập nhật 2026-12-17 (Backend #31, Web #57, người dùng chốt)
+
+| Luật | App trước | Đã làm |
+|---|---|---|
+| Nhất luôn vào thẳng; cài cũ đọc ra vào thẳng | Form cho chọn Nhất | Form chỉ chọn Nhì, hiện "Nhất: Vào thẳng"; `oddEntryDraftFromRoundConfig` ép KNOCKOUT |
+| Gợi ý: ít đội bị loại ở vòng bảng → ít miễn vòng → ít trận; 25 đội = 1 bảng 3 | Ít miễn vòng trước (25 → 5 bảng như Web #57) | Đổi thứ tự tiêu chí; test 25/23/27 |
+| Nhãn hạng bảng W/L(mở màn + bảng) | "TV1·B2" | `playoffGroupRankLabel`; form hoà cùng nhãn |
+| LUCKY khi miễn vòng loại trực tiếp đầu | Không có chip LUCKY ở sơ đồ PLAYOFF | Chip LUCKY ở ô trống và sau tên đội |
+| Màu nút hạng theo nơi vào | Đã theo nơi vào | Giữ |
+| Vòng vớt lẻ / NO_SHOW (Backend #31) | — | Chỉ Backend, App không đổi |
+| Kéo thả PLAYOFF | Chưa có | Người dùng chốt: CHƯA làm, giữ dòng "Chỉnh sơ đồ Playoff trên Web" |
+
+Ghi chú: trận nguồn WINNER/LOSER trên App vẫn hiện T/B như cũ (có test riêng `playoff_labels_test`), chỉ hạng bảng đổi sang W/L theo phiếu BTC.
+Ảnh hưởng tới sơ đồ đã lưu: không (App không ghi DB ngoài API có sẵn; `round_config.playoff` cũ chỉ có `group` vẫn đọc thành Bảng 1, `playoffOddEntry` không có `size` đọc như trước).

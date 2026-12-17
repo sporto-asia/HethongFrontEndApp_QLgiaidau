@@ -21681,4 +21681,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get bang3GroupCaption => 'Bảng xếp hạng Bảng 3 đội';
+
+  @override
+  String get bang3Lucky => 'LUCKY';
 }

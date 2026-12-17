@@ -9,12 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 PlayoffSource _draw(int n) =>
     PlayoffSource(kind: 'DRAW', label: '$n', drawNumber: n);
 
-PlayoffSource _rank(int rank, int group) => PlayoffSource(
-  kind: 'GROUP_RANK',
-  label: 'TV$rank·B$group',
-  rank: rank,
-  group: group,
-);
+PlayoffSource _rank(int rank, int group, {List<String> bypass = const []}) =>
+    PlayoffSource(
+      kind: 'GROUP_RANK',
+      label: 'TV$rank·B$group',
+      rank: rank,
+      group: group,
+      bypass: bypass,
+    );
 
 PlayoffFixture _group(String id, int code, int a, int b, int group) =>
     PlayoffFixture(
@@ -133,7 +135,10 @@ void main() {
     expect(find.text('Bán kết'), findsWidgets);
     expect(find.byType(PlayoffGroupCard), findsNothing);
 
-    final placeholder = tester.widget<Text>(find.text('TV1·B2'));
+    // No opening match: group 2's winner reads W2, its runner-up L2.
+    expect(find.text('TV1·B2'), findsNothing);
+    expect(find.text('L2'), findsOneWidget);
+    final placeholder = tester.widget<Text>(find.text('W2'));
     expect(placeholder.style?.fontStyle, FontStyle.italic);
 
     await tester.tap(find.bySemanticsLabel('Xem Bảng 2').first);
@@ -170,6 +175,9 @@ void main() {
     );
     await tester.tap(find.text('Chọn đội đi tiếp'));
     await tester.pump();
+    // Rank pickers use the bracket slot labels of group 2.
+    expect(find.text('W2'), findsOneWidget);
+    expect(find.text('L2'), findsOneWidget);
     for (final (key, option) in const [
       ('bang3-tie-method', 'Bốc thăm công khai'),
       ('bang3-tie-rank-0', '5'),
@@ -186,5 +194,45 @@ void main() {
     await tester.tap(find.text('Chốt thứ hạng'));
     await tester.pump();
     expect(sentIndex, 2);
+  });
+
+  // Rule update 2026-12-17 (Web #57): a group rank that skips the first
+  // knockout round carries LUCKY like an opening winner.
+  testWidgets('a group rank skipping the first knockout round shows LUCKY', (
+    tester,
+  ) async {
+    final base = _bracket();
+    final bracket = PlayoffBracket(
+      version: 1,
+      finalBestOf: 1,
+      knockoutRounds: 2,
+      seedingPolicy: 'CROSS_V1',
+      draw: base.draw,
+      groups: base.groups,
+      fixtures: [
+        for (final f in base.fixtures)
+          if (f.id == 'f')
+            PlayoffFixture(
+              id: 'f',
+              code: 9,
+              phase: 'KNOCKOUT',
+              round: 2,
+              position: 0,
+              sources: [
+                const PlayoffSource(kind: 'WINNER', label: 'W7'),
+                _rank(1, 2, bypass: const ['KNOCKOUT']),
+              ],
+            )
+          else
+            f,
+      ],
+    );
+    await _pump(tester, bracket);
+    await tester.tap(find.byKey(const ValueKey('playoff-stage-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('LUCKY'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('playoff-stage-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('LUCKY'), findsOneWidget);
   });
 }

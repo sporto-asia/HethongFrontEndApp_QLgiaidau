@@ -30,6 +30,7 @@ void main() {
     final bracket = PlayoffBracket.tryParse({
       'version': 1,
       'knockoutRounds': 2,
+      'seedingPolicy': 'CROSS_V1',
       'draw': [
         for (var n = 1; n <= 6; n++) {'number': n, 'participantId': 'p$n'},
       ],
@@ -105,6 +106,8 @@ void main() {
       ('GROUP_RANK', 1, 2, 'TV1·B2'),
     );
     expect(bracket.fixtures.last.sources.last.group, isNull);
+    expect(rank.bypass, ['PLAYOFF']);
+    expect(bracket.seedingPolicy, 'CROSS_V1');
 
     expect(bracket.groups.map((g) => g.index), [1, 2]);
     final second = bracket.groups[1];

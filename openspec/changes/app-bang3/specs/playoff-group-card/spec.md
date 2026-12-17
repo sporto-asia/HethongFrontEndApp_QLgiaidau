@@ -54,3 +54,18 @@ Form nội dung SHALL có thể thức "PLAYOFF + Loại trực tiếp" với Th
 #### Scenario: Số bảng sai chẵn lẻ
 - **WHEN** số bảng không cùng chẵn lẻ với số đội
 - **THEN** App hiện cảnh báo "Số bảng phải cùng chẵn lẻ với số đội…" và không hiện dòng kết quả
+
+### Requirement: Luật cập nhật 2026-12-17 (Backend #31, Web #57, người dùng chốt)
+Nhất bảng SHALL luôn vào thẳng (form chỉ cho chọn Nhì; cấu hình cũ có Nhất xuống vớt đọc ra vào thẳng). Gợi ý SHALL ưu tiên ít đội bị loại ở vòng bảng nhất, hoà thì ít miễn vòng, rồi ít trận. Ô trống của hạng bảng SHALL ghi W/L(số cặp mở màn + chỉ số bảng); form chốt hoà dùng cùng nhãn. Đội thắng mở màn hoặc hạng bảng được miễn vòng loại trực tiếp đầu SHALL có chip LUCKY (sơ đồ có `seedingPolicy`).
+
+#### Scenario: 25 đội
+- **WHEN** nội dung có 25 đội và BTC chọn Bảng 3
+- **THEN** gợi ý là 1 bảng, Nhất vào thẳng, Nhì xuống vớt
+
+#### Scenario: Cấu hình cũ Nhất xuống vớt
+- **WHEN** `playoffOddEntry.first = PLAYOFF` đã lưu
+- **THEN** form hiện "Nhất: Vào thẳng" và lưu lại `first: KNOCKOUT`
+
+#### Scenario: Nhãn ô bảng
+- **WHEN** sơ đồ có 11 trận mở màn và 1 bảng
+- **THEN** ô của Nhất ghi "W12", Nhì ghi "L12"

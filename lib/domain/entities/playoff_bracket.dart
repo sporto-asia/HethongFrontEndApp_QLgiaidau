@@ -9,6 +9,7 @@ class PlayoffSource {
     this.matchId,
     this.rank,
     this.group,
+    this.bypass = const [],
   });
 
   final String kind;
@@ -21,6 +22,9 @@ class PlayoffSource {
 
   /// `GROUP_RANK` only, set when the bracket has several groups (absent = 1).
   final int? group;
+
+  /// Phases this slot skips (`PLAYOFF`, `KNOCKOUT`).
+  final List<String> bypass;
 
   static PlayoffSource? tryParse(Object? raw) {
     if (raw is! Map) return null;
@@ -37,6 +41,11 @@ class PlayoffSource {
       matchId: matchId is String && matchId.isNotEmpty ? matchId : null,
       rank: _intOrNull(raw['rank']),
       group: _intOrNull(raw['group']),
+      bypass: raw['bypass'] is List
+          ? List.unmodifiable([
+              for (final b in raw['bypass'] as List) b.toString(),
+            ])
+          : const [],
     );
   }
 }
@@ -258,6 +267,7 @@ class PlayoffBracket {
     this.group,
     this.groups = const [],
     this.draw = const [],
+    this.seedingPolicy,
     this.finalResult,
     this.matches = const [],
   });
@@ -272,6 +282,9 @@ class PlayoffBracket {
   /// group 1).
   final List<PlayoffGroupState> groups;
   final List<PlayoffDrawEntry> draw;
+
+  /// `CROSS_V1` / `STANDARD_V1`; absent on older brackets.
+  final String? seedingPolicy;
   final PlayoffFinalResult? finalResult;
   final List<MatchModel> matches;
 
@@ -382,6 +395,9 @@ class PlayoffBracket {
       group: group,
       groups: List.unmodifiable(groups),
       draw: List.unmodifiable(draw),
+      seedingPolicy: raw['seedingPolicy'] is String
+          ? raw['seedingPolicy'] as String
+          : null,
       finalResult: finalResult,
       matches: List.unmodifiable(matches),
     );

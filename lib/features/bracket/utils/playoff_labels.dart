@@ -16,6 +16,15 @@ String playoffSourceLabel(String rawLabel) {
   return stripped;
 }
 
+/// Slot label of a group rank, numbered as the pairing after the openings
+/// like the organizers' sheet: rank 1 = `W`, rank 2 = `L` (11 openings → W12 /
+/// L12; group 2 → W13 / L13). Web `playoffSourceLabel(source, openingCount)`.
+String playoffGroupRankLabel({
+  required int rank,
+  required int group,
+  required int openingCount,
+}) => '${rank == 1 ? 'W' : 'L'}${openingCount + group}';
+
 /// Formats the short match badge/code for a [PlayoffFixture], mirroring Web's
 /// `playoff-match-display.ts`:
 /// - `OPENING` / `GROUP` → `"Trận N"`

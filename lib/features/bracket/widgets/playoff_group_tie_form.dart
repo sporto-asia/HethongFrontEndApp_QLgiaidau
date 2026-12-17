@@ -14,12 +14,16 @@ class PlayoffGroupTieForm extends StatefulWidget {
     required this.teamIds,
     required this.names,
     required this.onConfirm,
+    this.rankLabels = const ['TV1', 'TV2'],
   });
 
   /// The group's teams in draw order.
   final List<String> teamIds;
   final Map<String, String> names;
   final PlayoffGroupTieConfirm onConfirm;
+
+  /// Slot labels of rank 1 and rank 2 as on the bracket (W12 / L12).
+  final List<String> rankLabels;
 
   @override
   State<PlayoffGroupTieForm> createState() => _PlayoffGroupTieFormState();
@@ -56,7 +60,9 @@ class _PlayoffGroupTieFormState extends State<PlayoffGroupTieForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
-    String rankLabel(int i) => i < 2 ? 'TV${i + 1}' : l10n.bang3Eliminated;
+    String rankLabel(int i) => i < widget.rankLabels.length
+        ? widget.rankLabels[i]
+        : l10n.bang3Eliminated;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

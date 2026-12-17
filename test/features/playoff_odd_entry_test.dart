@@ -139,7 +139,7 @@ void main() {
     const draft = OddEntryDraft(
       group: true,
       groups: 3,
-      first: OddPlace.playoff,
+      first: OddPlace.knockout,
       second: OddPlace.knockout,
       legs: 2,
     );
@@ -147,14 +147,14 @@ void main() {
     expect(saved, {
       'mode': 'GROUP',
       'groups': 3,
-      'first': 'PLAYOFF',
+      'first': 'KNOCKOUT',
       'second': 'KNOCKOUT',
       'legs': 2,
     });
     expect(oddEntryDraftFromRoundConfig({'playoffOddEntry': saved}), draft);
     expect(oddEntryDraftToRoundConfig(draft.copyWith(groups: 1, legs: 1)), {
       'mode': 'GROUP',
-      'first': 'PLAYOFF',
+      'first': 'KNOCKOUT',
       'second': 'KNOCKOUT',
     });
   });
@@ -182,29 +182,73 @@ void main() {
     },
   );
 
-  test('suggestion leaves the fewest byes, then fewest matches', () {
+  // Rule update 2026-12-17 (user): fewest teams eliminated in the group
+  // stage first (one per three-team group), then fewest byes, then fewest
+  // matches. 25 teams stay on one three-team group like the live CCTV event.
+  test('suggestion: fewest eliminated, then fewest byes, then fewest matches', () {
     expect(suggestOddGroup(25, 1), (
-      groups: 3,
-      first: OddPlace.playoff,
+      groups: 1,
+      first: OddPlace.knockout,
       second: OddPlace.playoff,
+    ));
+    expect(suggestOddGroup(23, 1), (
+      groups: 1,
+      first: OddPlace.knockout,
+      second: OddPlace.knockout,
+    ));
+    expect(suggestOddGroup(27, 1), (
+      groups: 1,
+      first: OddPlace.knockout,
+      second: OddPlace.knockout,
     ));
     expect(suggestOddGroup(22, 1), (
       groups: 2,
       first: OddPlace.knockout,
       second: OddPlace.knockout,
     ));
-    expect(suggestOddGroup(23, 1), (
-      groups: 1,
-      first: OddPlace.playoff,
-      second: OddPlace.playoff,
-    ));
     expect(suggestOddGroup(0, 1), isNull);
     expect(suggestOddGroup(4, 1), isNull);
-    final plan = planOddGroup(25, 3, OddPlace.playoff, OddPlace.playoff, 1);
+    // 25 teams, one group, rank 2 to the playoff: 11 openings, 37 matches.
+    final plan = planOddGroup(25, 1, OddPlace.knockout, OddPlace.playoff, 1);
+    expect((plan.matches, plan.entrants, plan.byes), (37, 18, 14));
+  });
+
+  // Rule update 2026-12-17 (Backend #31, Web #57): rank 1 always goes straight in.
+  test('an older "rank 1 to the playoff" setting reads back straight in', () {
     expect(
-      (plan.matches, plan.knockoutTeams, plan.entrants, plan.byes),
-      (38, 8, 15, 1),
+      oddEntryDraftFromRoundConfig({
+        'playoffOddEntry': {
+          'mode': 'GROUP',
+          'groups': 3,
+          'first': 'PLAYOFF',
+          'second': 'PLAYOFF',
+        },
+      }),
+      const OddEntryDraft(
+        group: true,
+        groups: 3,
+        first: OddPlace.knockout,
+        second: OddPlace.playoff,
+        legs: 1,
+      ),
     );
+  });
+
+  test('the suggestion never sends rank 1 to the playoff', () {
+    for (var teams = 3; teams <= 80; teams++) {
+      for (final legs in const [1, 2]) {
+        expect(
+          suggestOddGroup(teams, legs)?.first,
+          isNot(OddPlace.playoff),
+          reason: '$teams teams',
+        );
+      }
+    }
+    expect(suggestOddGroup(28, 1), (
+      groups: 2,
+      first: OddPlace.knockout,
+      second: OddPlace.knockout,
+    ));
   });
 
   test('valid group counts share the field parity', () {

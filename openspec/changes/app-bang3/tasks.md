@@ -12,3 +12,7 @@
 
 ## 4. Kiểm
 - [x] 4.1 `flutter analyze --no-pub` trên file đã sửa + `flutter test --no-pub` các file test trên.
+
+## 5. Luật cập nhật 2026-12-17
+- [x] 5.1 Nhất luôn vào thẳng (đọc/lưu/form), gợi ý theo ít đội bị loại → ít miễn vòng → ít trận; 25/23/27 → 1 bảng. Xong: `test/features/playoff_odd_entry_test.dart`, `test/features/division_editor_playoff_test.dart` xanh.
+- [x] 5.2 Nhãn W/L(mở màn + bảng) cho hạng bảng ở ô trống và form hoà; chip LUCKY khi miễn vòng loại trực tiếp đầu. Xong: `test/features/playoff_labels_test.dart`, `test/features/playoff_stage_view_bang3_test.dart` xanh.

@@ -135,6 +135,7 @@ class BracketSideRow extends StatelessWidget {
     this.isBye = false,
     this.placeholder,
     this.eloDelta,
+    this.badge,
   });
 
   final MatchModel match;
@@ -150,6 +151,9 @@ class BracketSideRow extends StatelessWidget {
 
   /// "+12" / "-8" rating change, shown after the name when set.
   final String? eloDelta;
+
+  /// Small tag after the name (e.g. the Playoff LUCKY chip).
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -202,6 +206,7 @@ class BracketSideRow extends StatelessWidget {
                           ),
                         ),
                         if (eloDelta != null) _EloChip(delta: eloDelta!),
+                        ?badge,
                       ],
                     ),
             ),

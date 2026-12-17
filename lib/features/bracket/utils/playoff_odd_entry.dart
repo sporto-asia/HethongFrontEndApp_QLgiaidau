@@ -76,7 +76,8 @@ class OddEntryDraft {
 /// Same cap as the Backend validation.
 const int _maxGroups = 64;
 
-/// A stored LUCKY setting is retired and reads back as "Như cũ".
+/// A stored LUCKY setting is retired and reads back as "Như cũ"; rank 1
+/// always goes straight in (an older PLAYOFF value reads back KNOCKOUT).
 OddEntryDraft oddEntryDraftFromRoundConfig(Map<String, dynamic>? roundConfig) {
   final entry = roundConfig?['playoffOddEntry'];
   if (entry is! Map || entry['mode'] != 'GROUP') return OddEntryDraft.legacy;
@@ -87,7 +88,7 @@ OddEntryDraft oddEntryDraftFromRoundConfig(Map<String, dynamic>? roundConfig) {
   return OddEntryDraft(
     group: true,
     groups: groups is int && groups >= 1 && groups <= _maxGroups ? groups : 1,
-    first: first,
+    first: OddPlace.knockout,
     second: second,
     legs: entry['legs'] == 2 ? 2 : 1,
   );
@@ -153,18 +154,17 @@ OddGroupPlan planOddGroup(
   );
 }
 
-/// Tie order when two combinations are equally good.
+/// Rank 1 always goes straight in; on a tie rank 2 goes to the playoff.
 const _combinations = [
   (OddPlace.knockout, OddPlace.playoff),
   (OddPlace.knockout, OddPlace.knockout),
-  (OddPlace.playoff, OddPlace.playoff),
-  (OddPlace.playoff, OddPlace.knockout),
 ];
 
 typedef OddGroupSuggestion = ({int groups, OddPlace first, OddPlace second});
 
-/// Fewest byes first, then fewer matches, then fewer groups; null when no
-/// group count fits the field.
+/// Fewest teams eliminated in the group stage first (rank 3 of each
+/// three-team group, so fewer groups), then fewest byes, then fewest matches;
+/// null when no group count fits the field.
 OddGroupSuggestion? suggestOddGroup(int teams, int legs, [int? onlyGroups]) {
   OddGroupSuggestion? best;
   OddGroupPlan? bestPlan;
@@ -172,11 +172,14 @@ OddGroupSuggestion? suggestOddGroup(int teams, int legs, [int? onlyGroups]) {
     if (onlyGroups != null && groups != onlyGroups) continue;
     for (final (first, second) in _combinations) {
       final plan = planOddGroup(teams, groups, first, second, legs);
-      final better =
-          bestPlan == null ||
-          plan.byes < bestPlan.byes ||
-          (plan.byes == bestPlan.byes && plan.matches < bestPlan.matches);
-      if (!better) continue;
+      if (bestPlan != null && best != null) {
+        final order = [
+          groups.compareTo(best.groups),
+          plan.byes.compareTo(bestPlan.byes),
+          plan.matches.compareTo(bestPlan.matches),
+        ].firstWhere((c) => c != 0, orElse: () => 0);
+        if (order >= 0) continue;
+      }
       best = (groups: groups, first: first, second: second);
       bestPlan = plan;
     }

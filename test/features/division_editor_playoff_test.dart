@@ -309,4 +309,49 @@ void main() {
     expect(roundConfig['playoffFinalBestOf'], 1);
     expect(roundConfig.containsKey('playoffOddEntry'), isFalse);
   });
+
+  // Rule update 2026-12-17 (Backend #31): rank 1 always goes straight in.
+  testWidgets(
+    'rank 1 is fixed straight in; an old PLAYOFF value saves KNOCKOUT',
+    (tester) async {
+      _tall(tester);
+      final mgmt = _MgmtRepo();
+      await _open(
+        tester,
+        _app(
+          mgmt,
+          _StageRepo(),
+          (context) => DivisionEditorSheet.show(
+            context,
+            tournament: _tournament(),
+            division: _playoffDivision(
+              oddEntry: {
+                'mode': 'GROUP',
+                'first': 'PLAYOFF',
+                'second': 'PLAYOFF',
+              },
+            ),
+          ),
+        ),
+      );
+      await _openStage(tester);
+      expect(find.text('Nhất: Vào thẳng'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('odd-entry-first-KNOCKOUT')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('odd-entry-first-PLAYOFF')),
+        findsNothing,
+      );
+      await _save(tester);
+      final roundConfig =
+          mgmt.updated.single.payload['roundConfig'] as Map<String, dynamic>;
+      expect(roundConfig['playoffOddEntry'], {
+        'mode': 'GROUP',
+        'first': 'KNOCKOUT',
+        'second': 'PLAYOFF',
+      });
+    },
+  );
 }

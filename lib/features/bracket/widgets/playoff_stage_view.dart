@@ -311,6 +311,16 @@ class _PlayoffStageViewState extends State<PlayoffStageView> {
                 canScore: widget.canScoreMatch,
               );
             },
+            rankLabels: [
+              for (final rank in const [1, 2])
+                playoffGroupRankLabel(
+                  rank: rank,
+                  group: set.index,
+                  openingCount: bracket.fixtures
+                      .where((f) => f.phase == 'OPENING')
+                      .length,
+                ),
+            ],
             onConfirmTie: confirm == null
                 ? null
                 : (method, order) => confirm(method, order, set.index),
@@ -502,6 +512,19 @@ class _PhaseSection extends StatelessWidget {
   final bool canScoreMatch;
   final Map<String, MatchLivestreamSummary> livestreams;
 
+  /// Web `layoutPlayoffBracket`: an opening winner or a group rank that skips
+  /// the first knockout round is LUCKY (seeded brackets only).
+  bool _isLucky(PlayoffSource source) {
+    if (bracket.seedingPolicy == null || !source.bypass.contains('KNOCKOUT')) {
+      return false;
+    }
+    if (source.kind == 'GROUP_RANK') return true;
+    final from = bracket.fixtures
+        .where((f) => f.id == source.matchId)
+        .firstOrNull;
+    return source.kind == 'WINNER' && from?.phase == 'OPENING';
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -538,6 +561,10 @@ class _PhaseSection extends StatelessWidget {
               }.toList(),
               multiGroup: multiGroup,
               onShowGroup: onShowGroup,
+              openingCount: bracket.fixtures
+                  .where((f) => f.phase == 'OPENING')
+                  .length,
+              lucky: [for (final s in fixture.sources) _isLucky(s)],
             ),
             const SizedBox(height: 8),
           ],
@@ -559,6 +586,8 @@ class _PlayoffMatchCard extends StatelessWidget {
     this.groupIndexes = const [],
     this.multiGroup = false,
     this.onShowGroup,
+    this.openingCount = 0,
+    this.lucky = const [false, false],
   });
 
   final PlayoffFixture fixture;
@@ -572,6 +601,24 @@ class _PlayoffMatchCard extends StatelessWidget {
   final List<int> groupIndexes;
   final bool multiGroup;
   final ValueChanged<int>? onShowGroup;
+
+  /// OPENING fixtures in the bracket; group ranks are numbered after them.
+  final int openingCount;
+
+  /// Per side: the slot skips the first knockout round (LUCKY chip).
+  final List<bool> lucky;
+
+  String _slotLabel(PlayoffSource source) {
+    final rank = source.rank;
+    if (source.kind == 'GROUP_RANK' && rank != null) {
+      return playoffGroupRankLabel(
+        rank: rank,
+        group: source.group ?? 1,
+        openingCount: openingCount,
+      );
+    }
+    return playoffSourceLabel(source.label);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -590,8 +637,8 @@ class _PlayoffMatchCard extends StatelessWidget {
           status: 'scheduled',
           updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
         );
-    final source1 = playoffSourceLabel(fixture.sources[0].label);
-    final source2 = playoffSourceLabel(fixture.sources[1].label);
+    final source1 = _slotLabel(fixture.sources[0]);
+    final source2 = _slotLabel(fixture.sources[1]);
 
     final court = (effectiveMatch.courtName ?? '').trim();
     final time = effectiveMatch.scheduledTime;
@@ -695,13 +742,15 @@ class _PlayoffMatchCard extends StatelessWidget {
             BracketSideRow(
               match: effectiveMatch,
               side: 1,
-              placeholder: _SourceLabelText(source1),
+              placeholder: _SourceLabelText(source1, lucky: lucky[0]),
+              badge: lucky[0] ? const _LuckyTag() : null,
             ),
             const SizedBox(height: 4),
             BracketSideRow(
               match: effectiveMatch,
               side: 2,
-              placeholder: _SourceLabelText(source2),
+              placeholder: _SourceLabelText(source2, lucky: lucky[1]),
+              badge: lucky[1] ? const _LuckyTag() : null,
             ),
           ],
         ),
@@ -711,12 +760,22 @@ class _PlayoffMatchCard extends StatelessWidget {
 }
 
 class _SourceLabelText extends StatelessWidget {
-  const _SourceLabelText(this.label);
+  const _SourceLabelText(this.label, {this.lucky = false});
 
   final String label;
+  final bool lucky;
 
   @override
   Widget build(BuildContext context) {
+    if (lucky) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: _SourceLabelText(label)),
+          const _LuckyTag(),
+        ],
+      );
+    }
     // The right padding keeps the italic overhang of the last glyph inside
     // the clip box ("L10" was cut to "L1C" on Web).
     return Padding(
@@ -734,6 +793,26 @@ class _SourceLabelText extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Amber "LUCKY" tag (Web `playoffLucky`).
+class _LuckyTag extends StatelessWidget {
+  const _LuckyTag();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4),
+    child: Text(
+      AppLocalizations.of(context)!.bang3Lucky,
+      softWrap: false,
+      style: const TextStyle(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.4,
+        color: Color(0xFFF59E0B),
+      ),
+    ),
+  );
 }
 
 /// "Bảng k" link in a target match header; sits beside the match code so it
